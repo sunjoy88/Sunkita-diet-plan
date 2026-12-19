@@ -184,6 +184,23 @@
         );
       }
 
+      var releasesHref = "";
+      if (typeof info.releasesPageUrl === "string" && info.releasesPageUrl.indexOf("https://") === 0) {
+        releasesHref = info.releasesPageUrl;
+      } else if (typeof info.repoUrl === "string" && info.repoUrl.indexOf("https://") === 0) {
+        releasesHref = info.repoUrl.replace(/\/$/, "") + "/releases";
+      }
+      if (releasesHref) {
+        ["header-releases-link", "footer-releases-link"].forEach(function (id) {
+          var el = document.getElementById(id);
+          if (el) {
+            el.setAttribute("href", releasesHref);
+            el.setAttribute("target", "_blank");
+            el.setAttribute("rel", "noopener noreferrer");
+          }
+        });
+      }
+
       if (Array.isArray(info.changelog) && info.changelog.length > 0) {
         renderChangelog(info.changelog);
       }
