@@ -1,0 +1,321 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>New Recipe — Sunkita</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="afb60835237ed6ea===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#5D7227',
+        'on-primary': '#ffffff',
+        'primary-hover': '#4B5D1E',
+        'primary-container': '#EEF3E2',
+        'on-primary-container': '#24300A',
+        'secondary': '#5A6352',
+        'on-secondary': '#ffffff',
+        'accent': '#7A913B',
+        'neutral': '#181C14',
+        'surface': '#ffffff',
+        'on-surface': '#181C14',
+        'on-surface-variant': '#4E5647',
+        'surface-dim': '#F7F8F4',
+        'surface-container': '#EFF2EA',
+        'background': '#F7F8F4',
+        'text-primary': '#181C14',
+        'text-secondary': '#4E5647',
+        'text-muted': '#7A8273',
+        'border': '#E0E4D8',
+        'outline': '#CBD2C0',
+        'border-subtle': '#EFF2EA',
+        'error': '#C81E1E',
+        'on-error': '#ffffff',
+        'error-container': '#FEF2F2',
+        'warning': '#B45309',
+        'on-warning': '#ffffff',
+        'warning-container': '#FFFBEB',
+        'success': '#15803D',
+        'on-success': '#ffffff',
+        'success-container': '#F0FDF4',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '10px',
+        'lg': '12px',
+        'xl': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'unit': '8px',
+        'xs': '4px',
+        'sm': '8px',
+        'md': '16px',
+        'lg': '24px',
+        'xl': '32px',
+      },
+      fontFamily: {
+        'display': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'headline': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'title': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '1.2', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '1.2', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '1.25', fontWeight: '700' }],
+        'headline-md': ['20px', { lineHeight: '1.3', fontWeight: '600' }],
+        'headline-sm': ['18px', { lineHeight: '1.3', fontWeight: '600' }],
+        'title-lg': ['16px', { lineHeight: '1.35', fontWeight: '600' }],
+        'body-md': ['15px', { lineHeight: '1.5', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '1.45', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '1.35', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '1.35', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'fast': '150ms',
+        'standard': '250ms',
+      },
+      transitionTimingFunction: {
+        'fast': 'ease-out',
+        'standard': 'ease-in-out',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; } [hidden] { display: none !important; }</style>
+</head>
+<body class="bg-background text-on-surface font-body min-h-screen">
+  <div class="min-h-screen flex flex-col max-w-md mx-auto bg-background">
+
+    <!-- Persistent App Header -->
+    <header class="sticky top-0 z-30 bg-background px-md py-3 flex items-center justify-between gap-sm">
+      <a href="../landing/Landing.html" class="flex items-center" aria-label="Go to Home">
+        <img src="https://lh3.googleusercontent.com/aida/ALJJyrCjBK572j9ZWI1hb5u6oblqE6Vr1hxo4bfs6CXdKGrYXU0RF6S7ivfF_kbwPTgjleAU3fmBCJh60ed7cWGjC7HQQYFPHeCYbKut4qu3LPV-vdgBsMHsPkQSNEU-WLYN6vTtsNmYGzhBm0e4IbwVXGfVQ1kZZ5p0z4WSujt4_p-tEd44_-qqr5ZLVwW_gO7BFYkUaAs92qTctDRWES4taaus02qO78JqhR7rUgu8UCBfd_KtSwCBubB_YWo" alt="Sunkita" class="h-7 w-auto" data-stitch-original-src="7600c464c4ceddbb===../../uploads/group-1-0f9c28.png">
+      </a>
+      <a href="../database-sync/DatabaseSync.html" class="inline-flex items-center gap-xs px-sm py-xs rounded-full bg-primary-container text-on-primary-container border border-border">
+        <span class="w-2 h-2 rounded-full bg-success" aria-hidden="true"></span>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm">Offline</span>
+        <span class="material-symbols-outlined text-[16px]" aria-hidden="true">sync</span>
+      </a>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 px-md py-md flex flex-col gap-md">
+
+      <!-- Page Title -->
+      <div class="flex items-center justify-between gap-sm">
+        <div class="flex items-center gap-sm">
+          <a href="../templates-recipes/TemplatesRecipes.html?tab=recipes" aria-label="Back" class="w-9 h-9 rounded-lg bg-surface border border-border flex items-center justify-center text-text-secondary shrink-0">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">arrow_back</span>
+          </a>
+          <h1 data-design-text-token="headline-md" class="font-headline text-headline-md text-text-primary">New Recipe</h1>
+        </div>
+        <a href="../templates-recipes/TemplatesRecipes.html?tab=recipes" class="min-h-9 px-md py-xs rounded-lg bg-primary hover:bg-primary-hover text-on-primary font-label text-label-sm flex items-center justify-center shrink-0">
+          <span data-design-text-token="label-sm">Save</span>
+        </a>
+      </div>
+
+      <!-- Dish Details -->
+      <section class="bg-surface border border-border rounded-xl p-md flex flex-col gap-md">
+        <label class="flex flex-col gap-xs">
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary">Dish Name</span>
+          <input type="text" value="Palak Paneer (Home)" placeholder="Enter dish name" class="w-full min-h-[44px] px-md py-sm rounded-lg bg-surface border border-border focus:border-primary focus:ring-1 focus:ring-primary text-body-md text-text-primary" fdprocessedid="lqw2p9">
+        </label>
+
+        <div class="grid grid-cols-2 gap-sm">
+          <label class="flex flex-col gap-xs">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary">Category</span>
+            <select class="w-full min-h-[44px] px-sm py-sm rounded-lg bg-surface border border-border focus:border-primary text-body-sm text-text-primary" fdprocessedid="qnpev">
+              <option selected>Veg</option>
+              <option>Non-Veg</option>
+              <option>Vegan</option>
+            </select>
+          </label>
+          <label class="flex flex-col gap-xs">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary">Portion (gms)</span>
+            <input type="number" value="150" class="w-full min-h-[44px] px-md py-sm rounded-lg bg-surface border border-border focus:border-primary text-body-md text-text-primary tabular-nums" fdprocessedid="dn8568">
+          </label>
+        </div>
+      </section>
+
+      <!-- Raw Ingredients Builder -->
+      <section class="bg-surface border border-border rounded-xl p-md flex flex-col gap-sm">
+        <div class="flex items-center justify-between gap-sm">
+          <h2 data-design-text-token="title-lg" class="font-title text-title-lg text-text-primary">Ingredients</h2>
+          <span data-design-text-token="label-sm" class="px-sm py-xs rounded bg-warning-container text-warning font-label text-label-sm">RAW</span>
+        </div>
+
+        <label class="relative flex items-center">
+          <span class="material-symbols-outlined absolute left-3 text-text-secondary text-[20px]" aria-hidden="true">search</span>
+          <input type="search" placeholder="Add raw ingredient (palak, paneer, oil)" class="w-full min-h-[44px] pl-10 pr-md py-sm rounded-lg bg-surface-dim border border-border focus:border-primary text-body-sm text-text-primary">
+        </label>
+
+        <!-- Ingredient 1 -->
+        <div class="ingredient-row border border-border rounded-lg p-sm flex items-center justify-between gap-sm" data-grams="200" data-kcal="52" data-carbs="7.2" data-protein="5.8" data-fat="0.7">
+          <div class="flex flex-col gap-xs">
+            <div class="flex items-center gap-xs">
+              <span data-design-text-token="label-lg" class="font-label text-label-lg text-text-primary">Spinach (Palak)</span>
+              <span data-design-text-token="label-sm" class="px-xs py-xs rounded bg-surface-dim border border-border text-text-secondary font-label text-label-sm">IFCT</span>
+            </div>
+            <span data-design-text-token="body-sm" class="font-body text-body-sm text-text-secondary tabular-nums">200 g raw · 52 kcal</span>
+          </div>
+          <div class="flex items-center gap-xs">
+            <button type="button" aria-label="Remove Spinach" class="btn-remove-ingredient w-9 h-9 rounded-lg bg-surface-dim border border-border flex items-center justify-center text-error" fdprocessedid="7dydzd">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">delete</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Ingredient 2 -->
+        <div class="ingredient-row border border-border rounded-lg p-sm flex items-center justify-between gap-sm" data-grams="100" data-kcal="265" data-carbs="1.8" data-protein="18.3" data-fat="20.8">
+          <div class="flex flex-col gap-xs">
+            <div class="flex items-center gap-xs">
+              <span data-design-text-token="label-lg" class="font-label text-label-lg text-text-primary">Paneer (Cow Milk)</span>
+              <span data-design-text-token="label-sm" class="px-xs py-xs rounded bg-surface-dim border border-border text-text-secondary font-label text-label-sm">IFCT</span>
+            </div>
+            <span data-design-text-token="body-sm" class="font-body text-body-sm text-text-secondary tabular-nums">100 g raw · 265 kcal</span>
+          </div>
+          <div class="flex items-center gap-xs">
+            <button type="button" aria-label="Remove Paneer" class="btn-remove-ingredient w-9 h-9 rounded-lg bg-surface-dim border border-border flex items-center justify-center text-error" fdprocessedid="9azko7">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">delete</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Ingredient 3 -->
+        <div class="ingredient-row border border-border rounded-lg p-sm flex items-center justify-between gap-sm" data-grams="10" data-kcal="90" data-carbs="0" data-protein="0" data-fat="10">
+          <div class="flex flex-col gap-xs">
+            <div class="flex items-center gap-xs">
+              <span data-design-text-token="label-lg" class="font-label text-label-lg text-text-primary">Cooking Oil</span>
+              <span data-design-text-token="label-sm" class="px-xs py-xs rounded bg-surface-dim border border-border text-text-secondary font-label text-label-sm">IFCT</span>
+            </div>
+            <span data-design-text-token="body-sm" class="font-body text-body-sm text-text-secondary tabular-nums">10 g raw · 90 kcal</span>
+          </div>
+          <div class="flex items-center gap-xs">
+            <button type="button" aria-label="Remove Oil" class="btn-remove-ingredient w-9 h-9 rounded-lg bg-surface-dim border border-border flex items-center justify-center text-error" fdprocessedid="xgl34a">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">delete</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Raw Batch Subtotal -->
+        <div class="bg-surface-container rounded-lg p-sm flex items-center justify-between gap-sm">
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary">Raw Batch</span>
+          <span id="raw-batch-summary" data-design-text-token="label-sm" class="font-label text-label-sm text-text-primary tabular-nums">310 g · 407 kcal</span>
+        </div>
+      </section>
+
+      <!-- Cooked Yield & Per-100g Output -->
+      <section class="bg-surface border border-border rounded-xl p-md flex flex-col gap-md">
+        <div class="flex items-center justify-between gap-sm">
+          <h2 data-design-text-token="title-lg" class="font-title text-title-lg text-text-primary">Yield</h2>
+          <span data-design-text-token="label-sm" class="px-sm py-xs rounded bg-success-container text-success font-label text-label-sm">COOKED</span>
+        </div>
+
+        <label class="flex flex-col gap-xs">
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary">Final Cooked Weight (g)</span>
+          <input id="cooked-yield-input" type="number" min="1" value="450" class="w-full min-h-[44px] px-md py-sm rounded-lg bg-surface border border-border focus:border-primary text-body-md text-text-primary tabular-nums" fdprocessedid="3pc81g">
+        </label>
+
+        <div class="bg-primary-container border border-primary rounded-lg p-sm flex flex-col gap-xs">
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-primary-container">Saved Profile (Per 100 g COOKED)</span>
+          <span id="cooked-profile-summary" data-design-text-token="title-lg" class="font-title text-title-lg text-on-primary-container tabular-nums">90 kcal · C 2.0 g · P 5.4 g · F 7.0 g</span>
+        </div>
+      </section>
+
+      <!-- Primary CTA -->
+      <a href="../templates-recipes/TemplatesRecipes.html?tab=recipes" class="w-full min-h-[48px] px-lg py-sm rounded-xl bg-primary hover:bg-primary-hover text-on-primary flex items-center justify-center gap-sm">
+        <span data-design-text-token="label-lg" class="font-label text-label-lg">Save</span>
+      </a>
+
+    </main>
+
+    <script>
+      (function () {
+        var yieldInput = document.getElementById('cooked-yield-input');
+        var rawSummary = document.getElementById('raw-batch-summary');
+        var cookedSummary = document.getElementById('cooked-profile-summary');
+        var searchInput = document.querySelector('input[type="search"]');
+        var batchBar = rawSummary ? rawSummary.parentElement : null;
+        if (!yieldInput || !rawSummary || !cookedSummary) return;
+
+        function recalculate() {
+          var rows = document.querySelectorAll('.ingredient-row');
+          var totalG = 0, totalKcal = 0, totalC = 0, totalP = 0, totalF = 0;
+          rows.forEach(function (row) {
+            totalG += parseFloat(row.dataset.grams || 0);
+            totalKcal += parseFloat(row.dataset.kcal || 0);
+            totalC += parseFloat(row.dataset.carbs || 0);
+            totalP += parseFloat(row.dataset.protein || 0);
+            totalF += parseFloat(row.dataset.fat || 0);
+          });
+          rawSummary.textContent = Math.round(totalG) + ' g \u00b7 ' + Math.round(totalKcal) + ' kcal';
+          var yieldG = Math.max(1, parseFloat(yieldInput.value) || 1);
+          var factor = 100 / yieldG;
+          cookedSummary.textContent =
+            Math.round(totalKcal * factor) + ' kcal \u00b7 C ' +
+            (totalC * factor).toFixed(1) + ' g \u00b7 P ' +
+            (totalP * factor).toFixed(1) + ' g \u00b7 F ' +
+            (totalF * factor).toFixed(1) + ' g';
+        }
+
+        function bindRemove(btn) {
+          btn.addEventListener('click', function () {
+            var row = btn.closest('.ingredient-row');
+            if (row) row.remove();
+            recalculate();
+          });
+        }
+
+        document.querySelectorAll('.btn-remove-ingredient').forEach(bindRemove);
+
+        if (searchInput && batchBar) {
+          searchInput.addEventListener('keydown', function (e) {
+            if (e.key !== 'Enter') return;
+            e.preventDefault();
+            var name = searchInput.value.trim() || 'Tomato (Raw)';
+            var row = document.createElement('div');
+            row.className = 'ingredient-row border border-border rounded-lg p-sm flex items-center justify-between gap-sm';
+            row.dataset.grams = '50';
+            row.dataset.kcal = '9';
+            row.dataset.carbs = '1.9';
+            row.dataset.protein = '0.4';
+            row.dataset.fat = '0.1';
+            row.innerHTML =
+              '<div class="flex flex-col gap-xs">' +
+                '<div class="flex items-center gap-xs">' +
+                  '<span class="font-label text-label-lg text-text-primary">' + name + '</span>' +
+                  '<span class="px-xs py-xs rounded bg-surface-dim border border-border text-text-secondary font-label text-label-sm">IFCT</span>' +
+                '</div>' +
+                '<span class="font-body text-body-sm text-text-secondary tabular-nums">50 g raw \u00b7 9 kcal</span>' +
+              '</div>' +
+              '<div class="flex items-center gap-xs">' +
+                '<button type="button" aria-label="Remove ' + name + '" class="btn-remove-ingredient w-9 h-9 rounded-lg bg-surface-dim border border-border flex items-center justify-center text-error">' +
+                  '<span class="material-symbols-outlined text-[18px]" aria-hidden="true">delete</span>' +
+                '</button>' +
+              '</div>';
+            batchBar.parentNode.insertBefore(row, batchBar);
+            bindRemove(row.querySelector('.btn-remove-ingredient'));
+            searchInput.value = '';
+            recalculate();
+          });
+        }
+
+        yieldInput.addEventListener('input', recalculate);
+        recalculate();
+      })();
+    </script>
+
+  </div>
+
+
+<span id="PING_CONTENT_PUSH_NOTIFICATION" style="display: none;"></span><span id="PING_IFRAME_FORM_DETECTION" style="display: none;"></span><iframe data-snapdom-internal aria-hidden="true" style="position: absolute; left: -9999px; top: 0px; width: 0px; height: 0px; border: 0px; visibility: hidden; pointer-events: none;"></iframe></body></html>

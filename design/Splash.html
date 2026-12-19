@@ -1,0 +1,127 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Splash — Sunkita</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="afb60835237ed6ea===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#5D7227',
+        'on-primary': '#ffffff',
+        'primary-hover': '#4B5D1E',
+        'primary-container': '#EEF3E2',
+        'on-primary-container': '#24300A',
+        'secondary': '#5A6352',
+        'on-secondary': '#ffffff',
+        'accent': '#7A913B',
+        'neutral': '#181C14',
+        'surface': '#ffffff',
+        'on-surface': '#181C14',
+        'on-surface-variant': '#4E5647',
+        'surface-dim': '#F7F8F4',
+        'surface-container': '#EFF2EA',
+        'background': '#F7F8F4',
+        'text-primary': '#181C14',
+        'text-secondary': '#4E5647',
+        'text-muted': '#7A8273',
+        'border': '#E0E4D8',
+        'outline': '#CBD2C0',
+        'border-subtle': '#EFF2EA',
+        'error': '#C81E1E',
+        'on-error': '#ffffff',
+        'error-container': '#FEF2F2',
+        'warning': '#B45309',
+        'on-warning': '#ffffff',
+        'warning-container': '#FFFBEB',
+        'success': '#15803D',
+        'on-success': '#ffffff',
+        'success-container': '#F0FDF4',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '10px',
+        'lg': '12px',
+        'xl': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'unit': '8px',
+        'xs': '4px',
+        'sm': '8px',
+        'md': '16px',
+        'lg': '24px',
+        'xl': '32px',
+      },
+      fontFamily: {
+        'display': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'headline': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'title': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '1.2', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '1.2', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '1.25', fontWeight: '700' }],
+        'headline-md': ['20px', { lineHeight: '1.3', fontWeight: '600' }],
+        'headline-sm': ['18px', { lineHeight: '1.3', fontWeight: '600' }],
+        'title-lg': ['16px', { lineHeight: '1.35', fontWeight: '600' }],
+        'body-md': ['15px', { lineHeight: '1.5', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '1.45', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '1.35', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '1.35', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'fast': '150ms',
+        'standard': '250ms',
+      },
+      transitionTimingFunction: {
+        'fast': 'ease-out',
+        'standard': 'ease-in-out',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; } [hidden] { display: none !important; }</style>
+</head>
+<body class="bg-background text-on-surface font-body min-h-screen">
+  <main class="min-h-screen flex flex-col max-w-md mx-auto bg-background">
+    <a href="../landing/Landing.html" class="flex-1 w-full flex flex-col items-center justify-between px-lg py-xl" aria-label="Enter Sunkita">
+
+      <!-- Top Spacer -->
+      <div class="w-full flex justify-end">
+        <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary tabular-nums">v2.4</span>
+      </div>
+
+      <!-- Center Brand Mark & Wordmark -->
+      <div class="flex flex-col items-center gap-md text-center">
+        <img src="https://lh3.googleusercontent.com/aida/ALJJyrCjBK572j9ZWI1hb5u6oblqE6Vr1hxo4bfs6CXdKGrYXU0RF6S7ivfF_kbwPTgjleAU3fmBCJh60ed7cWGjC7HQQYFPHeCYbKut4qu3LPV-vdgBsMHsPkQSNEU-WLYN6vTtsNmYGzhBm0e4IbwVXGfVQ1kZZ5p0z4WSujt4_p-tEd44_-qqr5ZLVwW_gO7BFYkUaAs92qTctDRWES4taaus02qO78JqhR7rUgu8UCBfd_KtSwCBubB_YWo" alt="Sunkita" class="h-14 w-auto" data-stitch-original-src="7600c464c4ceddbb===../../uploads/group-1-0f9c28.png">
+        <p data-design-text-token="body-md" class="font-body text-body-md text-text-secondary">Clinical Nutrition Workspace</p>
+      </div>
+
+      <!-- Bottom Offline Readiness & Progress -->
+      <div class="w-full flex flex-col items-center gap-md">
+        <div class="w-48 h-1.5 rounded-full bg-surface-container overflow-hidden">
+          <div class="w-2/3 h-full rounded-full bg-primary"></div>
+        </div>
+
+        <span class="inline-flex items-center gap-xs px-md py-xs rounded-full bg-surface border border-border text-text-secondary">
+          <span class="w-2 h-2 rounded-full bg-success" aria-hidden="true"></span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm tabular-nums">Offline Ready · 14,820 Foods</span>
+        </span>
+      </div>
+
+    </a>
+  </main>
+
+
+</body></html>

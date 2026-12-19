@@ -1,0 +1,152 @@
+package com.example.data.model
+
+import androidx.room.Entity
+import androidx.room.ForeignKey
+import androidx.room.Index
+import androidx.room.PrimaryKey
+
+object FoodState {
+    const val RAW = "RAW"
+    const val COOKED = "COOKED"
+}
+
+object PlanStatus {
+    const val ACTIVE = "Active"
+    const val DRAFT = "Draft"
+    const val SHARED = "Shared"
+}
+
+@Entity(tableName = "food_items")
+data class FoodItemEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val name: String,
+    val aliases: String,
+    val source: String, // IFCT, INDB, USDA, CoFID
+    val state: String,  // RAW or COOKED
+    val kcalPer100g: Double,
+    val carbsPer100g: Double,
+    val proteinPer100g: Double,
+    val fatPer100g: Double,
+    val fibrePer100g: Double,
+    val sodiumMgPer100g: Double,
+    val potassiumMgPer100g: Double,
+    val defaultMeasureLabel: String,
+    val defaultMeasureGrams: Double,
+)
+
+@Entity(tableName = "diet_plans")
+data class DietPlanEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val patientName: String,
+    val opdId: String,
+    val age: Int,
+    val sex: String, // Male / Female
+    val activityLevel: String, // Sedentary / Moderate / Heavy
+    val heightCm: Double,
+    val weightKg: Double,
+    val waistCm: Double,
+    val bodyFatPct: Double,
+    val physioStatus: String, // None / Pregnant / Lactating
+    val conditionsCsv: String,
+    val equation: String, // ICMR-NIN 2020 / Mifflin-St Jeor / Adjusted BW
+    val status: String,   // Active / Draft / Shared
+    val targetKcal: Int,
+    val targetCarbsG: Int,
+    val targetProteinG: Int,
+    val targetFatG: Int,
+    val targetFibreG: Int,
+    val sodiumLimitMg: Int,
+    val potassiumLimitMg: Int,
+    val hideLabsOnPdf: Boolean = true,
+    val passwordProtectPdf: Boolean = false,
+    val timestampLabel: String,
+    val createdAtMillis: Long = System.currentTimeMillis(),
+    val versionTag: String = "v1.0",
+)
+
+@Entity(
+    tableName = "meal_items",
+    foreignKeys = [
+        ForeignKey(
+            entity = DietPlanEntity::class,
+            parentColumns = ["id"],
+            childColumns = ["planId"],
+            onDelete = ForeignKey.CASCADE,
+        ),
+    ],
+    indices = [Index("planId")],
+)
+data class MealItemEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val planId: Long,
+    val slotName: String, // Early, Breakfast, Lunch, Evening, Dinner, or custom
+    val foodName: String,
+    val source: String,
+    val state: String,    // RAW / COOKED
+    val grams: Double,
+    val measureLabel: String,
+    val kcal: Double,
+    val carbsG: Double,
+    val proteinG: Double,
+    val fatG: Double,
+    val fibreG: Double,
+    val sodiumMg: Double,
+    val potassiumMg: Double,
+    val sortOrder: Int = 0,
+)
+
+@Entity(
+    tableName = "lab_parameters",
+    foreignKeys = [
+        ForeignKey(
+            entity = DietPlanEntity::class,
+            parentColumns = ["id"],
+            childColumns = ["planId"],
+            onDelete = ForeignKey.CASCADE,
+        ),
+    ],
+    indices = [Index("planId")],
+)
+data class LabParameterEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val planId: Long,
+    val name: String,
+    val refRange: String,
+    val value: Double,
+    val unit: String,
+    val altUnit: String = "",
+    val flag: String, // High, Low, Normal
+)
+
+@Entity(tableName = "diet_templates")
+data class DietTemplateEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val name: String,
+    val conditionTagsCsv: String,
+    val pattern: String, // Veg / Non-Veg / Vegan
+    val targetKcal: Int,
+    val carbsPct: Int,
+    val proteinPct: Int,
+    val fatPct: Int,
+    val guardrailSummary: String,
+    val sodiumMaxMg: Int,
+    val potassiumMaxMg: Int,
+    val slotsJson: String, // Simple "Breakfast:350|Lunch:550|Evening:200|Dinner:500"
+)
+
+@Entity(tableName = "recipes")
+data class RecipeEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val name: String,
+    val category: String, // Veg / Non-Veg / Vegan
+    val portionGrams: Int,
+    val rawIngredientsSummary: String,
+    val cookedYieldGrams: Double,
+    val kcalPer100g: Double,
+    val carbsPer100g: Double,
+    val proteinPer100g: Double,
+    val fatPer100g: Double,
+    val fibrePer100g: Double,
+    val sodiumMgPer100g: Double,
+    val potassiumMgPer100g: Double,
+)

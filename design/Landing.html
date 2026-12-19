@@ -1,0 +1,232 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Landing — Sunkita</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="afb60835237ed6ea===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#5D7227',
+        'on-primary': '#ffffff',
+        'primary-hover': '#4B5D1E',
+        'primary-container': '#EEF3E2',
+        'on-primary-container': '#24300A',
+        'secondary': '#5A6352',
+        'on-secondary': '#ffffff',
+        'accent': '#7A913B',
+        'neutral': '#181C14',
+        'surface': '#ffffff',
+        'on-surface': '#181C14',
+        'on-surface-variant': '#4E5647',
+        'surface-dim': '#F7F8F4',
+        'surface-container': '#EFF2EA',
+        'background': '#F7F8F4',
+        'text-primary': '#181C14',
+        'text-secondary': '#4E5647',
+        'text-muted': '#7A8273',
+        'border': '#E0E4D8',
+        'outline': '#CBD2C0',
+        'border-subtle': '#EFF2EA',
+        'error': '#C81E1E',
+        'on-error': '#ffffff',
+        'error-container': '#FEF2F2',
+        'warning': '#B45309',
+        'on-warning': '#ffffff',
+        'warning-container': '#FFFBEB',
+        'success': '#15803D',
+        'on-success': '#ffffff',
+        'success-container': '#F0FDF4',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '10px',
+        'lg': '12px',
+        'xl': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'unit': '8px',
+        'xs': '4px',
+        'sm': '8px',
+        'md': '16px',
+        'lg': '24px',
+        'xl': '32px',
+      },
+      fontFamily: {
+        'display': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'headline': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'title': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '1.2', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '1.2', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '1.25', fontWeight: '700' }],
+        'headline-md': ['20px', { lineHeight: '1.3', fontWeight: '600' }],
+        'headline-sm': ['18px', { lineHeight: '1.3', fontWeight: '600' }],
+        'title-lg': ['16px', { lineHeight: '1.35', fontWeight: '600' }],
+        'body-md': ['15px', { lineHeight: '1.5', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '1.45', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '1.35', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '1.35', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'fast': '150ms',
+        'standard': '250ms',
+      },
+      transitionTimingFunction: {
+        'fast': 'ease-out',
+        'standard': 'ease-in-out',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; } [hidden] { display: none !important; }</style>
+</head>
+<body class="bg-background text-on-surface font-body min-h-screen">
+  <div class="min-h-screen flex flex-col max-w-md mx-auto bg-background">
+
+    <!-- Minimal Top Header -->
+    <header class="px-md py-3 flex items-center justify-between gap-sm">
+      <div class="flex flex-col items-start gap-0.5">
+        <img src="https://lh3.googleusercontent.com/aida/ALJJyrCjBK572j9ZWI1hb5u6oblqE6Vr1hxo4bfs6CXdKGrYXU0RF6S7ivfF_kbwPTgjleAU3fmBCJh60ed7cWGjC7HQQYFPHeCYbKut4qu3LPV-vdgBsMHsPkQSNEU-WLYN6vTtsNmYGzhBm0e4IbwVXGfVQ1kZZ5p0z4WSujt4_p-tEd44_-qqr5ZLVwW_gO7BFYkUaAs92qTctDRWES4taaus02qO78JqhR7rUgu8UCBfd_KtSwCBubB_YWo" alt="Sunkita" class="h-7 w-auto" data-stitch-original-src="7600c464c4ceddbb===../../uploads/group-1-0f9c28.png">
+        <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary">Clinical Nutrition Workspace</span>
+      </div>
+      <a href="../database-sync/DatabaseSync.html" class="inline-flex items-center gap-xs px-sm py-xs rounded-full bg-primary-container text-on-primary-container border border-border shrink-0">
+        <span class="w-2 h-2 rounded-full bg-success" aria-hidden="true"></span>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm">Offline</span>
+        <span class="material-symbols-outlined text-[16px]" aria-hidden="true">sync</span>
+      </a>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 px-md py-md pb-28 flex flex-col justify-start gap-3">
+
+      <!-- Hero Title & Copy -->
+      <section class="flex flex-col gap-sm">
+        <h1 data-design-text-token="display-lg-mobile" class="font-display text-display-lg-mobile text-text-primary text-balance">
+          Precision Clinical Diet Plans
+        </h1>
+        <p data-design-text-token="body-md" class="font-body text-body-md text-text-secondary text-pretty">
+          Build, audit, and share offline-first Indian patient meal plans during short consultations.
+        </p>
+      </section>
+
+      <!-- Core Clinical Pillars Carousel -->
+      <section class="flex flex-col gap-3" aria-label="Core capabilities">
+        <div id="landing-carousel" class="flex gap-3 overflow-x-auto snap-x snap-mandatory pb-xs">
+          <article class="snap-start shrink-0 w-[260px] bg-surface border border-border rounded-xl p-md flex items-start gap-md">
+            <div class="w-10 h-10 rounded-lg bg-primary-container text-primary flex items-center justify-center shrink-0">
+              <span class="material-symbols-outlined text-[22px]" aria-hidden="true">database</span>
+            </div>
+            <div class="flex flex-col gap-xs">
+              <h2 data-design-text-token="title-lg" class="font-title text-title-lg text-text-primary">IFCT &amp; INDB</h2>
+              <p data-design-text-token="body-sm" class="font-body text-body-sm text-text-secondary tabular-nums">14,820+ Indian &amp; global foods with strict RAW vs COOKED separation.</p>
+            </div>
+          </article>
+
+          <article class="snap-start shrink-0 w-[260px] bg-surface border border-border rounded-xl p-md flex items-start gap-md">
+            <div class="w-10 h-10 rounded-lg bg-primary-container text-primary flex items-center justify-center shrink-0">
+              <span class="material-symbols-outlined text-[22px]" aria-hidden="true">verified_user</span>
+            </div>
+            <div class="flex flex-col gap-xs">
+              <h2 data-design-text-token="title-lg" class="font-title text-title-lg text-text-primary">Guardrails</h2>
+              <p data-design-text-token="body-sm" class="font-body text-body-sm text-text-secondary">Auto-flags Asian Indian BMI cutoffs and lab-diet conflicts.</p>
+            </div>
+          </article>
+
+          <article class="snap-start shrink-0 w-[260px] bg-surface border border-border rounded-xl p-md flex items-start gap-md">
+            <div class="w-10 h-10 rounded-lg bg-primary-container text-primary flex items-center justify-center shrink-0">
+              <span class="material-symbols-outlined text-[22px]" aria-hidden="true">picture_as_pdf</span>
+            </div>
+            <div class="flex flex-col gap-xs">
+              <h2 data-design-text-token="title-lg" class="font-title text-title-lg text-text-primary">Export</h2>
+              <p data-design-text-token="body-sm" class="font-body text-body-sm text-text-secondary">One-tap patient-ready PDF with lab privacy controls.</p>
+            </div>
+          </article>
+        </div>
+
+        <!-- Carousel Indicators -->
+        <div class="flex items-center justify-center gap-xs" aria-hidden="true">
+          <span class="carousel-dot w-5 h-1.5 rounded-full bg-primary transition-colors duration-fast"></span>
+          <span class="carousel-dot w-1.5 h-1.5 rounded-full bg-outline transition-colors duration-fast"></span>
+          <span class="carousel-dot w-1.5 h-1.5 rounded-full bg-outline transition-colors duration-fast"></span>
+        </div>
+      </section>
+
+      <!-- Primary & Secondary Single-Word CTAs -->
+      <div class="grid grid-cols-2 gap-3">
+        <a href="../patient-setup/PatientSetup.html" class="min-h-[48px] px-md py-sm rounded-xl bg-primary hover:bg-primary-hover text-on-primary flex items-center justify-center gap-xs transition-colors duration-fast">
+          <span data-design-text-token="label-lg" class="font-label text-label-lg">New Diet Plan</span>
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">arrow_forward</span>
+        </a>
+        <a href="../templates-recipes/TemplatesRecipes.html" class="min-h-[48px] px-md py-sm rounded-xl bg-surface border border-border text-text-primary flex items-center justify-center gap-xs transition-colors duration-fast">
+          <span data-design-text-token="label-lg" class="font-label text-label-lg">Library</span>
+        </a>
+      </div>
+
+      <!-- Recent Patient Resume Card -->
+      <section class="bg-surface-container border border-border rounded-xl p-md flex items-center justify-between gap-sm">
+        <div class="flex flex-col gap-xs">
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary">Recent</span>
+          <span data-design-text-token="label-lg" class="font-label text-label-lg text-text-primary">Ramesh Kulkarni · OPD-4821</span>
+          <span data-design-text-token="body-sm" class="font-body text-body-sm text-text-secondary tabular-nums">1,850 kcal · DM + HTN</span>
+        </div>
+        <a href="../patient-setup/PatientSetup.html?tab=plan" class="min-h-[40px] px-md py-xs rounded-lg bg-surface border border-border text-primary font-label text-label-lg flex items-center justify-center shrink-0">
+          <span data-design-text-token="label-lg">Resume</span>
+        </a>
+      </section>
+
+    </main>
+
+    <script>
+      (function () {
+        var track = document.getElementById('landing-carousel');
+        var dots = document.querySelectorAll('.carousel-dot');
+        if (!track || !dots.length) return;
+        track.addEventListener('scroll', function () {
+          var index = Math.min(dots.length - 1, Math.round(track.scrollLeft / 268));
+          dots.forEach(function (dot, i) {
+            dot.classList.toggle('w-5', i === index);
+            dot.classList.toggle('bg-primary', i === index);
+            dot.classList.toggle('w-1.5', i !== index);
+            dot.classList.toggle('bg-outline', i !== index);
+          });
+        }, { passive: true });
+      })();
+    </script>
+
+    <!-- Bottom Navigation -->
+    <nav aria-label="Primary navigation" class="fixed bottom-0 inset-x-0 z-30 max-w-md mx-auto bg-surface border-t border-border px-xs py-xs grid grid-cols-4 gap-xs">
+      <a href="../landing/Landing.html" aria-current="page" class="flex flex-col items-center justify-center py-xs rounded-lg bg-primary-container text-primary">
+        <span class="material-symbols-outlined text-[22px]" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">home</span>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm">Home</span>
+      </a>
+      <a href="../diet-plans/DietPlans.html" class="flex flex-col items-center justify-center py-xs rounded-lg text-text-secondary">
+        <span class="material-symbols-outlined text-[22px]" aria-hidden="true">person</span>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm">Diet Plans</span>
+      </a>
+      <a href="../templates-recipes/TemplatesRecipes.html" class="flex flex-col items-center justify-center py-xs rounded-lg text-text-secondary">
+        <span class="material-symbols-outlined text-[22px]" aria-hidden="true">menu_book</span>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm">Library</span>
+      </a>
+      <a href="../settings/Settings.html" class="flex flex-col items-center justify-center py-xs rounded-lg text-text-secondary">
+        <span class="material-symbols-outlined text-[22px]" aria-hidden="true">settings</span>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm">Settings</span>
+      </a>
+    </nav>
+
+  </div>
+
+
+<span id="PING_CONTENT_PUSH_NOTIFICATION" style="display: none;"></span><iframe data-snapdom-internal aria-hidden="true" style="position: absolute; left: -9999px; top: 0px; width: 0px; height: 0px; border: 0px; visibility: hidden; pointer-events: none;"></iframe></body></html>

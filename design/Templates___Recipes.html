@@ -1,0 +1,408 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Templates &amp; Recipes — Sunkita</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="afb60835237ed6ea===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#5D7227',
+        'on-primary': '#ffffff',
+        'primary-hover': '#4B5D1E',
+        'primary-container': '#EEF3E2',
+        'on-primary-container': '#24300A',
+        'secondary': '#5A6352',
+        'on-secondary': '#ffffff',
+        'accent': '#7A913B',
+        'neutral': '#181C14',
+        'surface': '#ffffff',
+        'on-surface': '#181C14',
+        'on-surface-variant': '#4E5647',
+        'surface-dim': '#F7F8F4',
+        'surface-container': '#EFF2EA',
+        'background': '#F7F8F4',
+        'text-primary': '#181C14',
+        'text-secondary': '#4E5647',
+        'text-muted': '#7A8273',
+        'border': '#E0E4D8',
+        'outline': '#CBD2C0',
+        'border-subtle': '#EFF2EA',
+        'error': '#C81E1E',
+        'on-error': '#ffffff',
+        'error-container': '#FEF2F2',
+        'warning': '#B45309',
+        'on-warning': '#ffffff',
+        'warning-container': '#FFFBEB',
+        'success': '#15803D',
+        'on-success': '#ffffff',
+        'success-container': '#F0FDF4',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '10px',
+        'lg': '12px',
+        'xl': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'unit': '8px',
+        'xs': '4px',
+        'sm': '8px',
+        'md': '16px',
+        'lg': '24px',
+        'xl': '32px',
+      },
+      fontFamily: {
+        'display': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'headline': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'title': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '1.2', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '1.2', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '1.25', fontWeight: '700' }],
+        'headline-md': ['20px', { lineHeight: '1.3', fontWeight: '600' }],
+        'headline-sm': ['18px', { lineHeight: '1.3', fontWeight: '600' }],
+        'title-lg': ['16px', { lineHeight: '1.35', fontWeight: '600' }],
+        'body-md': ['15px', { lineHeight: '1.5', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '1.45', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '1.35', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '1.35', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'fast': '150ms',
+        'standard': '250ms',
+      },
+      transitionTimingFunction: {
+        'fast': 'ease-out',
+        'standard': 'ease-in-out',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; } [hidden] { display: none !important; }</style>
+</head>
+<body class="bg-background text-on-surface font-body min-h-screen">
+  <div class="min-h-screen flex flex-col max-w-md mx-auto bg-background">
+
+    <!-- Persistent App Header -->
+    <header class="sticky top-0 z-30 bg-background px-md py-3 flex items-center justify-between gap-sm">
+      <a href="../landing/Landing.html" class="flex items-center" aria-label="Go to Home">
+        <img src="https://lh3.googleusercontent.com/aida/ALJJyrCjBK572j9ZWI1hb5u6oblqE6Vr1hxo4bfs6CXdKGrYXU0RF6S7ivfF_kbwPTgjleAU3fmBCJh60ed7cWGjC7HQQYFPHeCYbKut4qu3LPV-vdgBsMHsPkQSNEU-WLYN6vTtsNmYGzhBm0e4IbwVXGfVQ1kZZ5p0z4WSujt4_p-tEd44_-qqr5ZLVwW_gO7BFYkUaAs92qTctDRWES4taaus02qO78JqhR7rUgu8UCBfd_KtSwCBubB_YWo" alt="Sunkita" class="h-7 w-auto" data-stitch-original-src="7600c464c4ceddbb===../../uploads/group-1-0f9c28.png">
+      </a>
+      <a href="../database-sync/DatabaseSync.html" class="inline-flex items-center gap-xs px-sm py-xs rounded-full bg-primary-container text-on-primary-container border border-border">
+        <span class="w-2 h-2 rounded-full bg-success" aria-hidden="true"></span>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm">Offline</span>
+        <span class="material-symbols-outlined text-[16px]" aria-hidden="true">sync</span>
+      </a>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 px-md py-md pb-28 flex flex-col gap-md">
+
+      <div class="flex items-center justify-between gap-sm">
+        <h1 data-design-text-token="headline-md" class="font-headline text-headline-md text-text-primary">Library</h1>
+        <a id="btn-new-library" href="../new-template/NewTemplate.html" class="min-h-9 px-md py-xs rounded-lg bg-primary text-on-primary font-label text-label-sm inline-flex items-center justify-center">
+          <span data-design-text-token="label-sm">+ New</span>
+        </a>
+      </div>
+
+      <!-- Segmented View Toggle -->
+      <div class="grid grid-cols-2 gap-xs p-xs bg-surface-container rounded-xl border border-border" role="tablist">
+        <button id="tab-templates" type="button" role="tab" aria-selected="true" aria-controls="panel-templates" class="min-h-[40px] rounded-lg bg-surface text-text-primary font-label text-label-lg border border-border">
+          <span data-design-text-token="label-lg">Templates</span>
+        </button>
+        <button id="tab-recipes" type="button" role="tab" aria-selected="false" aria-controls="panel-recipes" class="min-h-[40px] rounded-lg text-text-secondary font-label text-label-lg">
+          <span data-design-text-token="label-lg">Recipes</span>
+        </button>
+      </div>
+
+      <!-- Search -->
+      <label class="relative flex items-center">
+        <span class="material-symbols-outlined absolute left-3 text-text-muted text-[20px]" aria-hidden="true">search</span>
+        <input id="library-search" type="search" placeholder="Search templates or recipes" class="w-full min-h-[44px] pl-10 pr-md py-sm rounded-lg bg-surface border border-border focus:border-primary focus:ring-1 focus:ring-primary text-body-sm text-text-primary">
+      </label>
+
+      <!-- Templates Tab Panel -->
+      <div id="panel-templates" role="tabpanel" aria-labelledby="tab-templates" class="flex flex-col gap-md">
+        <div id="template-filters" class="flex items-center gap-xs overflow-x-auto pb-xs" role="group" aria-label="Filter templates">
+          <button type="button" data-filter="all" aria-pressed="true" class="tpl-chip shrink-0 px-md py-xs rounded-full bg-primary-container border border-primary text-on-primary-container font-label text-label-sm">All</button>
+          <button type="button" data-filter="diabetes" aria-pressed="false" class="tpl-chip shrink-0 px-md py-xs rounded-full bg-surface border border-border text-text-secondary font-label text-label-sm">Diabetes</button>
+          <button type="button" data-filter="hypertension" aria-pressed="false" class="tpl-chip shrink-0 px-md py-xs rounded-full bg-surface border border-border text-text-secondary font-label text-label-sm">Hypertension</button>
+          <button type="button" data-filter="thyroid" aria-pressed="false" class="tpl-chip shrink-0 px-md py-xs rounded-full bg-surface border border-border text-text-secondary font-label text-label-sm">Thyroid</button>
+        </div>
+
+        <!-- Diet Template Cards -->
+        <section id="templates-list" class="flex flex-col gap-sm">
+          <article class="tpl-card bg-surface border border-border rounded-xl p-md flex flex-col gap-sm" data-tags="diabetes">
+            <div class="flex items-start justify-between gap-sm">
+              <div class="flex flex-col gap-xs">
+                <h2 data-design-text-token="title-lg" class="font-title text-title-lg text-text-primary">T2DM Glycemic Control</h2>
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-text-secondary tabular-nums">1,850 kcal · GI &lt; 55</span>
+              </div>
+              <span data-design-text-token="label-sm" class="px-sm py-xs rounded-full bg-primary-container text-on-primary-container font-label text-label-sm">Veg</span>
+            </div>
+            <!-- Macro Split Bar -->
+            <div class="flex flex-col gap-xs">
+              <div class="flex h-2 w-full rounded-full overflow-hidden bg-surface-container" aria-label="Macronutrient distribution: Carbs 52%, Protein 18%, Fat 30%">
+                <div class="h-full bg-primary" style="width: 52%;"></div>
+                <div class="h-full bg-accent" style="width: 18%;"></div>
+                <div class="h-full bg-secondary" style="width: 30%;"></div>
+              </div>
+              <div class="flex items-center justify-between gap-xs">
+                <span class="inline-flex items-center gap-xs font-label text-label-sm text-text-secondary tabular-nums">
+                  <span class="w-2 h-2 rounded-full bg-primary" aria-hidden="true"></span>
+                  <span data-design-text-token="label-sm">Carbs 52%</span>
+                </span>
+                <span class="inline-flex items-center gap-xs font-label text-label-sm text-text-secondary tabular-nums">
+                  <span class="w-2 h-2 rounded-full bg-accent" aria-hidden="true"></span>
+                  <span data-design-text-token="label-sm">Protein 18%</span>
+                </span>
+                <span class="inline-flex items-center gap-xs font-label text-label-sm text-text-secondary tabular-nums">
+                  <span class="w-2 h-2 rounded-full bg-secondary" aria-hidden="true"></span>
+                  <span data-design-text-token="label-sm">Fat 30%</span>
+                </span>
+              </div>
+            </div>
+            <div class="flex items-center justify-end gap-xs pt-sm border-t border-border-subtle">
+              <button type="button" class="btn-copy-tpl px-sm py-xs rounded-lg bg-surface-dim border border-border text-text-secondary font-label text-label-sm">Copy</button>
+              <a href="../new-template/NewTemplate.html" class="px-sm py-xs rounded-lg bg-surface-dim border border-border text-text-secondary font-label text-label-sm inline-flex items-center justify-center">Edit</a>
+              <a href="../patient-setup/PatientSetup.html?tab=plan" class="px-md py-xs rounded-lg bg-primary text-on-primary font-label text-label-sm inline-flex items-center justify-center">Apply</a>
+            </div>
+          </article>
+
+          <article class="tpl-card bg-surface border border-border rounded-xl p-md flex flex-col gap-sm" data-tags="hypertension">
+            <div class="flex items-start justify-between gap-sm">
+              <div class="flex flex-col gap-xs">
+                <h2 data-design-text-token="title-lg" class="font-title text-title-lg text-text-primary">DASH Low-Sodium</h2>
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-text-secondary tabular-nums">1,800 kcal · Na &lt; 1,500 mg</span>
+              </div>
+              <span data-design-text-token="label-sm" class="px-sm py-xs rounded-full bg-primary-container text-on-primary-container font-label text-label-sm">Veg</span>
+            </div>
+            <!-- Macro Split Bar -->
+            <div class="flex flex-col gap-xs">
+              <div class="flex h-2 w-full rounded-full overflow-hidden bg-surface-container" aria-label="Macronutrient distribution: Carbs 55%, Protein 20%, Fat 25%">
+                <div class="h-full bg-primary" style="width: 55%;"></div>
+                <div class="h-full bg-accent" style="width: 20%;"></div>
+                <div class="h-full bg-secondary" style="width: 25%;"></div>
+              </div>
+              <div class="flex items-center justify-between gap-xs">
+                <span class="inline-flex items-center gap-xs font-label text-label-sm text-text-secondary tabular-nums">
+                  <span class="w-2 h-2 rounded-full bg-primary" aria-hidden="true"></span>
+                  <span data-design-text-token="label-sm">Carbs 55%</span>
+                </span>
+                <span class="inline-flex items-center gap-xs font-label text-label-sm text-text-secondary tabular-nums">
+                  <span class="w-2 h-2 rounded-full bg-accent" aria-hidden="true"></span>
+                  <span data-design-text-token="label-sm">Protein 20%</span>
+                </span>
+                <span class="inline-flex items-center gap-xs font-label text-label-sm text-text-secondary tabular-nums">
+                  <span class="w-2 h-2 rounded-full bg-secondary" aria-hidden="true"></span>
+                  <span data-design-text-token="label-sm">Fat 25%</span>
+                </span>
+              </div>
+            </div>
+            <div class="flex items-center justify-end gap-xs pt-sm border-t border-border-subtle">
+              <button type="button" class="btn-copy-tpl px-sm py-xs rounded-lg bg-surface-dim border border-border text-text-secondary font-label text-label-sm">Copy</button>
+              <a href="../new-template/NewTemplate.html" class="px-sm py-xs rounded-lg bg-surface-dim border border-border text-text-secondary font-label text-label-sm inline-flex items-center justify-center">Edit</a>
+              <a href="../patient-setup/PatientSetup.html?tab=plan" class="px-md py-xs rounded-lg bg-primary text-on-primary font-label text-label-sm inline-flex items-center justify-center">Apply</a>
+            </div>
+          </article>
+
+          <article class="tpl-card bg-surface border border-border rounded-xl p-md flex flex-col gap-sm" data-tags="thyroid">
+            <div class="flex items-start justify-between gap-sm">
+              <div class="flex flex-col gap-xs">
+                <h2 data-design-text-token="title-lg" class="font-title text-title-lg text-text-primary">Pre-RAI Low-Iodine</h2>
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-text-secondary tabular-nums">1,650 kcal · Iodine &lt; 50 µg</span>
+              </div>
+              <span data-design-text-token="label-sm" class="px-sm py-xs rounded-full bg-surface-container text-text-secondary font-label text-label-sm">Non-Veg</span>
+            </div>
+            <!-- Macro Split Bar -->
+            <div class="flex flex-col gap-xs">
+              <div class="flex h-2 w-full rounded-full overflow-hidden bg-surface-container" aria-label="Macronutrient distribution: Carbs 50%, Protein 22%, Fat 28%">
+                <div class="h-full bg-primary" style="width: 50%;"></div>
+                <div class="h-full bg-accent" style="width: 22%;"></div>
+                <div class="h-full bg-secondary" style="width: 28%;"></div>
+              </div>
+              <div class="flex items-center justify-between gap-xs">
+                <span class="inline-flex items-center gap-xs font-label text-label-sm text-text-secondary tabular-nums">
+                  <span class="w-2 h-2 rounded-full bg-primary" aria-hidden="true"></span>
+                  <span data-design-text-token="label-sm">Carbs 50%</span>
+                </span>
+                <span class="inline-flex items-center gap-xs font-label text-label-sm text-text-secondary tabular-nums">
+                  <span class="w-2 h-2 rounded-full bg-accent" aria-hidden="true"></span>
+                  <span data-design-text-token="label-sm">Protein 22%</span>
+                </span>
+                <span class="inline-flex items-center gap-xs font-label text-label-sm text-text-secondary tabular-nums">
+                  <span class="w-2 h-2 rounded-full bg-secondary" aria-hidden="true"></span>
+                  <span data-design-text-token="label-sm">Fat 28%</span>
+                </span>
+              </div>
+            </div>
+            <div class="flex items-center justify-end gap-xs pt-sm border-t border-border-subtle">
+              <button type="button" class="btn-copy-tpl px-sm py-xs rounded-lg bg-surface-dim border border-border text-text-secondary font-label text-label-sm">Copy</button>
+              <a href="../new-template/NewTemplate.html" class="px-sm py-xs rounded-lg bg-surface-dim border border-border text-text-secondary font-label text-label-sm inline-flex items-center justify-center">Edit</a>
+              <a href="../patient-setup/PatientSetup.html?tab=plan" class="px-md py-xs rounded-lg bg-primary text-on-primary font-label text-label-sm inline-flex items-center justify-center">Apply</a>
+            </div>
+          </article>
+        </section>
+      </div>
+
+      <!-- Recipes Tab Panel -->
+      <div id="panel-recipes" role="tabpanel" aria-labelledby="tab-recipes" hidden class="flex flex-col gap-sm">
+        <article class="recipe-card bg-surface border border-border rounded-xl p-md flex flex-col gap-sm">
+          <div class="flex items-center justify-between gap-sm">
+            <h2 data-design-text-token="title-lg" class="font-title text-title-lg text-text-primary">Moong Dal Khichdi</h2>
+            <span data-design-text-token="label-sm" class="px-xs py-xs rounded bg-success-container text-success font-label text-label-sm">COOKED</span>
+          </div>
+          <div class="bg-surface-dim border border-border rounded-lg p-sm flex flex-col gap-xs">
+            <span data-design-text-token="body-sm" class="font-body text-body-sm text-text-secondary tabular-nums">Raw: Moong Dal 100 g + Rice 100 g + Ghee 10 g</span>
+            <span data-design-text-token="body-sm" class="font-body text-body-sm text-text-secondary tabular-nums">Cooked Yield: 620 g</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-primary tabular-nums">Per 100 g: 124 kcal · C 18.4 g · P 5.2 g · F 2.8 g</span>
+          </div>
+          <div class="flex items-center justify-end gap-xs pt-sm border-t border-border-subtle">
+            <a href="../new-recipe/NewRecipe.html" class="px-sm py-xs rounded-lg bg-surface-dim border border-border text-text-secondary font-label text-label-sm inline-flex items-center justify-center">Edit</a>
+            <a href="../patient-setup/PatientSetup.html?tab=plan" class="px-md py-xs rounded-lg bg-primary text-on-primary font-label text-label-sm inline-flex items-center justify-center">Use</a>
+          </div>
+        </article>
+
+        <article class="recipe-card bg-surface border border-border rounded-xl p-md flex flex-col gap-sm">
+          <div class="flex items-center justify-between gap-sm">
+            <h2 data-design-text-token="title-lg" class="font-title text-title-lg text-text-primary">Sambar (Toor + Veg)</h2>
+            <span data-design-text-token="label-sm" class="px-xs py-xs rounded bg-success-container text-success font-label text-label-sm">COOKED</span>
+          </div>
+          <div class="bg-surface-dim border border-border rounded-lg p-sm flex flex-col gap-xs">
+            <span data-design-text-token="body-sm" class="font-body text-body-sm text-text-secondary tabular-nums">Raw: Toor Dal 80 g + Drumstick 60 g + Oil 5 g</span>
+            <span data-design-text-token="body-sm" class="font-body text-body-sm text-text-secondary tabular-nums">Cooked Yield: 540 g</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-primary tabular-nums">Per 100 g: 68 kcal · C 9.6 g · P 3.4 g · F 1.4 g</span>
+          </div>
+          <div class="flex items-center justify-end gap-xs pt-sm border-t border-border-subtle">
+            <a href="../new-recipe/NewRecipe.html" class="px-sm py-xs rounded-lg bg-surface-dim border border-border text-text-secondary font-label text-label-sm inline-flex items-center justify-center">Edit</a>
+            <a href="../patient-setup/PatientSetup.html?tab=plan" class="px-md py-xs rounded-lg bg-primary text-on-primary font-label text-label-sm inline-flex items-center justify-center">Use</a>
+          </div>
+        </article>
+      </div>
+
+    </main>
+
+    <script>
+      (function () {
+        var tabTemplates = document.getElementById('tab-templates');
+        var tabRecipes = document.getElementById('tab-recipes');
+        var panelTemplates = document.getElementById('panel-templates');
+        var panelRecipes = document.getElementById('panel-recipes');
+        var searchInput = document.getElementById('library-search');
+        var templatesList = document.getElementById('templates-list');
+        if (!tabTemplates || !tabRecipes || !panelTemplates || !panelRecipes) return;
+
+        var activeFilter = 'all';
+
+        function activate(which) {
+          var isTemplates = which === 'templates';
+          tabTemplates.setAttribute('aria-selected', String(isTemplates));
+          tabRecipes.setAttribute('aria-selected', String(!isTemplates));
+
+          tabTemplates.className = isTemplates
+            ? 'min-h-[40px] rounded-lg bg-surface text-text-primary font-label text-label-lg border border-border'
+            : 'min-h-[40px] rounded-lg text-text-secondary font-label text-label-lg';
+          tabRecipes.className = !isTemplates
+            ? 'min-h-[40px] rounded-lg bg-surface text-text-primary font-label text-label-lg border border-border'
+            : 'min-h-[40px] rounded-lg text-text-secondary font-label text-label-lg';
+
+          panelTemplates.hidden = !isTemplates;
+          panelRecipes.hidden = isTemplates;
+          var newBtn = document.getElementById('btn-new-library');
+          if (newBtn) newBtn.setAttribute('href', isTemplates ? '../new-template/NewTemplate.html' : '../new-recipe/NewRecipe.html');
+        }
+
+        function applyFilters() {
+          var q = searchInput ? searchInput.value.trim().toLowerCase() : '';
+          document.querySelectorAll('.tpl-card').forEach(function (card) {
+            var tags = (card.dataset.tags || '').toLowerCase();
+            var tagOk = activeFilter === 'all' || tags.indexOf(activeFilter) !== -1;
+            var textOk = !q || (card.textContent || '').toLowerCase().indexOf(q) !== -1;
+            card.hidden = !(tagOk && textOk);
+          });
+          document.querySelectorAll('.recipe-card').forEach(function (card) {
+            var textOk = !q || (card.textContent || '').toLowerCase().indexOf(q) !== -1;
+            card.hidden = !textOk;
+          });
+        }
+
+        function bindCopy(btn) {
+          btn.addEventListener('click', function () {
+            var card = btn.closest('.tpl-card');
+            if (!card || !templatesList) return;
+            var clone = card.cloneNode(true);
+            var h2 = clone.querySelector('h2');
+            if (h2 && h2.textContent.indexOf('(Copy)') === -1) {
+              h2.textContent = h2.textContent + ' (Copy)';
+            }
+            var cloneCopyBtn = clone.querySelector('.btn-copy-tpl');
+            if (cloneCopyBtn) bindCopy(cloneCopyBtn);
+            templatesList.appendChild(clone);
+            btn.textContent = 'Copied';
+            setTimeout(function () { btn.textContent = 'Copy'; }, 1500);
+          });
+        }
+
+        document.querySelectorAll('.btn-copy-tpl').forEach(bindCopy);
+
+        document.querySelectorAll('.tpl-chip').forEach(function (chip) {
+          chip.addEventListener('click', function () {
+            activeFilter = chip.dataset.filter || 'all';
+            document.querySelectorAll('.tpl-chip').forEach(function (c) {
+              var sel = c === chip;
+              c.setAttribute('aria-pressed', String(sel));
+              c.className = sel
+                ? 'tpl-chip shrink-0 px-md py-xs rounded-full bg-primary-container border border-primary text-on-primary-container font-label text-label-sm'
+                : 'tpl-chip shrink-0 px-md py-xs rounded-full bg-surface border border-border text-text-secondary font-label text-label-sm';
+            });
+            applyFilters();
+          });
+        });
+
+        if (searchInput) searchInput.addEventListener('input', applyFilters);
+
+        tabTemplates.addEventListener('click', function () { activate('templates'); });
+        tabRecipes.addEventListener('click', function () { activate('recipes'); });
+
+        var params = new URLSearchParams(window.location.search);
+        if (params.get('tab') === 'recipes') activate('recipes');
+      })();
+    </script>
+
+    <!-- Bottom Navigation -->
+    <nav aria-label="Primary navigation" class="fixed bottom-0 inset-x-0 z-30 max-w-md mx-auto bg-surface border-t border-border px-xs py-xs grid grid-cols-4 gap-xs">
+      <a href="../landing/Landing.html" class="flex flex-col items-center justify-center py-xs rounded-lg text-text-secondary">
+        <span class="material-symbols-outlined text-[22px]" aria-hidden="true">home</span>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm">Home</span>
+      </a>
+      <a href="../diet-plans/DietPlans.html" class="flex flex-col items-center justify-center py-xs rounded-lg text-text-secondary">
+        <span class="material-symbols-outlined text-[22px]" aria-hidden="true">person</span>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm">Diet Plans</span>
+      </a>
+      <a href="../templates-recipes/TemplatesRecipes.html" aria-current="page" class="flex flex-col items-center justify-center py-xs rounded-lg bg-primary-container text-primary">
+        <span class="material-symbols-outlined text-[22px]" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">menu_book</span>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm">Library</span>
+      </a>
+      <a href="../settings/Settings.html" class="flex flex-col items-center justify-center py-xs rounded-lg text-text-secondary">
+        <span class="material-symbols-outlined text-[22px]" aria-hidden="true">settings</span>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm">Settings</span>
+      </a>
+    </nav>
+
+  </div>
+
+
+</body></html>

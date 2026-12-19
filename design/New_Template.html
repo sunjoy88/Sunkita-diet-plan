@@ -1,0 +1,296 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>New Template — Sunkita</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="afb60835237ed6ea===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#5D7227',
+        'on-primary': '#ffffff',
+        'primary-hover': '#4B5D1E',
+        'primary-container': '#EEF3E2',
+        'on-primary-container': '#24300A',
+        'secondary': '#5A6352',
+        'on-secondary': '#ffffff',
+        'accent': '#7A913B',
+        'neutral': '#181C14',
+        'surface': '#ffffff',
+        'on-surface': '#181C14',
+        'on-surface-variant': '#4E5647',
+        'surface-dim': '#F7F8F4',
+        'surface-container': '#EFF2EA',
+        'background': '#F7F8F4',
+        'text-primary': '#181C14',
+        'text-secondary': '#4E5647',
+        'text-muted': '#7A8273',
+        'border': '#E0E4D8',
+        'outline': '#CBD2C0',
+        'border-subtle': '#EFF2EA',
+        'error': '#C81E1E',
+        'on-error': '#ffffff',
+        'error-container': '#FEF2F2',
+        'warning': '#B45309',
+        'on-warning': '#ffffff',
+        'warning-container': '#FFFBEB',
+        'success': '#15803D',
+        'on-success': '#ffffff',
+        'success-container': '#F0FDF4',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '10px',
+        'lg': '12px',
+        'xl': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'unit': '8px',
+        'xs': '4px',
+        'sm': '8px',
+        'md': '16px',
+        'lg': '24px',
+        'xl': '32px',
+      },
+      fontFamily: {
+        'display': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'headline': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'title': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '1.2', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '1.2', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '1.25', fontWeight: '700' }],
+        'headline-md': ['20px', { lineHeight: '1.3', fontWeight: '600' }],
+        'headline-sm': ['18px', { lineHeight: '1.3', fontWeight: '600' }],
+        'title-lg': ['16px', { lineHeight: '1.35', fontWeight: '600' }],
+        'body-md': ['15px', { lineHeight: '1.5', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '1.45', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '1.35', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '1.35', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'fast': '150ms',
+        'standard': '250ms',
+      },
+      transitionTimingFunction: {
+        'fast': 'ease-out',
+        'standard': 'ease-in-out',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; } [hidden] { display: none !important; }</style>
+</head>
+<body class="bg-background text-on-surface font-body min-h-screen">
+  <div class="min-h-screen flex flex-col max-w-md mx-auto bg-background">
+
+    <!-- Persistent App Header -->
+    <header class="sticky top-0 z-30 bg-background px-md py-3 flex items-center justify-between gap-sm">
+      <a href="../landing/Landing.html" class="flex items-center" aria-label="Go to Home">
+        <img src="https://lh3.googleusercontent.com/aida/ALJJyrCjBK572j9ZWI1hb5u6oblqE6Vr1hxo4bfs6CXdKGrYXU0RF6S7ivfF_kbwPTgjleAU3fmBCJh60ed7cWGjC7HQQYFPHeCYbKut4qu3LPV-vdgBsMHsPkQSNEU-WLYN6vTtsNmYGzhBm0e4IbwVXGfVQ1kZZ5p0z4WSujt4_p-tEd44_-qqr5ZLVwW_gO7BFYkUaAs92qTctDRWES4taaus02qO78JqhR7rUgu8UCBfd_KtSwCBubB_YWo" alt="Sunkita" class="h-7 w-auto" data-stitch-original-src="7600c464c4ceddbb===../../uploads/group-1-0f9c28.png">
+      </a>
+      <a href="../database-sync/DatabaseSync.html" class="inline-flex items-center gap-xs px-sm py-xs rounded-full bg-primary-container text-on-primary-container border border-border">
+        <span class="w-2 h-2 rounded-full bg-success" aria-hidden="true"></span>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm">Offline</span>
+        <span class="material-symbols-outlined text-[16px]" aria-hidden="true">sync</span>
+      </a>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 px-md py-md flex flex-col gap-md">
+
+      <!-- Page Title -->
+      <div class="flex items-center justify-between gap-sm">
+        <div class="flex items-center gap-sm">
+          <a href="../templates-recipes/TemplatesRecipes.html" aria-label="Back" class="w-9 h-9 rounded-lg bg-surface border border-border flex items-center justify-center text-text-secondary shrink-0">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">arrow_back</span>
+          </a>
+          <h1 data-design-text-token="headline-md" class="font-headline text-headline-md text-text-primary">New Template</h1>
+        </div>
+        <a href="../templates-recipes/TemplatesRecipes.html" class="min-h-9 px-md py-xs rounded-lg bg-primary hover:bg-primary-hover text-on-primary font-label text-label-sm flex items-center justify-center shrink-0">
+          <span data-design-text-token="label-sm">Save</span>
+        </a>
+      </div>
+
+      <!-- Template Identity -->
+      <section class="bg-surface border border-border rounded-xl p-md flex flex-col gap-md">
+        <label class="flex flex-col gap-xs">
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary">Name</span>
+          <input type="text" value="Renal Low-Potassium" placeholder="Template name" class="w-full min-h-[44px] px-md py-sm rounded-lg bg-surface border border-border focus:border-primary focus:ring-1 focus:ring-primary text-body-md text-text-primary">
+        </label>
+
+        <div class="flex flex-col gap-xs">
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary">Conditions</span>
+          <div class="flex flex-wrap gap-xs">
+            <button type="button" aria-pressed="true" class="tpl-cond-chip min-h-9 px-md py-xs rounded-full bg-primary-container border border-primary text-on-primary-container font-label text-label-sm">CKD</button>
+            <button type="button" aria-pressed="true" class="tpl-cond-chip min-h-9 px-md py-xs rounded-full bg-primary-container border border-primary text-on-primary-container font-label text-label-sm">Hypertension</button>
+            <button type="button" aria-pressed="false" class="tpl-cond-chip min-h-9 px-md py-xs rounded-full bg-surface border border-border text-text-secondary font-label text-label-sm">Diabetes</button>
+            <button type="button" aria-pressed="false" class="tpl-cond-chip min-h-9 px-md py-xs rounded-full bg-surface border border-border text-text-secondary font-label text-label-sm">Thyroid</button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-sm">
+          <label class="flex flex-col gap-xs">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary">Pattern</span>
+            <select class="w-full min-h-[44px] px-sm py-sm rounded-lg bg-surface border border-border focus:border-primary text-body-sm text-text-primary">
+              <option selected>Veg</option>
+              <option>Non-Veg</option>
+              <option>Vegan</option>
+            </select>
+          </label>
+          <label class="flex flex-col gap-xs">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary">Energy (kcal)</span>
+            <input type="number" value="1600" class="w-full min-h-[44px] px-md py-sm rounded-lg bg-surface border border-border focus:border-primary text-body-md text-text-primary tabular-nums">
+          </label>
+        </div>
+      </section>
+
+      <!-- Macronutrient Split -->
+      <section class="bg-surface border border-border rounded-xl p-md flex flex-col gap-md">
+        <div class="flex items-center justify-between gap-sm">
+          <h2 data-design-text-token="title-lg" class="font-title text-title-lg text-text-primary">Macros</h2>
+          <span id="macro-total-pct" data-design-text-token="label-sm" class="font-label text-label-sm text-success tabular-nums">100%</span>
+        </div>
+
+        <div class="flex h-2.5 w-full rounded-full overflow-hidden bg-surface-container" aria-label="Macronutrient split: Carbs 55%, Protein 15%, Fat 30%">
+          <div id="bar-carbs" class="h-full bg-primary" style="width: 55%;"></div>
+          <div id="bar-protein" class="h-full bg-accent" style="width: 15%;"></div>
+          <div id="bar-fat" class="h-full bg-secondary" style="width: 30%;"></div>
+        </div>
+
+        <div class="grid grid-cols-3 gap-sm">
+          <label class="bg-surface-dim border border-border rounded-lg p-sm flex flex-col gap-xs">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary">Carbs (%)</span>
+            <input id="input-carbs-pct" type="number" min="0" max="100" value="55" class="w-full min-h-10 px-xs py-xs rounded bg-surface border border-border text-body-sm text-text-primary tabular-nums">
+          </label>
+          <label class="bg-surface-dim border border-border rounded-lg p-sm flex flex-col gap-xs">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary">Protein (%)</span>
+            <input id="input-protein-pct" type="number" min="0" max="100" value="15" class="w-full min-h-10 px-xs py-xs rounded bg-surface border border-border text-body-sm text-text-primary tabular-nums">
+          </label>
+          <label class="bg-surface-dim border border-border rounded-lg p-sm flex flex-col gap-xs">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary">Fat (%)</span>
+            <input id="input-fat-pct" type="number" min="0" max="100" value="30" class="w-full min-h-10 px-xs py-xs rounded bg-surface border border-border text-body-sm text-text-primary tabular-nums">
+          </label>
+        </div>
+      </section>
+
+      <!-- Clinical Guardrails -->
+      <section class="bg-surface border border-border rounded-xl p-md flex flex-col gap-sm">
+        <h2 data-design-text-token="title-lg" class="font-title text-title-lg text-text-primary">Guardrails</h2>
+        <div class="grid grid-cols-2 gap-sm">
+          <label class="flex flex-col gap-xs">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary">Sodium Max (mg)</span>
+            <input type="number" value="1500" class="w-full min-h-10 px-sm py-xs rounded-lg bg-surface-dim border border-border text-body-sm text-text-primary tabular-nums">
+          </label>
+          <label class="flex flex-col gap-xs">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary">Potassium Max (mg)</span>
+            <input type="number" value="2000" class="w-full min-h-10 px-sm py-xs rounded-lg bg-surface-dim border border-border text-body-sm text-text-primary tabular-nums">
+          </label>
+        </div>
+      </section>
+
+      <!-- Meal Skeleton Slots -->
+      <section class="bg-surface border border-border rounded-xl p-md flex flex-col gap-sm">
+        <div class="flex items-center justify-between gap-sm">
+          <h2 data-design-text-token="title-lg" class="font-title text-title-lg text-text-primary">Slots</h2>
+          <button id="btn-add-tpl-slot" type="button" class="px-sm py-xs rounded-lg bg-primary-container text-on-primary-container font-label text-label-sm">+ Add</button>
+        </div>
+        <div id="tpl-slots-list" class="flex flex-col gap-xs">
+          <div class="flex items-center justify-between py-xs border-b border-border-subtle">
+            <span data-design-text-token="label-lg" class="font-label text-label-lg text-text-primary">Breakfast</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary tabular-nums">350 kcal</span>
+          </div>
+          <div class="flex items-center justify-between py-xs border-b border-border-subtle">
+            <span data-design-text-token="label-lg" class="font-label text-label-lg text-text-primary">Lunch</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary tabular-nums">550 kcal</span>
+          </div>
+          <div class="flex items-center justify-between py-xs border-b border-border-subtle">
+            <span data-design-text-token="label-lg" class="font-label text-label-lg text-text-primary">Evening</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary tabular-nums">200 kcal</span>
+          </div>
+          <div class="flex items-center justify-between py-xs">
+            <span data-design-text-token="label-lg" class="font-label text-label-lg text-text-primary">Dinner</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary tabular-nums">500 kcal</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Primary CTA -->
+      <a href="../templates-recipes/TemplatesRecipes.html" class="w-full min-h-[48px] px-lg py-sm rounded-xl bg-primary hover:bg-primary-hover text-on-primary flex items-center justify-center gap-sm">
+        <span data-design-text-token="label-lg" class="font-label text-label-lg">Save</span>
+      </a>
+
+    </main>
+
+    <script>
+      (function () {
+        document.querySelectorAll('.tpl-cond-chip').forEach(function (chip) {
+          chip.addEventListener('click', function () {
+            var active = chip.getAttribute('aria-pressed') === 'true';
+            chip.setAttribute('aria-pressed', String(!active));
+            chip.className = !active
+              ? 'tpl-cond-chip min-h-9 px-md py-xs rounded-full bg-primary-container border border-primary text-on-primary-container font-label text-label-sm'
+              : 'tpl-cond-chip min-h-9 px-md py-xs rounded-full bg-surface border border-border text-text-secondary font-label text-label-sm';
+          });
+        });
+
+        var cIn = document.getElementById('input-carbs-pct');
+        var pIn = document.getElementById('input-protein-pct');
+        var fIn = document.getElementById('input-fat-pct');
+        var barC = document.getElementById('bar-carbs');
+        var barP = document.getElementById('bar-protein');
+        var barF = document.getElementById('bar-fat');
+        var totalEl = document.getElementById('macro-total-pct');
+        function updateMacros() {
+          if (!cIn || !pIn || !fIn || !barC || !barP || !barF || !totalEl) return;
+          var c = Math.max(0, parseFloat(cIn.value) || 0);
+          var p = Math.max(0, parseFloat(pIn.value) || 0);
+          var f = Math.max(0, parseFloat(fIn.value) || 0);
+          var sum = Math.round(c + p + f);
+          barC.style.width = c + '%';
+          barP.style.width = p + '%';
+          barF.style.width = f + '%';
+          totalEl.textContent = sum + '%';
+          totalEl.className = sum === 100
+            ? 'font-label text-label-sm text-success tabular-nums'
+            : 'font-label text-label-sm text-warning tabular-nums';
+        }
+        [cIn, pIn, fIn].forEach(function (el) {
+          if (el) el.addEventListener('input', updateMacros);
+        });
+
+        var addSlotBtn = document.getElementById('btn-add-tpl-slot');
+        var slotsList = document.getElementById('tpl-slots-list');
+        var extraSlots = ['Bedtime', 'Early Morning', 'Mid-Morning'];
+        var extraIdx = 0;
+        if (addSlotBtn && slotsList) {
+          addSlotBtn.addEventListener('click', function () {
+            var name = extraSlots[extraIdx % extraSlots.length];
+            extraIdx += 1;
+            var row = document.createElement('div');
+            row.className = 'flex items-center justify-between py-xs border-t border-border-subtle';
+            row.innerHTML =
+              '<span class="font-label text-label-lg text-text-primary">' + name + '</span>' +
+              '<span class="font-label text-label-sm text-text-secondary tabular-nums">150 kcal</span>';
+            slotsList.appendChild(row);
+          });
+        }
+      })();
+    </script>
+
+  </div>
+
+
+</body></html>

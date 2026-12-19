@@ -1,0 +1,1229 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>New Diet Plan — Sunkita</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="afb60835237ed6ea===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#5D7227',
+        'on-primary': '#ffffff',
+        'primary-hover': '#4B5D1E',
+        'primary-container': '#EEF3E2',
+        'on-primary-container': '#24300A',
+        'secondary': '#5A6352',
+        'on-secondary': '#ffffff',
+        'accent': '#7A913B',
+        'neutral': '#181C14',
+        'surface': '#ffffff',
+        'on-surface': '#181C14',
+        'on-surface-variant': '#4E5647',
+        'surface-dim': '#F7F8F4',
+        'surface-container': '#EFF2EA',
+        'background': '#F7F8F4',
+        'text-primary': '#181C14',
+        'text-secondary': '#4E5647',
+        'text-muted': '#7A8273',
+        'border': '#E0E4D8',
+        'outline': '#CBD2C0',
+        'border-subtle': '#EFF2EA',
+        'error': '#C81E1E',
+        'on-error': '#ffffff',
+        'error-container': '#FEF2F2',
+        'warning': '#B45309',
+        'on-warning': '#ffffff',
+        'warning-container': '#FFFBEB',
+        'success': '#15803D',
+        'on-success': '#ffffff',
+        'success-container': '#F0FDF4',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '10px',
+        'lg': '12px',
+        'xl': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'unit': '8px',
+        'xs': '4px',
+        'sm': '8px',
+        'md': '16px',
+        'lg': '24px',
+        'xl': '32px',
+      },
+      fontFamily: {
+        'display': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'headline': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'title': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '1.2', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '1.2', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '1.25', fontWeight: '700' }],
+        'headline-md': ['20px', { lineHeight: '1.3', fontWeight: '600' }],
+        'headline-sm': ['18px', { lineHeight: '1.3', fontWeight: '600' }],
+        'title-lg': ['16px', { lineHeight: '1.35', fontWeight: '600' }],
+        'body-md': ['15px', { lineHeight: '1.5', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '1.45', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '1.35', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '1.35', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'fast': '150ms',
+        'standard': '250ms',
+      },
+      transitionTimingFunction: {
+        'fast': 'ease-out',
+        'standard': 'ease-in-out',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; } [hidden] { display: none !important; }</style>
+</head>
+<body class="bg-background text-on-surface font-body min-h-screen">
+  <div class="min-h-screen flex flex-col max-w-md mx-auto bg-background">
+
+    <!-- Persistent App Header -->
+    <header class="sticky top-0 z-30 bg-background px-md py-3 flex items-center justify-between gap-sm">
+      <a href="../landing/Landing.html" class="flex items-center" aria-label="Go to Home">
+        <img src="https://lh3.googleusercontent.com/aida/ALJJyrCjBK572j9ZWI1hb5u6oblqE6Vr1hxo4bfs6CXdKGrYXU0RF6S7ivfF_kbwPTgjleAU3fmBCJh60ed7cWGjC7HQQYFPHeCYbKut4qu3LPV-vdgBsMHsPkQSNEU-WLYN6vTtsNmYGzhBm0e4IbwVXGfVQ1kZZ5p0z4WSujt4_p-tEd44_-qqr5ZLVwW_gO7BFYkUaAs92qTctDRWES4taaus02qO78JqhR7rUgu8UCBfd_KtSwCBubB_YWo" alt="Sunkita" class="h-7 w-auto" data-stitch-original-src="7600c464c4ceddbb===../../uploads/group-1-0f9c28.png">
+      </a>
+      <a href="../database-sync/DatabaseSync.html" class="inline-flex items-center gap-xs px-sm py-xs rounded-full bg-primary-container text-on-primary-container border border-border">
+        <span class="w-2 h-2 rounded-full bg-success" aria-hidden="true"></span>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm">Offline</span>
+        <span class="material-symbols-outlined text-[16px]" aria-hidden="true">sync</span>
+      </a>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 px-md py-md pb-28 flex flex-col gap-md">
+
+      <!-- Page Title -->
+      <div class="flex items-center justify-between gap-xs">
+        <div class="flex items-center gap-sm min-w-0">
+          <a href="../diet-plans/DietPlans.html" aria-label="Back to Diet Plans" class="w-9 h-9 rounded-lg bg-surface border border-border flex items-center justify-center text-text-secondary shrink-0">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">arrow_back</span>
+          </a>
+          <h1 data-design-text-token="headline-md" class="font-headline text-headline-md text-text-primary">New Diet Plan</h1>
+        </div>
+        <div class="flex items-center gap-xs shrink-0">
+          <button id="btn-save-draft" type="button" class="px-sm py-xs rounded-lg bg-primary-container border border-primary/30 text-on-primary-container font-label text-label-sm shrink-0" fdprocessedid="phywy">
+            <span data-design-text-token="label-sm">Save Draft</span>
+          </button>
+          <button id="btn-discard" type="button" class="px-sm py-xs rounded-lg bg-surface border border-border text-error font-label text-label-sm shrink-0" fdprocessedid="tak0wc">
+            <span data-design-text-token="label-sm">Discard</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Segmented View Toggle -->
+      <div class="grid grid-cols-3 gap-xs p-xs bg-surface-container rounded-xl border border-border" role="tablist" aria-label="New diet plan sections">
+        <button id="tab-patient-details" type="button" role="tab" aria-selected="false" aria-controls="panel-patient-details" class="min-h-[40px] px-xs rounded-lg text-text-secondary font-label text-label-sm" fdprocessedid="m8ja7">
+          <span data-design-text-token="label-sm">Details</span>
+        </button>
+        <button id="tab-diet-plan" type="button" role="tab" aria-selected="true" aria-controls="panel-diet-plan" class="min-h-[40px] px-xs rounded-lg bg-surface text-text-primary font-label text-label-sm border border-border" fdprocessedid="8pubr">
+          <span data-design-text-token="label-sm">Diet Plan</span>
+        </button>
+        <button id="tab-review-export" type="button" role="tab" aria-selected="false" aria-controls="panel-review-export" class="min-h-[40px] px-xs rounded-lg text-text-secondary font-label text-label-sm" fdprocessedid="9b6neq">
+          <span data-design-text-token="label-sm">Review &amp; Export</span>
+        </button>
+      </div>
+
+      <!-- Patient Details Stepper -->
+      <div id="stepper-patient" class="relative flex items-start justify-between px-xs py-xs" role="navigation" aria-label="Patient details steps" hidden>
+        <div class="absolute top-4 left-10 right-10 h-1 bg-border" aria-hidden="true"></div>
+        <button type="button" data-pd-step="1" class="pd-step-btn relative z-10 flex-1 flex flex-col items-center gap-xs rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-primary" fdprocessedid="xupga">
+          <span class="step-circle w-8 h-8 rounded-full bg-primary text-on-primary font-label text-label-sm tabular-nums flex items-center justify-center transition-colors duration-fast">1</span>
+          <span data-design-text-token="label-sm" class="step-label font-label text-label-sm text-primary text-center">Patient</span>
+        </button>
+        <button type="button" data-pd-step="2" class="pd-step-btn relative z-10 flex-1 flex flex-col items-center gap-xs rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-primary" fdprocessedid="vukdjm">
+          <span class="step-circle w-8 h-8 rounded-full bg-surface-container text-text-primary font-label text-label-sm tabular-nums flex items-center justify-center transition-colors duration-fast">2</span>
+          <span data-design-text-token="label-sm" class="step-label font-label text-label-sm text-text-secondary text-center">Conditions</span>
+        </button>
+        <button type="button" data-pd-step="3" class="pd-step-btn relative z-10 flex-1 flex flex-col items-center gap-xs rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-primary" fdprocessedid="95haq5">
+          <span class="step-circle w-8 h-8 rounded-full bg-surface-container text-text-primary font-label text-label-sm tabular-nums flex items-center justify-center transition-colors duration-fast">3</span>
+          <span data-design-text-token="label-sm" class="step-label font-label text-label-sm text-text-secondary text-center">Targets</span>
+        </button>
+        <button type="button" data-pd-step="4" class="pd-step-btn relative z-10 flex-1 flex flex-col items-center gap-xs rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-primary" fdprocessedid="v4yt7">
+          <span class="step-circle w-8 h-8 rounded-full bg-surface-container text-text-primary font-label text-label-sm tabular-nums flex items-center justify-center transition-colors duration-fast">4</span>
+          <span data-design-text-token="label-sm" class="step-label font-label text-label-sm text-text-secondary text-center">Labs</span>
+        </button>
+      </div>
+
+      <!-- Patient Details Tab Panel -->
+      <div id="panel-patient-details" role="tabpanel" aria-labelledby="tab-patient-details" class="flex flex-col gap-md" hidden>
+
+      <!-- 1. Patient Demographics & Anthropometrics -->
+      <section class="pd-step bg-surface border border-border rounded-xl p-md flex flex-col gap-md" data-step="1">
+        <div class="flex items-center justify-between gap-sm">
+          <h2 data-design-text-token="title-lg" class="font-title text-title-lg text-text-primary">Patient</h2>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary">OPD-4821</span>
+        </div>
+
+        <div class="grid grid-cols-1 gap-sm">
+          <label class="flex flex-col gap-xs">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary">Name / ID</span>
+            <input type="text" value="Ramesh Kulkarni" class="w-full min-h-[44px] px-md py-sm rounded-lg bg-surface border border-border focus:border-primary focus:ring-1 focus:ring-primary text-body-md text-text-primary" fdprocessedid="0j7su">
+          </label>
+        </div>
+
+        <div class="grid grid-cols-3 gap-sm">
+          <label class="flex flex-col gap-xs">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary">Age (yr)</span>
+            <input type="number" value="54" class="w-full min-h-[44px] px-sm py-sm rounded-lg bg-surface border border-border focus:border-primary focus:ring-1 focus:ring-primary text-body-md text-text-primary tabular-nums" fdprocessedid="nwblf">
+          </label>
+          <label class="flex flex-col gap-xs">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary">Sex</span>
+            <select class="w-full min-h-[44px] px-sm py-sm rounded-lg bg-surface border border-border focus:border-primary focus:ring-1 focus:ring-primary text-body-sm text-text-primary" fdprocessedid="rg7wr">
+              <option selected>Male</option>
+              <option>Female</option>
+            </select>
+          </label>
+          <label class="flex flex-col gap-xs">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary">Activity</span>
+            <select class="w-full min-h-[44px] px-sm py-sm rounded-lg bg-surface border border-border focus:border-primary focus:ring-1 focus:ring-primary text-body-sm text-text-primary" fdprocessedid="mtfgm">
+              <option selected>Sedentary</option>
+              <option>Moderate</option>
+              <option>Heavy</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="grid grid-cols-2 gap-sm">
+          <label class="flex flex-col gap-xs">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary">Height (cm)</span>
+            <input type="number" value="168" class="w-full min-h-[44px] px-md py-sm rounded-lg bg-surface border border-border focus:border-primary focus:ring-1 focus:ring-primary text-body-md text-text-primary tabular-nums" fdprocessedid="2ahltb">
+          </label>
+          <label class="flex flex-col gap-xs">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary">Weight (kg)</span>
+            <input type="number" value="76" class="w-full min-h-[44px] px-md py-sm rounded-lg bg-surface border border-border focus:border-primary focus:ring-1 focus:ring-primary text-body-md text-text-primary tabular-nums" fdprocessedid="hjdxyh">
+          </label>
+        </div>
+
+        <!-- Auto-computed Asian Indian BMI -->
+        <div class="bg-surface-dim border border-border rounded-lg p-sm flex items-center justify-between gap-sm">
+          <div class="flex flex-col">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary">BMI (Asian Indian Cutoff)</span>
+            <span data-design-text-token="title-lg" class="font-title text-title-lg text-text-primary tabular-nums">26.9 kg/m²</span>
+          </div>
+          <span data-design-text-token="label-sm" class="px-sm py-xs rounded-full bg-warning-container text-warning font-label text-label-sm border border-border">Obese I</span>
+        </div>
+
+        <!-- Optional Modifiers -->
+        <div class="grid grid-cols-3 gap-sm pt-xs border-t border-border-subtle">
+          <label class="flex flex-col gap-xs">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary">Waist (cm)</span>
+            <input type="number" value="96" class="w-full min-h-[40px] px-sm py-xs rounded-lg bg-surface border border-border text-body-sm text-text-primary tabular-nums" fdprocessedid="3etn9">
+          </label>
+          <label class="flex flex-col gap-xs">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary">Body Fat (%)</span>
+            <input type="number" value="28" class="w-full min-h-[40px] px-sm py-xs rounded-lg bg-surface border border-border text-body-sm text-text-primary tabular-nums" fdprocessedid="35u6x">
+          </label>
+          <label class="flex flex-col gap-xs">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary">Status</span>
+            <select class="w-full min-h-[40px] px-xs py-xs rounded-lg bg-surface border border-border text-body-sm text-text-primary" fdprocessedid="e8lztj">
+              <option selected>None</option>
+              <option>Pregnant</option>
+              <option>Lactating</option>
+            </select>
+          </label>
+        </div>
+      </section>
+
+      <!-- 2. Conditions & Stacked Guardrails -->
+      <section class="pd-step bg-surface border border-border rounded-xl p-md flex flex-col gap-md" data-step="2" hidden>
+        <div class="flex items-center justify-between gap-sm">
+          <h2 data-design-text-token="title-lg" class="font-title text-title-lg text-text-primary">Conditions</h2>
+          <a href="../templates-recipes/TemplatesRecipes.html" data-design-text-token="label-sm" class="font-label text-label-sm text-primary">Templates</a>
+        </div>
+
+        <div class="flex flex-wrap gap-sm">
+          <button type="button" aria-pressed="true" class="min-h-[36px] px-md py-xs rounded-full bg-primary-container border border-primary text-on-primary-container font-label text-label-sm">
+            <span data-design-text-token="label-sm">Diabetes</span>
+          </button>
+          <button type="button" aria-pressed="true" class="min-h-[36px] px-md py-xs rounded-full bg-primary-container border border-primary text-on-primary-container font-label text-label-sm">
+            <span data-design-text-token="label-sm">Hypertension</span>
+          </button>
+          <button type="button" aria-pressed="false" class="min-h-[36px] px-md py-xs rounded-full bg-surface border border-border text-text-secondary font-label text-label-sm">
+            <span data-design-text-token="label-sm">Hyperthyroidism</span>
+          </button>
+          <button type="button" aria-pressed="false" class="min-h-[36px] px-md py-xs rounded-full bg-surface border border-border text-text-secondary font-label text-label-sm">
+            <span data-design-text-token="label-sm">CKD</span>
+          </button>
+          <button type="button" class="min-h-[36px] px-md py-xs rounded-full bg-surface border border-border text-primary font-label text-label-sm">
+            <span data-design-text-token="label-sm">+ Custom</span>
+          </button>
+        </div>
+
+        <!-- Stacked Guardrails Summary -->
+        <div class="bg-surface-container rounded-lg p-sm flex flex-col gap-xs">
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-primary">Strictest Guardrails Active</span>
+          <span data-design-text-token="body-sm" class="font-body text-body-sm text-text-secondary tabular-nums">Na &lt; 1,500 mg · GI &lt; 55 · Fibre ≥ 30 g</span>
+        </div>
+      </section>
+
+      <!-- 3. Energy Equation & Daily Targets -->
+      <section class="pd-step bg-surface border border-border rounded-xl p-md flex flex-col gap-md" data-step="3" hidden>
+        <div class="flex items-center justify-between gap-sm">
+          <h2 data-design-text-token="title-lg" class="font-title text-title-lg text-text-primary">Targets</h2>
+          <select aria-label="Energy equation" class="min-h-[36px] px-sm py-xs rounded-lg bg-surface-dim border border-border text-label-sm text-text-primary">
+            <option selected>ICMR-NIN 2020</option>
+            <option>Mifflin-St Jeor</option>
+            <option>Adjusted BW</option>
+          </select>
+        </div>
+
+        <div class="grid grid-cols-3 gap-sm">
+          <div class="bg-surface-dim border border-border rounded-lg p-sm flex flex-col">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary">Energy</span>
+            <span data-design-text-token="title-lg" class="font-title text-title-lg text-text-primary tabular-nums">1,850 kcal</span>
+          </div>
+          <div class="bg-surface-dim border border-border rounded-lg p-sm flex flex-col">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary">Carbs</span>
+            <span data-design-text-token="title-lg" class="font-title text-title-lg text-text-primary tabular-nums">240 g</span>
+          </div>
+          <div class="bg-surface-dim border border-border rounded-lg p-sm flex flex-col">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary">Protein</span>
+            <span data-design-text-token="title-lg" class="font-title text-title-lg text-text-primary tabular-nums">74 g</span>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-3 gap-sm">
+          <div class="bg-surface-dim border border-border rounded-lg p-sm flex flex-col">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary">Fat</span>
+            <span data-design-text-token="title-lg" class="font-title text-title-lg text-text-primary tabular-nums">52 g</span>
+          </div>
+          <div class="bg-surface-dim border border-border rounded-lg p-sm flex flex-col">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary">Fibre</span>
+            <span data-design-text-token="title-lg" class="font-title text-title-lg text-text-primary tabular-nums">32 g</span>
+          </div>
+          <button type="button" class="bg-surface border border-border rounded-lg p-sm flex flex-col items-center justify-center text-primary">
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Edit</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- 4. Lab Parameters Module -->
+      <section class="pd-step bg-surface border border-border rounded-xl p-md flex flex-col gap-md" data-step="4" hidden>
+        <div class="flex items-center justify-between gap-sm">
+          <h2 data-design-text-token="title-lg" class="font-title text-title-lg text-text-primary">Labs</h2>
+          <button type="button" class="px-sm py-xs rounded-lg bg-primary-container text-on-primary-container font-label text-label-sm">
+            <span data-design-text-token="label-sm">+ Add</span>
+          </button>
+        </div>
+
+        <!-- Fuzzy Search -->
+        <label class="relative flex items-center">
+          <span class="material-symbols-outlined absolute left-3 text-text-muted text-[20px]" aria-hidden="true">search</span>
+          <input type="search" placeholder="Search labs (SGPT, Sugar, K+, HbA1c)" class="w-full min-h-[44px] pl-10 pr-md py-sm rounded-lg bg-surface-dim border border-border focus:border-primary focus:ring-1 focus:ring-primary text-body-sm text-text-primary">
+        </label>
+
+        <!-- Clinical Cross-Check Alert Banner -->
+        <div role="alert" class="bg-error-container border border-border rounded-lg p-sm flex flex-col gap-sm">
+          <div class="flex items-start gap-sm">
+            <span class="material-symbols-outlined text-error text-[20px] shrink-0" aria-hidden="true">warning</span>
+            <p data-design-text-token="body-sm" class="font-body text-body-sm text-text-primary text-pretty">
+              High K+ (5.4 mmol/L) and eGFR (58 mL/min) conflict with Hypertension high-potassium target.
+            </p>
+          </div>
+          <div class="flex items-center justify-end gap-sm">
+            <button type="button" class="px-sm py-xs rounded-lg bg-surface border border-border text-text-secondary font-label text-label-sm">
+              <span data-design-text-token="label-sm">Dismiss</span>
+            </button>
+            <button type="button" class="px-sm py-xs rounded-lg bg-error text-on-error font-label text-label-sm">
+              <span data-design-text-token="label-sm">Adjust</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Lab Rows -->
+        <div class="flex flex-col gap-sm">
+          <!-- Lab Row 1 -->
+          <div class="border border-border rounded-lg p-sm flex items-center justify-between gap-sm">
+            <div class="flex flex-col">
+              <span data-design-text-token="label-lg" class="font-label text-label-lg text-text-primary">HbA1c</span>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary tabular-nums">Ref: 4.0–5.6 %</span>
+            </div>
+            <div class="flex items-center gap-sm">
+              <input type="number" step="0.1" value="7.8" class="w-16 min-h-10 px-xs py-xs rounded-lg bg-surface border border-border text-right text-body-sm text-text-primary tabular-nums">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary">%</span>
+              <span data-design-text-token="label-sm" class="px-sm py-xs rounded-full bg-error-container text-error font-label text-label-sm">High</span>
+            </div>
+          </div>
+
+          <!-- Lab Row 2 -->
+          <div class="border border-border rounded-lg p-sm flex items-center justify-between gap-sm">
+            <div class="flex flex-col">
+              <span data-design-text-token="label-lg" class="font-label text-label-lg text-text-primary">Potassium (K+)</span>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary tabular-nums">Ref: 3.5–5.1 mmol/L</span>
+            </div>
+            <div class="flex items-center gap-sm">
+              <input type="number" step="0.1" value="5.4" class="w-16 min-h-10 px-xs py-xs rounded-lg bg-surface border border-border text-right text-body-sm text-text-primary tabular-nums">
+              <button type="button" class="px-xs py-xs rounded bg-surface-container text-text-primary font-label text-label-sm">mmol/L</button>
+              <span data-design-text-token="label-sm" class="px-sm py-xs rounded-full bg-error-container text-error font-label text-label-sm">High</span>
+            </div>
+          </div>
+
+          <!-- Lab Row 3 -->
+          <div class="border border-border rounded-lg p-sm flex items-center justify-between gap-sm">
+            <div class="flex flex-col">
+              <span data-design-text-token="label-lg" class="font-label text-label-lg text-text-primary">eGFR</span>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary tabular-nums">Ref: &gt; 60 mL/min</span>
+            </div>
+            <div class="flex items-center gap-sm">
+              <input type="number" value="58" class="w-16 min-h-10 px-xs py-xs rounded-lg bg-surface border border-border text-right text-body-sm text-text-primary tabular-nums">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary">mL/min</span>
+              <span data-design-text-token="label-sm" class="px-sm py-xs rounded-full bg-warning-container text-warning font-label text-label-sm">Low</span>
+            </div>
+          </div>
+        </div>
+      </section>
+      </div>
+
+      <!-- Diet Plan Tab Panel (Diet Builder UI) -->
+      <div id="panel-diet-plan" role="tabpanel" aria-labelledby="tab-diet-plan" class="flex flex-col gap-md">
+
+        <!-- 24h Nutrient Progress Summary (Macro Targets) -->
+        <section class="bg-surface border border-border rounded-xl p-md flex flex-col gap-sm">
+          <div class="flex items-center justify-between gap-sm">
+            <div class="flex items-baseline gap-xs">
+              <span id="total-kcal" data-design-text-token="title-lg" class="font-title text-title-lg text-text-primary tabular-nums">1,420</span>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-text-secondary tabular-nums">/ 1,850 kcal</span>
+            </div>
+            <span id="total-status" data-design-text-token="label-sm" class="px-sm py-xs rounded-full bg-success-container text-success font-label text-label-sm">On Track</span>
+          </div>
+
+          <div class="grid grid-cols-4 gap-xs">
+            <div class="bg-surface-dim rounded-lg p-xs flex flex-col">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary">Carbs</span>
+              <span id="total-carbs" data-design-text-token="label-sm" class="font-label text-label-sm text-text-primary tabular-nums">184/240g</span>
+            </div>
+            <div class="bg-surface-dim rounded-lg p-xs flex flex-col">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary">Protein</span>
+              <span id="total-protein" data-design-text-token="label-sm" class="font-label text-label-sm text-text-primary tabular-nums">54/74g</span>
+            </div>
+            <div class="bg-surface-dim rounded-lg p-xs flex flex-col">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary">Fat</span>
+              <span id="total-fat" data-design-text-token="label-sm" class="font-label text-label-sm text-text-primary tabular-nums">38/52g</span>
+            </div>
+            <div class="bg-surface-dim rounded-lg p-xs flex flex-col">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary">Fibre</span>
+              <span id="total-fibre" data-design-text-token="label-sm" class="font-label text-label-sm text-text-primary tabular-nums">24/32g</span>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-xs">
+            <div class="flex items-center justify-between px-sm py-xs rounded-lg bg-success-container">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary">Na</span>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-success tabular-nums">1,180 / 1,500 mg</span>
+            </div>
+            <div class="flex items-center justify-between px-sm py-xs rounded-lg bg-error-container">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-error">K+</span>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-error tabular-nums">2,840 / 2,500 mg</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- Meal Slots Stepper UI -->
+        <div id="meal-slots" class="relative flex items-start justify-between px-xs py-xs" role="tablist" aria-label="Meal slots">
+          <div class="absolute top-4 left-8 right-12 h-1 bg-border" aria-hidden="true"></div>
+          <button type="button" role="tab" data-slot="Early" data-slot-index="1" aria-selected="false" class="slot-tab relative z-10 flex-1 flex flex-col items-center gap-xs rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-primary" fdprocessedid="b59yt7">
+            <span class="step-circle w-8 h-8 rounded-full bg-primary-container border border-primary text-primary font-label text-label-sm tabular-nums flex items-center justify-center transition-colors duration-fast">1</span>
+            <span data-design-text-token="label-sm" class="step-label font-label text-label-sm text-text-secondary text-center">Early</span>
+            <span data-design-text-token="label-sm" class="slot-kcal font-label text-label-sm text-text-muted tabular-nums">90</span>
+          </button>
+          <button type="button" role="tab" data-slot="Breakfast" data-slot-index="2" aria-selected="false" class="slot-tab relative z-10 flex-1 flex flex-col items-center gap-xs rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-primary" fdprocessedid="3lrvu">
+            <span class="step-circle w-8 h-8 rounded-full bg-primary-container border border-primary text-primary font-label text-label-sm tabular-nums flex items-center justify-center transition-colors duration-fast">2</span>
+            <span data-design-text-token="label-sm" class="step-label font-label text-label-sm text-text-secondary text-center">Break</span>
+            <span data-design-text-token="label-sm" class="slot-kcal font-label text-label-sm text-text-muted tabular-nums">380</span>
+          </button>
+          <button type="button" role="tab" data-slot="Lunch" data-slot-index="3" aria-selected="true" class="slot-tab relative z-10 flex-1 flex flex-col items-center gap-xs rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-primary" fdprocessedid="515gu">
+            <span class="step-circle w-8 h-8 rounded-full bg-primary text-on-primary font-label text-label-sm tabular-nums flex items-center justify-center transition-colors duration-fast">3</span>
+            <span data-design-text-token="label-sm" class="step-label font-label text-label-sm text-primary text-center">Lunch</span>
+            <span data-design-text-token="label-sm" class="slot-kcal font-label text-label-sm text-primary tabular-nums">495 kcal</span>
+          </button>
+          <button type="button" role="tab" data-slot="Evening" data-slot-index="4" aria-selected="false" class="slot-tab relative z-10 flex-1 flex flex-col items-center gap-xs rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-primary" fdprocessedid="bqv3zc">
+            <span class="step-circle w-8 h-8 rounded-full bg-surface-container text-text-primary font-label text-label-sm tabular-nums flex items-center justify-center transition-colors duration-fast">4</span>
+            <span data-design-text-token="label-sm" class="step-label font-label text-label-sm text-text-secondary text-center">Snack</span>
+            <span data-design-text-token="label-sm" class="slot-kcal font-label text-label-sm text-text-muted tabular-nums">120</span>
+          </button>
+          <button type="button" role="tab" data-slot="Dinner" data-slot-index="5" aria-selected="false" class="slot-tab relative z-10 flex-1 flex flex-col items-center gap-xs rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-primary" fdprocessedid="gusn9g">
+            <span class="step-circle w-8 h-8 rounded-full bg-surface-container text-text-primary font-label text-label-sm tabular-nums flex items-center justify-center transition-colors duration-fast">5</span>
+            <span data-design-text-token="label-sm" class="step-label font-label text-label-sm text-text-secondary text-center">Dinner</span>
+            <span data-design-text-token="label-sm" class="slot-kcal font-label text-label-sm text-text-muted tabular-nums">335</span>
+          </button>
+          <button type="button" aria-label="Add slot" class="relative z-10 shrink-0 flex flex-col items-center gap-xs px-xs rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-primary" fdprocessedid="7salm">
+            <span class="w-8 h-8 rounded-full bg-surface border border-border text-primary font-label text-label-sm flex items-center justify-center">+</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-primary text-center">Slot</span>
+          </button>
+        </div>
+
+        <!-- Meal Food Ledger (Lunch) -->
+        <section class="bg-surface border border-border rounded-xl p-md flex flex-col gap-sm">
+          <div class="flex items-center justify-between gap-sm">
+            <div class="flex items-baseline gap-sm">
+              <h2 id="ledger-title" data-design-text-token="title-lg" class="font-title text-title-lg text-text-primary">Lunch</h2>
+              <span id="ledger-count" data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary tabular-nums">4 items</span>
+            </div>
+            <button id="btn-open-add-food" type="button" class="min-h-[36px] px-sm py-xs rounded-lg bg-primary-container border border-primary/30 text-on-primary-container font-label text-label-sm inline-flex items-center gap-xs" fdprocessedid="ajcwae">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">add</span>
+              <span data-design-text-token="label-sm">Add Food</span>
+            </button>
+          </div>
+
+          <div id="ledger-list" class="flex flex-col gap-sm">
+            <!-- Ledger Item 1 -->
+            <div class="ledger-item border border-border rounded-lg p-sm flex items-start justify-between gap-sm" data-kcal="178" data-carbs="35.2" data-protein="5.8" data-fat="1.2">
+              <div class="flex flex-col gap-xs">
+                <div class="flex items-center gap-xs">
+                  <span data-design-text-token="label-lg" class="font-label text-label-lg text-text-primary">Phulka (Wheat)</span>
+                  <span data-design-text-token="label-sm" class="px-xs py-xs rounded bg-success-container text-success font-label text-label-sm">COOKED</span>
+                </div>
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-text-secondary tabular-nums">60 g (2 phulkas) · 178 kcal</span>
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary tabular-nums">C 35.2 g · P 5.8 g · F 1.2 g</span>
+              </div>
+              <div class="flex items-center gap-xs">
+                <button type="button" aria-label="Edit item" class="w-9 h-9 rounded-lg bg-surface-dim border border-border flex items-center justify-center text-text-secondary" fdprocessedid="5dwawd">
+                  <span class="material-symbols-outlined text-[18px]" aria-hidden="true">edit</span>
+                </button>
+                <button type="button" aria-label="Delete item" class="btn-delete-item w-9 h-9 rounded-lg bg-surface-dim border border-border flex items-center justify-center text-error" fdprocessedid="gpqjo3">
+                  <span class="material-symbols-outlined text-[18px]" aria-hidden="true">delete</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Ledger Item 2 -->
+            <div class="ledger-item border border-border rounded-lg p-sm flex items-start justify-between gap-sm" data-kcal="142" data-carbs="21.0" data-protein="8.4" data-fat="2.1">
+              <div class="flex flex-col gap-xs">
+                <div class="flex items-center gap-xs">
+                  <span data-design-text-token="label-lg" class="font-label text-label-lg text-text-primary">Toor Dal (Plain)</span>
+                  <span data-design-text-token="label-sm" class="px-xs py-xs rounded bg-success-container text-success font-label text-label-sm">COOKED</span>
+                </div>
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-text-secondary tabular-nums">150 g (1 katori) · 142 kcal</span>
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary tabular-nums">C 21.0 g · P 8.4 g · F 2.1 g</span>
+              </div>
+              <div class="flex items-center gap-xs">
+                <button type="button" aria-label="Edit item" class="w-9 h-9 rounded-lg bg-surface-dim border border-border flex items-center justify-center text-text-secondary" fdprocessedid="5oio0i">
+                  <span class="material-symbols-outlined text-[18px]" aria-hidden="true">edit</span>
+                </button>
+                <button type="button" aria-label="Delete item" class="btn-delete-item w-9 h-9 rounded-lg bg-surface-dim border border-border flex items-center justify-center text-error" fdprocessedid="3j18vs">
+                  <span class="material-symbols-outlined text-[18px]" aria-hidden="true">delete</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Ledger Item 3 -->
+            <div class="ledger-item border border-border rounded-lg p-sm flex items-start justify-between gap-sm" data-kcal="115" data-carbs="11.2" data-protein="2.4" data-fat="6.5">
+              <div class="flex flex-col gap-xs">
+                <div class="flex items-center gap-xs">
+                  <span data-design-text-token="label-lg" class="font-label text-label-lg text-text-primary">Bhindi Sabzi</span>
+                  <span data-design-text-token="label-sm" class="px-xs py-xs rounded bg-success-container text-success font-label text-label-sm">COOKED</span>
+                </div>
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-text-secondary tabular-nums">100 g (1 katori) · 115 kcal</span>
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary tabular-nums">C 11.2 g · P 2.4 g · F 6.5 g</span>
+              </div>
+              <div class="flex items-center gap-xs">
+                <button type="button" aria-label="Edit item" class="w-9 h-9 rounded-lg bg-surface-dim border border-border flex items-center justify-center text-text-secondary" fdprocessedid="fpq7e">
+                  <span class="material-symbols-outlined text-[18px]" aria-hidden="true">edit</span>
+                </button>
+                <button type="button" aria-label="Delete item" class="btn-delete-item w-9 h-9 rounded-lg bg-surface-dim border border-border flex items-center justify-center text-error" fdprocessedid="yn35fh">
+                  <span class="material-symbols-outlined text-[18px]" aria-hidden="true">delete</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Ledger Item 4 -->
+            <div class="ledger-item border border-border rounded-lg p-sm flex items-start justify-between gap-sm" data-kcal="60" data-carbs="4.2" data-protein="3.5" data-fat="3.0">
+              <div class="flex flex-col gap-xs">
+                <div class="flex items-center gap-xs">
+                  <span data-design-text-token="label-lg" class="font-label text-label-lg text-text-primary">Curd (Toned Milk)</span>
+                  <span data-design-text-token="label-sm" class="px-xs py-xs rounded bg-success-container text-success font-label text-label-sm">COOKED</span>
+                </div>
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-text-secondary tabular-nums">100 g (1 katori) · 60 kcal</span>
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary tabular-nums">C 4.2 g · P 3.5 g · F 3.0 g</span>
+              </div>
+              <div class="flex items-center gap-xs">
+                <button type="button" aria-label="Edit item" class="w-9 h-9 rounded-lg bg-surface-dim border border-border flex items-center justify-center text-text-secondary" fdprocessedid="cbnfe">
+                  <span class="material-symbols-outlined text-[18px]" aria-hidden="true">edit</span>
+                </button>
+                <button type="button" aria-label="Delete item" class="btn-delete-item w-9 h-9 rounded-lg bg-surface-dim border border-border flex items-center justify-center text-error" fdprocessedid="49ghn8">
+                  <span class="material-symbols-outlined text-[18px]" aria-hidden="true">delete</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Meal Subtotal Bar -->
+          <div class="bg-surface-container rounded-lg p-sm flex items-center justify-between gap-sm">
+            <span id="subtotal-label" data-design-text-token="label-lg" class="font-label text-label-lg text-text-primary">Lunch Subtotal</span>
+            <span id="subtotal-values" data-design-text-token="label-sm" class="font-label text-label-sm text-text-primary tabular-nums">495 kcal · C 71.6 g · P 20.1 g</span>
+          </div>
+        </section>
+      </div>
+
+      <!-- Review & Export Tab Panel -->
+      <div id="panel-review-export" role="tabpanel" aria-labelledby="tab-review-export" class="flex flex-col gap-md" hidden>
+
+        <!-- 1. Unique Plan Identification & Versioning -->
+        
+
+        <!-- 2. Nutritive Achievement Summary -->
+        <section class="bg-surface border border-border rounded-xl p-md flex flex-col gap-sm">
+          <div class="flex items-center justify-between gap-sm">
+            <h2 data-design-text-token="title-lg" class="font-title text-title-lg text-text-primary">Macro Summary</h2>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-success tabular-nums">1,835 / 1,850 kcal</span>
+          </div>
+
+          <div class="flex items-center gap-md">
+            <!-- Ring Pie Chart with Kcal at Center -->
+            <div class="relative w-28 h-28 shrink-0 flex items-center justify-center">
+              <svg viewBox="0 0 120 120" class="w-full h-full -rotate-90" role="img" aria-label="Macro distribution ring chart: 1,835 kcal total">
+                <circle cx="60" cy="60" r="46" fill="none" stroke="#EFF2EA" stroke-width="12"></circle>
+                <circle cx="60" cy="60" r="46" fill="none" stroke="#5D7227" stroke-width="12" stroke-dasharray="147.4 289.03" stroke-dashoffset="0"></circle>
+                <circle cx="60" cy="60" r="46" fill="none" stroke="#7A913B" stroke-width="12" stroke-dasharray="46.2 289.03" stroke-dashoffset="-147.4"></circle>
+                <circle cx="60" cy="60" r="46" fill="none" stroke="#B45309" stroke-width="12" stroke-dasharray="72.3 289.03" stroke-dashoffset="-193.6"></circle>
+                <circle cx="60" cy="60" r="46" fill="none" stroke="#CBD2C0" stroke-width="12" stroke-dasharray="23.1 289.03" stroke-dashoffset="-265.9"></circle>
+              </svg>
+              <div class="absolute inset-0 flex flex-col items-center justify-center text-center pointer-events-none">
+                <span data-design-text-token="title-lg" class="font-title text-title-lg text-text-primary tabular-nums leading-tight">1,835</span>
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary">kcal</span>
+              </div>
+            </div>
+
+            <!-- Macro Legend -->
+            <div class="flex-1 flex flex-col gap-xs min-w-0">
+              <div class="flex items-center justify-between gap-xs">
+                <span class="flex items-center gap-xs min-w-0">
+                  <span class="w-2.5 h-2.5 rounded-full bg-primary shrink-0" aria-hidden="true"></span>
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary">Carbs</span>
+                </span>
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-primary tabular-nums">236 g (51%)</span>
+              </div>
+              <div class="flex items-center justify-between gap-xs">
+                <span class="flex items-center gap-xs min-w-0">
+                  <span class="w-2.5 h-2.5 rounded-full bg-accent shrink-0" aria-hidden="true"></span>
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary">Protein</span>
+                </span>
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-primary tabular-nums">72 g (16%)</span>
+              </div>
+              <div class="flex items-center justify-between gap-xs">
+                <span class="flex items-center gap-xs min-w-0">
+                  <span class="w-2.5 h-2.5 rounded-full bg-warning shrink-0" aria-hidden="true"></span>
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary">Fat</span>
+                </span>
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-primary tabular-nums">51 g (25%)</span>
+              </div>
+              <div class="flex items-center justify-between gap-xs">
+                <span class="flex items-center gap-xs min-w-0">
+                  <span class="w-2.5 h-2.5 rounded-full bg-outline shrink-0" aria-hidden="true"></span>
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary">Fibre</span>
+                </span>
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-primary tabular-nums">31 g</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Unresolved Warning -->
+          <div role="alert" class="bg-error-container border border-border rounded-lg p-sm flex items-center justify-between gap-sm">
+            <span data-design-text-token="body-sm" class="font-body text-body-sm text-error tabular-nums">K+ (2,840 mg) exceeds 2,500 mg limit.</span>
+            <button type="button" class="btn-back-to-plan px-sm py-xs rounded-lg bg-surface border border-border text-text-primary font-label text-label-sm" fdprocessedid="fijy6i">Fix</button>
+          </div>
+        </section>
+
+        <!-- 3. Full-Day Meal Schedule (Individual Meal Cards) -->
+        <div class="flex flex-col gap-sm">
+          <div class="flex items-center justify-between gap-sm">
+            <h2 data-design-text-token="title-lg" class="font-title text-title-lg text-text-primary">Schedule</h2>
+            <button type="button" data-design-text-token="label-sm" class="btn-back-to-plan font-label text-label-sm text-primary">Edit</button>
+          </div>
+
+          <!-- Meal Card: Early -->
+          <section class="bg-surface border border-border rounded-xl p-md flex flex-col gap-sm">
+            <div class="flex items-center justify-between gap-sm">
+              <h3 data-design-text-token="title-lg" class="font-title text-title-lg text-text-primary">Early · 90 kcal</h3>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary tabular-nums">2 items</span>
+            </div>
+            <ul class="flex flex-col divide-y divide-border-subtle">
+              <li class="py-xs flex items-center justify-between gap-sm">
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-text-primary">Methi Water</span>
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary tabular-nums">1 glass</span>
+              </li>
+              <li class="py-xs flex items-center justify-between gap-sm">
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-text-primary">Almonds</span>
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary tabular-nums">10 g</span>
+              </li>
+            </ul>
+          </section>
+
+          <!-- Meal Card: Breakfast -->
+          <section class="bg-surface border border-border rounded-xl p-md flex flex-col gap-sm">
+            <div class="flex items-center justify-between gap-sm">
+              <h3 data-design-text-token="title-lg" class="font-title text-title-lg text-text-primary">Breakfast · 380 kcal</h3>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary tabular-nums">2 items</span>
+            </div>
+            <ul class="flex flex-col divide-y divide-border-subtle">
+              <li class="py-xs flex items-center justify-between gap-sm">
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-text-primary">Moong Chilla</span>
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary tabular-nums">2 pcs</span>
+              </li>
+              <li class="py-xs flex items-center justify-between gap-sm">
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-text-primary">Curd</span>
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary tabular-nums">100 g</span>
+              </li>
+            </ul>
+          </section>
+
+          <!-- Meal Card: Lunch -->
+          <section class="bg-surface border border-border rounded-xl p-md flex flex-col gap-sm">
+            <div class="flex items-center justify-between gap-sm">
+              <h3 data-design-text-token="title-lg" class="font-title text-title-lg text-text-primary">Lunch · 495 kcal</h3>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary tabular-nums">3 items</span>
+            </div>
+            <ul class="flex flex-col divide-y divide-border-subtle">
+              <li class="py-xs flex items-center justify-between gap-sm">
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-text-primary">Phulka (Wheat)</span>
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary tabular-nums">60 g (2 pcs)</span>
+              </li>
+              <li class="py-xs flex items-center justify-between gap-sm">
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-text-primary">Toor Dal (Plain)</span>
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary tabular-nums">150 g</span>
+              </li>
+              <li class="py-xs flex items-center justify-between gap-sm">
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-text-primary">Bhindi Sabzi</span>
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary tabular-nums">100 g</span>
+              </li>
+            </ul>
+          </section>
+
+          <!-- Meal Card: Dinner -->
+          <section class="bg-surface border border-border rounded-xl p-md flex flex-col gap-sm">
+            <div class="flex items-center justify-between gap-sm">
+              <h3 data-design-text-token="title-lg" class="font-title text-title-lg text-text-primary">Dinner · 335 kcal</h3>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary tabular-nums">2 items</span>
+            </div>
+            <ul class="flex flex-col divide-y divide-border-subtle">
+              <li class="py-xs flex items-center justify-between gap-sm">
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-text-primary">Moong Khichdi</span>
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary tabular-nums">200 g</span>
+              </li>
+              <li class="py-xs flex items-center justify-between gap-sm">
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-text-primary">Cucumber Salad</span>
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary tabular-nums">100 g</span>
+              </li>
+            </ul>
+          </section>
+        </div>
+
+        <!-- 4. Privacy Controls & Actions -->
+        <section class="bg-surface border border-border rounded-xl p-md flex flex-col gap-sm">
+          <label class="flex items-center justify-between gap-sm min-h-[40px]">
+            <span data-design-text-token="body-sm" class="font-body text-body-sm text-text-primary">Hide Lab Values on Patient PDF</span>
+            <input type="checkbox" checked class="w-5 h-5 rounded text-primary border-border focus:ring-primary">
+          </label>
+          <label class="flex items-center justify-between gap-sm min-h-[40px]">
+            <span data-design-text-token="body-sm" class="font-body text-body-sm text-text-primary">Password Protect PDF</span>
+            <input type="checkbox" class="w-5 h-5 rounded text-primary border-border focus:ring-primary">
+          </label>
+
+          
+
+          <div class="grid grid-cols-2 gap-sm">
+            <a href="../diet-plans/DietPlans.html" class="min-h-[44px] px-md py-xs rounded-xl bg-surface-container border border-border text-text-primary font-label text-label-lg flex items-center justify-center">
+              <span data-design-text-token="label-lg">Save</span>
+            </a>
+            <a href="../new-template/NewTemplate.html" class="min-h-[44px] px-md py-xs rounded-xl bg-surface-container border border-border text-text-primary font-label text-label-lg flex items-center justify-center">
+              <span data-design-text-token="label-lg">Template</span>
+            </a>
+          </div>
+        </section>
+
+      </div>
+
+    </main>
+
+    <!-- Sticky Bottom Action Bar -->
+    <footer id="sticky-cta-bar" class="fixed bottom-0 inset-x-0 z-30 max-w-md mx-auto bg-surface border-t border-border px-md py-sm flex items-center gap-sm">
+      <button id="sticky-back-btn" type="button" class="min-h-[48px] px-md py-sm rounded-xl bg-surface border border-border text-text-primary font-label text-label-lg flex items-center justify-center gap-xs" fdprocessedid="4pp3d">
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">arrow_back</span>
+        <span data-design-text-token="label-lg">Back</span>
+      </button>
+      <button id="sticky-primary-btn" type="button" class="flex-1 min-h-[48px] px-lg py-sm rounded-xl bg-primary hover:bg-primary-hover text-on-primary flex items-center justify-center gap-sm transition-colors duration-fast" fdprocessedid="pqxtd8">
+        <span id="sticky-primary-label" data-design-text-token="label-lg" class="font-label text-label-lg">Review &amp; Export</span>
+        <span id="sticky-primary-icon" class="material-symbols-outlined text-[20px]" aria-hidden="true">arrow_forward</span>
+      </button>
+    </footer>
+
+    <script>
+      (function init() {
+        if (document.readyState === 'loading') {
+          document.addEventListener('DOMContentLoaded', init);
+          return;
+        }
+        var tabPatient = document.getElementById('tab-patient-details');
+        var tabPlan = document.getElementById('tab-diet-plan');
+        var tabReview = document.getElementById('tab-review-export');
+        var panelPatient = document.getElementById('panel-patient-details');
+        var panelPlan = document.getElementById('panel-diet-plan');
+        var panelReview = document.getElementById('panel-review-export');
+        var stepperPatient = document.getElementById('stepper-patient');
+        var stickyBack = document.getElementById('sticky-back-btn');
+        var stickyPrimary = document.getElementById('sticky-primary-btn');
+        var stickyLabel = document.getElementById('sticky-primary-label');
+        var stickyIcon = document.getElementById('sticky-primary-icon');
+
+        var activeTabClass = 'min-h-[40px] px-xs rounded-lg bg-surface text-text-primary font-label text-label-sm border border-border';
+        var inactiveTabClass = 'min-h-[40px] px-xs rounded-lg text-text-secondary font-label text-label-sm';
+
+        var activeTab = 'patient';
+        var pdStep = 1;
+        var activeSlotIndex = 3;
+
+        function styleCircleStep(btn, state) {
+          if (!btn) return;
+          var circle = btn.querySelector('.step-circle');
+          var label = btn.querySelector('.step-label');
+          var kcal = btn.querySelector('.slot-kcal');
+          if (circle) {
+            if (state === 'active') {
+              circle.className = 'step-circle w-8 h-8 rounded-full bg-primary text-on-primary font-label text-label-sm tabular-nums flex items-center justify-center transition-colors duration-fast';
+            } else if (state === 'done') {
+              circle.className = 'step-circle w-8 h-8 rounded-full bg-primary-container border border-primary text-primary font-label text-label-sm tabular-nums flex items-center justify-center transition-colors duration-fast';
+            } else {
+              circle.className = 'step-circle w-8 h-8 rounded-full bg-surface-container text-text-primary font-label text-label-sm tabular-nums flex items-center justify-center transition-colors duration-fast';
+            }
+          }
+          if (label) {
+            label.className = state === 'active'
+              ? 'step-label font-label text-label-sm text-primary text-center'
+              : 'step-label font-label text-label-sm text-text-secondary text-center';
+          }
+          if (kcal) {
+            kcal.className = state === 'active'
+              ? 'slot-kcal font-label text-label-sm text-primary tabular-nums'
+              : 'slot-kcal font-label text-label-sm text-text-muted tabular-nums';
+          }
+        }
+
+        function setPdStep(step) {
+          pdStep = Math.max(1, Math.min(4, step));
+          document.querySelectorAll('.pd-step').forEach(function (el) {
+            el.hidden = parseInt(el.dataset.step, 10) !== pdStep;
+          });
+          document.querySelectorAll('.pd-step-btn').forEach(function (btn) {
+            var n = parseInt(btn.dataset.pdStep, 10);
+            var state = n === pdStep ? 'active' : (n < pdStep ? 'done' : 'idle');
+            styleCircleStep(btn, state);
+          });
+          updateStickyBar();
+        }
+
+        function setSlotStep(idx, slotName) {
+          activeSlotIndex = idx;
+          document.querySelectorAll('#meal-slots .slot-tab').forEach(function (btn) {
+            var n = parseInt(btn.dataset.slotIndex, 10);
+            var isCur = n === activeSlotIndex;
+            btn.setAttribute('aria-selected', String(isCur));
+            styleCircleStep(btn, isCur ? 'active' : (n < activeSlotIndex ? 'done' : 'idle'));
+          });
+          var ledgerTitle = document.getElementById('ledger-title');
+          var subtotalLabel = document.getElementById('subtotal-label');
+          if (ledgerTitle && slotName) ledgerTitle.textContent = slotName;
+          if (subtotalLabel && slotName) subtotalLabel.textContent = slotName + ' Subtotal';
+        }
+
+        function updateStickyBar() {
+          if (!stickyBack || !stickyLabel || !stickyIcon) return;
+          if (activeTab === 'patient') {
+            stickyBack.hidden = pdStep === 1;
+            stickyLabel.textContent = 'Next';
+            stickyIcon.textContent = 'arrow_forward';
+          } else if (activeTab === 'plan') {
+            stickyBack.hidden = false;
+            stickyLabel.textContent = 'Review & Export';
+            stickyIcon.textContent = 'arrow_forward';
+          } else {
+            stickyBack.hidden = false;
+            stickyLabel.textContent = 'Export';
+            stickyIcon.textContent = 'share';
+          }
+        }
+
+        function switchTab(target) {
+          activeTab = target;
+          var isPatient = target === 'patient';
+          var isPlan = target === 'plan';
+          var isReview = target === 'review';
+
+          if (tabPatient) {
+            tabPatient.setAttribute('aria-selected', String(isPatient));
+            tabPatient.className = isPatient ? activeTabClass : inactiveTabClass;
+          }
+          if (tabPlan) {
+            tabPlan.setAttribute('aria-selected', String(isPlan));
+            tabPlan.className = isPlan ? activeTabClass : inactiveTabClass;
+          }
+          if (tabReview) {
+            tabReview.setAttribute('aria-selected', String(isReview));
+            tabReview.className = isReview ? activeTabClass : inactiveTabClass;
+          }
+
+          if (panelPatient) panelPatient.hidden = !isPatient;
+          if (panelPlan) panelPlan.hidden = !isPlan;
+          if (panelReview) panelReview.hidden = !isReview;
+          if (stepperPatient) stepperPatient.hidden = !isPatient;
+
+          updateStickyBar();
+        }
+
+        if (tabPatient) tabPatient.addEventListener('click', function () { switchTab('patient'); });
+        if (tabPlan) tabPlan.addEventListener('click', function () { switchTab('plan'); });
+        if (tabReview) tabReview.addEventListener('click', function () { switchTab('review'); });
+
+        document.querySelectorAll('.pd-step-btn').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            setPdStep(parseInt(btn.dataset.pdStep, 10));
+          });
+        });
+
+        document.querySelectorAll('#meal-slots .slot-tab').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            setSlotStep(parseInt(btn.dataset.slotIndex, 10), btn.dataset.slot);
+          });
+        });
+
+        if (stickyPrimary) {
+          stickyPrimary.addEventListener('click', function () {
+            if (activeTab === 'patient') {
+              if (pdStep < 4) {
+                setPdStep(pdStep + 1);
+              } else {
+                switchTab('plan');
+              }
+            } else if (activeTab === 'plan') {
+              switchTab('review');
+            } else if (activeTab === 'review' && stickyLabel) {
+              stickyLabel.textContent = 'PDF Ready';
+              setTimeout(function () {
+                if (activeTab === 'review') stickyLabel.textContent = 'Export';
+              }, 2000);
+              return;
+            }
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          });
+        }
+
+        if (stickyBack) {
+          stickyBack.addEventListener('click', function () {
+            if (activeTab === 'patient' && pdStep > 1) {
+              setPdStep(pdStep - 1);
+            } else if (activeTab === 'plan') {
+              switchTab('patient');
+              setPdStep(4);
+            } else if (activeTab === 'review') {
+              switchTab('plan');
+            }
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          });
+        }
+
+        document.querySelectorAll('.btn-back-to-plan').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            switchTab('plan');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          });
+        });
+
+        document.querySelectorAll('[data-step="2"] button[aria-pressed]').forEach(function (chip) {
+          chip.addEventListener('click', function () {
+            var active = chip.getAttribute('aria-pressed') === 'true';
+            chip.setAttribute('aria-pressed', String(!active));
+            chip.className = !active
+              ? 'min-h-[36px] px-md py-xs rounded-full bg-primary-container border border-primary text-on-primary-container font-label text-label-sm'
+              : 'min-h-[36px] px-md py-xs rounded-full bg-surface border border-border text-text-secondary font-label text-label-sm';
+          });
+        });
+
+        var labAlert = document.querySelector('[data-step="4"] [role="alert"]');
+        if (labAlert) {
+          var labBtns = labAlert.querySelectorAll('button');
+          if (labBtns[0]) labBtns[0].addEventListener('click', function () { labAlert.hidden = true; });
+          if (labBtns[1]) labBtns[1].addEventListener('click', function () { switchTab('plan'); });
+        }
+
+        setPdStep(1);
+        setSlotStep(3, 'Lunch');
+        var tabParam = new URLSearchParams(window.location.search).get('tab');
+        switchTab(tabParam === 'plan' || tabParam === 'review' ? tabParam : 'patient');
+
+        var portionInput = document.getElementById('portion-grams');
+        var previewEl = document.getElementById('additive-preview');
+        var addBtn = document.getElementById('btn-add-food');
+        var ledgerList = document.getElementById('ledger-list');
+        var ledgerCount = document.getElementById('ledger-count');
+        var subtotalValues = document.getElementById('subtotal-values');
+        var totalKcalEl = document.getElementById('total-kcal');
+        var totalCarbsEl = document.getElementById('total-carbs');
+        var totalProteinEl = document.getElementById('total-protein');
+        var totalFatEl = document.getElementById('total-fat');
+        if (!portionInput || !previewEl || !addBtn || !ledgerList) return;
+
+        var basePer100 = { name: 'Milled Rice (Chawal / Arisi)', state: 'RAW', kcal: 356, carbs: 78.2, protein: 6.8, fat: 0.5 };
+        var otherMeals = { kcal: 925, carbs: 112.4, protein: 33.9, fat: 25.2 };
+        var currentLabel = '30 g raw';
+
+        function updatePreview() {
+          var g = Math.max(1, parseFloat(portionInput.value) || 0);
+          var f = g / 100;
+          previewEl.textContent = '+ ' + Math.round(basePer100.kcal * f) + ' kcal \u00b7 C ' +
+            (basePer100.carbs * f).toFixed(1) + ' g \u00b7 P ' +
+            (basePer100.protein * f).toFixed(1) + ' g \u00b7 F ' +
+            (basePer100.fat * f).toFixed(1) + ' g';
+        }
+
+        function updateTotals() {
+          var items = ledgerList.querySelectorAll('.ledger-item');
+          var mealKcal = 0, mealC = 0, mealP = 0, mealF = 0;
+          items.forEach(function (el) {
+            mealKcal += parseFloat(el.dataset.kcal || 0);
+            mealC += parseFloat(el.dataset.carbs || 0);
+            mealP += parseFloat(el.dataset.protein || 0);
+            mealF += parseFloat(el.dataset.fat || 0);
+          });
+          ledgerCount.textContent = items.length + (items.length === 1 ? ' item' : ' items');
+          subtotalValues.textContent = Math.round(mealKcal) + ' kcal \u00b7 C ' + mealC.toFixed(1) + ' g \u00b7 P ' + mealP.toFixed(1) + ' g';
+          var lunchTabKcal = document.querySelector('.slot-tab[data-slot="Lunch"] .slot-kcal');
+          if (lunchTabKcal) lunchTabKcal.textContent = Math.round(mealKcal) + ' kcal';
+          totalKcalEl.textContent = Math.round(otherMeals.kcal + mealKcal).toLocaleString();
+          totalCarbsEl.textContent = Math.round(otherMeals.carbs + mealC) + '/240g';
+          totalProteinEl.textContent = Math.round(otherMeals.protein + mealP) + '/74g';
+          totalFatEl.textContent = Math.round(otherMeals.fat + mealF) + '/52g';
+        }
+
+        function bindDelete(btn) {
+          btn.addEventListener('click', function () {
+            var item = btn.closest('.ledger-item');
+            if (item) item.remove();
+            updateTotals();
+          });
+        }
+
+        document.querySelectorAll('.btn-delete-item').forEach(bindDelete);
+
+        document.querySelectorAll('.btn-step').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            var step = parseInt(btn.dataset.step, 10);
+            var next = Math.max(1, (parseInt(portionInput.value, 10) || 0) + step);
+            portionInput.value = next;
+            currentLabel = next + ' g raw';
+            updatePreview();
+          });
+        });
+
+        document.querySelectorAll('.btn-measure').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            portionInput.value = btn.dataset.grams;
+            currentLabel = btn.dataset.label;
+            document.querySelectorAll('.btn-measure').forEach(function (b) {
+              b.className = 'btn-measure px-sm py-xs rounded-full bg-surface border border-border text-text-secondary font-label text-label-sm';
+            });
+            btn.className = 'btn-measure px-sm py-xs rounded-full bg-surface border border-primary text-primary font-label text-label-sm';
+            updatePreview();
+          });
+        });
+
+        portionInput.addEventListener('input', function () {
+          currentLabel = (portionInput.value || 0) + ' g raw';
+          updatePreview();
+        });
+
+        addBtn.addEventListener('click', function () {
+          var g = Math.max(1, parseFloat(portionInput.value) || 0);
+          var f = g / 100;
+          var kcal = Math.round(basePer100.kcal * f);
+          var c = (basePer100.carbs * f).toFixed(1);
+          var p = (basePer100.protein * f).toFixed(1);
+          var fat = (basePer100.fat * f).toFixed(1);
+
+          var row = document.createElement('div');
+          row.className = 'ledger-item border border-border rounded-lg p-sm flex items-start justify-between gap-sm';
+          row.dataset.kcal = kcal;
+          row.dataset.carbs = c;
+          row.dataset.protein = p;
+          row.dataset.fat = fat;
+          row.innerHTML =
+            '<div class="flex flex-col gap-xs">' +
+              '<div class="flex items-center gap-xs">' +
+                '<span class="font-label text-label-lg text-text-primary">' + basePer100.name + '</span>' +
+                '<span class="px-xs py-xs rounded bg-warning-container text-warning font-label text-label-sm">RAW</span>' +
+              '</div>' +
+              '<span class="font-body text-body-sm text-text-secondary tabular-nums">' + Math.round(g) + ' g (' + currentLabel + ') \u00b7 ' + kcal + ' kcal</span>' +
+              '<span class="font-label text-label-sm text-text-secondary tabular-nums">C ' + c + ' g \u00b7 P ' + p + ' g \u00b7 F ' + fat + ' g</span>' +
+            '</div>' +
+            '<div class="flex items-center gap-xs">' +
+              '<button type="button" aria-label="Edit item" class="w-9 h-9 rounded-lg bg-surface-dim border border-border flex items-center justify-center text-text-secondary">' +
+                '<span class="material-symbols-outlined text-[18px]" aria-hidden="true">edit</span>' +
+              '</button>' +
+              '<button type="button" aria-label="Delete item" class="btn-delete-item w-9 h-9 rounded-lg bg-surface-dim border border-border flex items-center justify-center text-error">' +
+                '<span class="material-symbols-outlined text-[18px]" aria-hidden="true">delete</span>' +
+              '</button>' +
+            '</div>';
+          ledgerList.appendChild(row);
+          bindDelete(row.querySelector('.btn-delete-item'));
+          updateTotals();
+          var sheet = document.getElementById('add-food-sheet');
+          if (sheet) sheet.hidden = true;
+        });
+
+        updatePreview();
+        updateTotals();
+
+        var openAddFoodBtn = document.getElementById('btn-open-add-food');
+        var addFoodSheet = document.getElementById('add-food-sheet');
+        var closeAddFoodBtn = document.getElementById('btn-close-add-food');
+        if (openAddFoodBtn && addFoodSheet) {
+          openAddFoodBtn.addEventListener('click', function () {
+            addFoodSheet.hidden = false;
+          });
+        }
+        if (closeAddFoodBtn && addFoodSheet) {
+          closeAddFoodBtn.addEventListener('click', function () {
+            addFoodSheet.hidden = true;
+          });
+        }
+        if (addFoodSheet) {
+          addFoodSheet.addEventListener('click', function (e) {
+            if (e.target === addFoodSheet) addFoodSheet.hidden = true;
+          });
+        }
+
+        var saveDraftBtn = document.getElementById('btn-save-draft');
+        if (saveDraftBtn) {
+          saveDraftBtn.addEventListener('click', function () {
+            var labelEl = saveDraftBtn.querySelector('span');
+            if (!labelEl) return;
+            labelEl.textContent = 'Draft Saved';
+            setTimeout(function () {
+              labelEl.textContent = 'Save Draft';
+            }, 2000);
+          });
+        }
+
+        var discardBtn = document.getElementById('btn-discard');
+        var discardDialog = document.getElementById('discard-dialog');
+        var discardCancel = document.getElementById('btn-discard-cancel');
+        if (discardBtn && discardDialog) {
+          discardBtn.addEventListener('click', function () {
+            discardDialog.hidden = false;
+          });
+        }
+        if (discardCancel && discardDialog) {
+          discardCancel.addEventListener('click', function () {
+            discardDialog.hidden = true;
+          });
+        }
+        if (discardDialog) {
+          discardDialog.addEventListener('click', function (e) {
+            if (e.target === discardDialog) discardDialog.hidden = true;
+          });
+        }
+      })();
+    </script>
+
+    <!-- Add Food Popup Bottom Sheet -->
+    <div id="add-food-sheet" role="dialog" aria-modal="true" aria-labelledby="add-food-sheet-title" hidden class="fixed inset-0 z-50 bg-neutral/50 flex items-end justify-center">
+      <div class="w-full max-w-md bg-surface border-t border-border rounded-t-xl p-md flex flex-col gap-md shadow-lg">
+        <div class="w-10 h-1 rounded-full bg-outline mx-auto" aria-hidden="true"></div>
+        <div class="flex items-center justify-between gap-sm">
+          <h2 id="add-food-sheet-title" data-design-text-token="title-lg" class="font-title text-title-lg text-text-primary">Add Recepie/Food</h2>
+          <div class="flex items-center gap-sm">
+            
+            <button id="btn-close-add-food" type="button" aria-label="Close Add Food" class="w-8 h-8 rounded-lg bg-surface-dim border border-border flex items-center justify-center text-text-secondary" fdprocessedid="xuo4uq">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">close</span>
+            </button>
+          </div>
+        </div>
+
+        <label class="relative flex items-center">
+          <span class="material-symbols-outlined absolute left-3 text-text-secondary text-[20px]" aria-hidden="true">search</span>
+          <input type="search" value="rice" placeholder="Search food (rice, chawal, arisi)" class="w-full min-h-[44px] pl-10 pr-md py-sm rounded-lg bg-surface-dim border border-border focus:border-primary focus:ring-1 focus:ring-primary text-body-sm text-text-primary">
+        </label>
+
+        <!-- Search Result Item (Selected for Portioning) -->
+        <div class="border border-primary rounded-xl p-sm bg-primary-container flex flex-col gap-sm">
+          <div class="flex items-start justify-between gap-sm">
+            <div class="flex flex-col gap-xs">
+              <span data-design-text-token="label-lg" class="font-label text-label-lg text-text-primary">Milled Rice (Chawal / Arisi)</span>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary tabular-nums">Per 100 g: 356 kcal · C 78.2 g · P 6.8 g · F 0.5 g</span>
+            </div>
+            <div class="flex items-center gap-xs shrink-0">
+              <span data-design-text-token="label-sm" class="px-xs py-xs rounded bg-surface border border-border text-text-secondary font-label text-label-sm">IFCT</span>
+              <span data-design-text-token="label-sm" class="px-sm py-xs rounded bg-warning-container text-warning font-label text-label-sm">RAW</span>
+            </div>
+          </div>
+
+          <!-- Portion Input Controls -->
+          <div class="flex items-center gap-xs">
+            <button type="button" data-step="-10" class="btn-step min-h-[40px] px-sm rounded-lg bg-surface border border-border text-text-primary font-label text-label-sm tabular-nums" fdprocessedid="4xh2bg">-10g</button>
+            <button type="button" data-step="-5" class="btn-step min-h-[40px] px-sm rounded-lg bg-surface border border-border text-text-primary font-label text-label-sm tabular-nums" fdprocessedid="uic0yw">-5g</button>
+            <div class="flex-1 flex items-center bg-surface border border-border rounded-lg px-sm min-h-[40px]">
+              <input id="portion-grams" type="number" min="1" value="30" aria-label="Gram weight" class="w-full border-0 p-0 text-center text-body-md font-label text-text-primary focus:ring-0 tabular-nums" fdprocessedid="dgz5vq">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary">g</span>
+            </div>
+            <button type="button" data-step="5" class="btn-step min-h-[40px] px-sm rounded-lg bg-surface border border-border text-text-primary font-label text-label-sm tabular-nums" fdprocessedid="xht36q">+5g</button>
+            <button type="button" data-step="10" class="btn-step min-h-[40px] px-sm rounded-lg bg-surface border border-border text-text-primary font-label text-label-sm tabular-nums" fdprocessedid="i1fb6o">+10g</button>
+          </div>
+
+          <!-- Household Measure Chips -->
+          <div class="flex flex-wrap gap-xs">
+            <button type="button" data-grams="30" data-label="30 g raw" class="btn-measure px-sm py-xs rounded-full bg-surface border border-primary text-primary font-label text-label-sm" fdprocessedid="degq2">30 g raw</button>
+            <button type="button" data-grams="150" data-label="1 katori" class="btn-measure px-sm py-xs rounded-full bg-surface border border-border text-text-secondary font-label text-label-sm" fdprocessedid="99n0tj">1 katori</button>
+            <button type="button" data-grams="30" data-label="1 phulka" class="btn-measure px-sm py-xs rounded-full bg-surface border border-border text-text-secondary font-label text-label-sm" fdprocessedid="p1ogco">1 phulka</button>
+            <button type="button" data-grams="5" data-label="1 tsp" class="btn-measure px-sm py-xs rounded-full bg-surface border border-border text-text-secondary font-label text-label-sm" fdprocessedid="vp3ul3">1 tsp</button>
+          </div>
+
+          <!-- Live Additive Preview + Add CTA -->
+          <div class="flex items-center justify-between gap-sm pt-xs border-t border-border">
+            <span id="additive-preview" data-design-text-token="label-sm" class="font-label text-label-sm text-on-primary-container tabular-nums">+ 107 kcal · C 23.5 g · P 2.0 g · F 0.1 g</span>
+            <button id="btn-add-food" type="button" class="min-h-[40px] px-md py-xs rounded-lg bg-primary hover:bg-primary-hover text-on-primary font-label text-label-lg" fdprocessedid="7mvela">
+              <span data-design-text-token="label-lg">Add</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Discard Confirmation Dialog -->
+    <div id="discard-dialog" role="dialog" aria-modal="true" aria-labelledby="discard-dialog-title" hidden class="fixed inset-0 z-50 bg-neutral/50 flex items-center justify-center p-md">
+      <div class="w-full max-w-sm bg-surface border border-border rounded-xl p-md flex flex-col gap-md shadow-lg">
+        <div class="flex flex-col gap-xs">
+          <h2 id="discard-dialog-title" data-design-text-token="title-lg" class="font-title text-title-lg text-text-primary">Discard diet plan?</h2>
+          <p data-design-text-token="body-sm" class="font-body text-body-sm text-text-secondary">Unsaved changes for this patient will be lost.</p>
+        </div>
+        <div class="grid grid-cols-2 gap-sm">
+          <button id="btn-discard-cancel" type="button" class="min-h-[44px] px-md py-xs rounded-lg bg-surface border border-border text-text-primary font-label text-label-lg flex items-center justify-center">
+            <span data-design-text-token="label-lg">Cancel</span>
+          </button>
+          <a id="btn-discard-confirm" href="../diet-plans/DietPlans.html" class="min-h-[44px] px-md py-xs rounded-lg bg-error text-on-error font-label text-label-lg flex items-center justify-center">
+            <span data-design-text-token="label-lg">Discard</span>
+          </a>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+
+<span id="PING_CONTENT_PUSH_NOTIFICATION" style="display: none;"></span><span id="PING_IFRAME_FORM_DETECTION" style="display: none;"></span><iframe data-snapdom-internal aria-hidden="true" style="position: absolute; left: -9999px; top: 0px; width: 0px; height: 0px; border: 0px; visibility: hidden; pointer-events: none;"></iframe><span id="PING_CONTENT_PUSH_NOTIFICATION" style="display: none;"></span><span id="PING_IFRAME_FORM_DETECTION" style="display: none;"></span><span id="PING_CONTENT_PUSH_NOTIFICATION" style="display: none;"></span><span id="PING_IFRAME_FORM_DETECTION" style="display: none;"></span><iframe data-snapdom-internal aria-hidden="true" style="position: absolute; left: -9999px; top: 0px; width: 0px; height: 0px; border: 0px; visibility: hidden; pointer-events: none;"></iframe></body></html>

@@ -1,0 +1,382 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Diet Plans — Sunkita</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="afb60835237ed6ea===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#5D7227',
+        'on-primary': '#ffffff',
+        'primary-hover': '#4B5D1E',
+        'primary-container': '#EEF3E2',
+        'on-primary-container': '#24300A',
+        'secondary': '#5A6352',
+        'on-secondary': '#ffffff',
+        'accent': '#7A913B',
+        'neutral': '#181C14',
+        'surface': '#ffffff',
+        'on-surface': '#181C14',
+        'on-surface-variant': '#4E5647',
+        'surface-dim': '#F7F8F4',
+        'surface-container': '#EFF2EA',
+        'background': '#F7F8F4',
+        'text-primary': '#181C14',
+        'text-secondary': '#4E5647',
+        'text-muted': '#7A8273',
+        'border': '#E0E4D8',
+        'outline': '#CBD2C0',
+        'border-subtle': '#EFF2EA',
+        'error': '#C81E1E',
+        'on-error': '#ffffff',
+        'error-container': '#FEF2F2',
+        'warning': '#B45309',
+        'on-warning': '#ffffff',
+        'warning-container': '#FFFBEB',
+        'success': '#15803D',
+        'on-success': '#ffffff',
+        'success-container': '#F0FDF4',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '10px',
+        'lg': '12px',
+        'xl': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'unit': '8px',
+        'xs': '4px',
+        'sm': '8px',
+        'md': '16px',
+        'lg': '24px',
+        'xl': '32px',
+      },
+      fontFamily: {
+        'display': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'headline': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'title': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '1.2', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '1.2', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '1.25', fontWeight: '700' }],
+        'headline-md': ['20px', { lineHeight: '1.3', fontWeight: '600' }],
+        'headline-sm': ['18px', { lineHeight: '1.3', fontWeight: '600' }],
+        'title-lg': ['16px', { lineHeight: '1.35', fontWeight: '600' }],
+        'body-md': ['15px', { lineHeight: '1.5', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '1.45', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '1.35', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '1.35', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'fast': '150ms',
+        'standard': '250ms',
+      },
+      transitionTimingFunction: {
+        'fast': 'ease-out',
+        'standard': 'ease-in-out',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; } [hidden] { display: none !important; }</style>
+</head>
+<body class="bg-background text-on-surface font-body min-h-screen">
+  <div class="min-h-screen flex flex-col max-w-md mx-auto bg-background">
+
+    <!-- Persistent App Header -->
+    <header class="sticky top-0 z-30 bg-background px-md py-3 flex items-center justify-between gap-sm">
+      <a href="../landing/Landing.html" class="flex items-center" aria-label="Go to Home">
+        <img src="https://lh3.googleusercontent.com/aida/ALJJyrCjBK572j9ZWI1hb5u6oblqE6Vr1hxo4bfs6CXdKGrYXU0RF6S7ivfF_kbwPTgjleAU3fmBCJh60ed7cWGjC7HQQYFPHeCYbKut4qu3LPV-vdgBsMHsPkQSNEU-WLYN6vTtsNmYGzhBm0e4IbwVXGfVQ1kZZ5p0z4WSujt4_p-tEd44_-qqr5ZLVwW_gO7BFYkUaAs92qTctDRWES4taaus02qO78JqhR7rUgu8UCBfd_KtSwCBubB_YWo" alt="Sunkita" class="h-7 w-auto" data-stitch-original-src="7600c464c4ceddbb===../../uploads/group-1-0f9c28.png">
+      </a>
+      <a href="../database-sync/DatabaseSync.html" class="inline-flex items-center gap-xs px-sm py-xs rounded-full bg-primary-container text-on-primary-container border border-border">
+        <span class="w-2 h-2 rounded-full bg-success" aria-hidden="true"></span>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm">Offline</span>
+        <span class="material-symbols-outlined text-[16px]" aria-hidden="true">sync</span>
+      </a>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 px-md py-md pb-28 flex flex-col gap-md">
+
+      <!-- Page Header -->
+      <div class="flex items-center justify-between gap-sm">
+        <h1 data-design-text-token="headline-md" class="font-headline text-headline-md text-text-primary">Diet Plans</h1>
+        <a href="../patient-setup/PatientSetup.html" class="min-h-[36px] px-md py-xs rounded-lg bg-primary text-on-primary font-label text-label-sm inline-flex items-center gap-xs">
+          <span data-design-text-token="label-sm">+ New</span>
+        </a>
+      </div>
+
+      <!-- Search Input -->
+      <label class="relative flex items-center">
+        <span class="material-symbols-outlined absolute left-3 text-text-secondary text-[20px]" aria-hidden="true">search</span>
+        <input id="plan-search" type="search" placeholder="Search patient, OPD ID, or condition" class="w-full min-h-[44px] pl-10 pr-md py-sm rounded-lg bg-surface border border-border focus:border-primary focus:ring-1 focus:ring-primary text-body-sm text-text-primary">
+      </label>
+
+      <!-- Status Filter Chips -->
+      <div id="status-filters" class="flex items-center gap-xs overflow-x-auto pb-xs" role="group" aria-label="Filter by status">
+        <button type="button" data-status="all" aria-pressed="true" class="status-chip shrink-0 px-md py-xs rounded-full bg-primary-container border border-primary text-on-primary-container font-label text-label-sm">All</button>
+        <button type="button" data-status="active" aria-pressed="false" class="status-chip shrink-0 px-md py-xs rounded-full bg-surface border border-border text-text-secondary font-label text-label-sm">Active</button>
+        <button type="button" data-status="draft" aria-pressed="false" class="status-chip shrink-0 px-md py-xs rounded-full bg-surface border border-border text-text-secondary font-label text-label-sm">Draft</button>
+        <button type="button" data-status="shared" aria-pressed="false" class="status-chip shrink-0 px-md py-xs rounded-full bg-surface border border-border text-text-secondary font-label text-label-sm">Shared</button>
+      </div>
+
+      <!-- Chronological Diet Plans List -->
+      <section id="plans-list" class="flex flex-col gap-sm" aria-label="Chronological diet plans">
+
+        <!-- Plan 1 -->
+        <article class="plan-card relative bg-surface border border-border hover:border-primary/40 rounded-xl p-md flex flex-col gap-sm cursor-pointer transition-colors duration-fast" data-href="../patient-setup/PatientSetup.html" data-status="active" data-search="ramesh kulkarni opd-4821 dm htn 1850 today">
+          <div class="flex items-center justify-between gap-sm">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary tabular-nums">Today · 11:20 AM</span>
+            <div class="flex items-center gap-xs">
+              <span data-design-text-token="label-sm" class="px-sm py-xs rounded-full bg-primary-container text-on-primary-container font-label text-label-sm">Active</span>
+              <div class="card-menu-wrap relative">
+                <button type="button" aria-label="More actions" aria-haspopup="menu" aria-expanded="false" class="card-menu-btn w-8 h-8 rounded-lg flex items-center justify-center text-text-secondary hover:bg-surface-container">
+                  <span class="material-symbols-outlined text-[20px]" aria-hidden="true">more_vert</span>
+                </button>
+                <div role="menu" hidden class="card-menu absolute right-0 top-full mt-1 z-20 min-w-[136px] bg-surface border border-border rounded-lg shadow-md py-xs">
+                  <button type="button" role="menuitem" class="card-delete-btn w-full px-md py-sm text-left text-error hover:bg-error-container font-label text-label-sm flex items-center gap-xs">
+                    <span class="material-symbols-outlined text-[18px]" aria-hidden="true">delete</span>
+                    <span>Delete</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+          <a href="../patient-setup/PatientSetup.html" class="flex flex-col gap-xs rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+            <h2 data-design-text-token="title-lg" class="font-title text-title-lg text-text-primary">Ramesh Kulkarni · OPD-4821</h2>
+            <span data-design-text-token="body-sm" class="font-body text-body-sm text-text-secondary tabular-nums">1,850 kcal · DM + HTN</span>
+          </a>
+        </article>
+
+        <!-- Plan 2 -->
+        <article class="plan-card relative bg-surface border border-border hover:border-primary/40 rounded-xl p-md flex flex-col gap-sm cursor-pointer transition-colors duration-fast" data-href="../patient-setup/PatientSetup.html" data-status="shared" data-search="meena deshmukh opd-4817 hypothyroid 1600 today">
+          <div class="flex items-center justify-between gap-sm">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary tabular-nums">Today · 09:45 AM</span>
+            <div class="flex items-center gap-xs">
+              <span data-design-text-token="label-sm" class="px-sm py-xs rounded-full bg-success-container text-success font-label text-label-sm">Shared</span>
+              <div class="card-menu-wrap relative">
+                <button type="button" aria-label="More actions" aria-haspopup="menu" aria-expanded="false" class="card-menu-btn w-8 h-8 rounded-lg flex items-center justify-center text-text-secondary hover:bg-surface-container">
+                  <span class="material-symbols-outlined text-[20px]" aria-hidden="true">more_vert</span>
+                </button>
+                <div role="menu" hidden class="card-menu absolute right-0 top-full mt-1 z-20 min-w-[136px] bg-surface border border-border rounded-lg shadow-md py-xs">
+                  <button type="button" role="menuitem" class="card-delete-btn w-full px-md py-sm text-left text-error hover:bg-error-container font-label text-label-sm flex items-center gap-xs">
+                    <span class="material-symbols-outlined text-[18px]" aria-hidden="true">delete</span>
+                    <span>Delete</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+          <a href="../patient-setup/PatientSetup.html" class="flex flex-col gap-xs rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+            <h2 data-design-text-token="title-lg" class="font-title text-title-lg text-text-primary">Meena Deshmukh · OPD-4817</h2>
+            <span data-design-text-token="body-sm" class="font-body text-body-sm text-text-secondary tabular-nums">1,600 kcal · Hypothyroid</span>
+          </a>
+        </article>
+
+        <!-- Plan 3 -->
+        <article class="plan-card relative bg-surface border border-border hover:border-primary/40 rounded-xl p-md flex flex-col gap-sm cursor-pointer transition-colors duration-fast" data-href="../patient-setup/PatientSetup.html" data-status="draft" data-search="suresh nair opd-4799 ckd stage 3 1750 yesterday">
+          <div class="flex items-center justify-between gap-sm">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary tabular-nums">Yesterday · 04:15 PM</span>
+            <div class="flex items-center gap-xs">
+              <span data-design-text-token="label-sm" class="px-sm py-xs rounded-full bg-warning-container text-warning font-label text-label-sm">Draft</span>
+              <div class="card-menu-wrap relative">
+                <button type="button" aria-label="More actions" aria-haspopup="menu" aria-expanded="false" class="card-menu-btn w-8 h-8 rounded-lg flex items-center justify-center text-text-secondary hover:bg-surface-container">
+                  <span class="material-symbols-outlined text-[20px]" aria-hidden="true">more_vert</span>
+                </button>
+                <div role="menu" hidden class="card-menu absolute right-0 top-full mt-1 z-20 min-w-[136px] bg-surface border border-border rounded-lg shadow-md py-xs">
+                  <button type="button" role="menuitem" class="card-delete-btn w-full px-md py-sm text-left text-error hover:bg-error-container font-label text-label-sm flex items-center gap-xs">
+                    <span class="material-symbols-outlined text-[18px]" aria-hidden="true">delete</span>
+                    <span>Delete</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+          <a href="../patient-setup/PatientSetup.html" class="flex flex-col gap-xs rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+            <h2 data-design-text-token="title-lg" class="font-title text-title-lg text-text-primary">Suresh Nair · OPD-4799</h2>
+            <span data-design-text-token="body-sm" class="font-body text-body-sm text-text-secondary tabular-nums">1,750 kcal · CKD Stage 3</span>
+          </a>
+        </article>
+
+        <!-- Plan 4 -->
+        <article class="plan-card relative bg-surface border border-border hover:border-primary/40 rounded-xl p-md flex flex-col gap-sm cursor-pointer transition-colors duration-fast" data-href="../patient-setup/PatientSetup.html" data-status="shared" data-search="anita sharma opd-4784 pre-rai low-iodine 1650 13 dec">
+          <div class="flex items-center justify-between gap-sm">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary tabular-nums">13 Dec · 02:30 PM</span>
+            <div class="flex items-center gap-xs">
+              <span data-design-text-token="label-sm" class="px-sm py-xs rounded-full bg-success-container text-success font-label text-label-sm">Shared</span>
+              <div class="card-menu-wrap relative">
+                <button type="button" aria-label="More actions" aria-haspopup="menu" aria-expanded="false" class="card-menu-btn w-8 h-8 rounded-lg flex items-center justify-center text-text-secondary hover:bg-surface-container">
+                  <span class="material-symbols-outlined text-[20px]" aria-hidden="true">more_vert</span>
+                </button>
+                <div role="menu" hidden class="card-menu absolute right-0 top-full mt-1 z-20 min-w-[136px] bg-surface border border-border rounded-lg shadow-md py-xs">
+                  <button type="button" role="menuitem" class="card-delete-btn w-full px-md py-sm text-left text-error hover:bg-error-container font-label text-label-sm flex items-center gap-xs">
+                    <span class="material-symbols-outlined text-[18px]" aria-hidden="true">delete</span>
+                    <span>Delete</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+          <a href="../patient-setup/PatientSetup.html" class="flex flex-col gap-xs rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+            <h2 data-design-text-token="title-lg" class="font-title text-title-lg text-text-primary">Anita Sharma · OPD-4784</h2>
+            <span data-design-text-token="body-sm" class="font-body text-body-sm text-text-secondary tabular-nums">1,650 kcal · Pre-RAI Low-Iodine</span>
+          </a>
+        </article>
+
+        <!-- Plan 5 -->
+        <article class="plan-card relative bg-surface border border-border hover:border-primary/40 rounded-xl p-md flex flex-col gap-sm cursor-pointer transition-colors duration-fast" data-href="../patient-setup/PatientSetup.html" data-status="shared" data-search="vikram joshi opd-4762 post-op high-protein 2100 12 dec">
+          <div class="flex items-center justify-between gap-sm">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary tabular-nums">12 Dec · 10:10 AM</span>
+            <div class="flex items-center gap-xs">
+              <span data-design-text-token="label-sm" class="px-sm py-xs rounded-full bg-success-container text-success font-label text-label-sm">Shared</span>
+              <div class="card-menu-wrap relative">
+                <button type="button" aria-label="More actions" aria-haspopup="menu" aria-expanded="false" class="card-menu-btn w-8 h-8 rounded-lg flex items-center justify-center text-text-secondary hover:bg-surface-container">
+                  <span class="material-symbols-outlined text-[20px]" aria-hidden="true">more_vert</span>
+                </button>
+                <div role="menu" hidden class="card-menu absolute right-0 top-full mt-1 z-20 min-w-[136px] bg-surface border border-border rounded-lg shadow-md py-xs">
+                  <button type="button" role="menuitem" class="card-delete-btn w-full px-md py-sm text-left text-error hover:bg-error-container font-label text-label-sm flex items-center gap-xs">
+                    <span class="material-symbols-outlined text-[18px]" aria-hidden="true">delete</span>
+                    <span>Delete</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+          <a href="../patient-setup/PatientSetup.html" class="flex flex-col gap-xs rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+            <h2 data-design-text-token="title-lg" class="font-title text-title-lg text-text-primary">Vikram Joshi · OPD-4762</h2>
+            <span data-design-text-token="body-sm" class="font-body text-body-sm text-text-secondary tabular-nums">2,100 kcal · High-Protein</span>
+          </a>
+        </article>
+
+      </section>
+
+      <!-- Empty Search State -->
+      <div id="plans-empty" hidden class="bg-surface border border-border rounded-xl p-lg flex flex-col items-center gap-sm text-center">
+        <span class="material-symbols-outlined text-text-secondary text-[28px]" aria-hidden="true">search_off</span>
+        <p data-design-text-token="body-md" class="font-body text-body-md text-text-secondary">No matching diet plans found.</p>
+      </div>
+
+    </main>
+
+    <script>
+      (function () {
+        var searchInput = document.getElementById('plan-search');
+        var chips = document.querySelectorAll('.status-chip');
+        var emptyEl = document.getElementById('plans-empty');
+        if (!searchInput) return;
+
+        var activeStatus = 'all';
+
+        function closeAllMenus(exceptMenu) {
+          document.querySelectorAll('.card-menu').forEach(function (menu) {
+            if (menu !== exceptMenu) {
+              menu.hidden = true;
+              var btn = menu.parentElement && menu.parentElement.querySelector('.card-menu-btn');
+              if (btn) btn.setAttribute('aria-expanded', 'false');
+            }
+          });
+        }
+
+        function applyFilters() {
+          var q = searchInput.value.trim().toLowerCase();
+          var visible = 0;
+          document.querySelectorAll('.plan-card').forEach(function (card) {
+            var statusMatch = activeStatus === 'all' || card.dataset.status === activeStatus;
+            var hay = (card.dataset.search || card.textContent || '').toLowerCase();
+            var textMatch = !q || hay.indexOf(q) !== -1;
+            var match = statusMatch && textMatch;
+            card.hidden = !match;
+            if (match) visible += 1;
+          });
+          if (emptyEl) emptyEl.hidden = visible > 0;
+        }
+
+        searchInput.addEventListener('input', applyFilters);
+
+        chips.forEach(function (chip) {
+          chip.addEventListener('click', function () {
+            activeStatus = chip.dataset.status || 'all';
+            chips.forEach(function (c) {
+              var isSelected = c === chip;
+              c.setAttribute('aria-pressed', String(isSelected));
+              c.className = isSelected
+                ? 'status-chip shrink-0 px-md py-xs rounded-full bg-primary-container border border-primary text-on-primary-container font-label text-label-sm'
+                : 'status-chip shrink-0 px-md py-xs rounded-full bg-surface border border-border text-text-secondary font-label text-label-sm';
+            });
+            applyFilters();
+          });
+        });
+
+        document.querySelectorAll('.plan-card').forEach(function (card) {
+          card.addEventListener('click', function (e) {
+            if (e.target.closest('.card-menu-wrap') || e.target.closest('a')) return;
+            var href = card.dataset.href;
+            if (href) window.location.href = href;
+          });
+
+          var menuBtn = card.querySelector('.card-menu-btn');
+          var menu = card.querySelector('.card-menu');
+          var deleteBtn = card.querySelector('.card-delete-btn');
+
+          if (menuBtn && menu) {
+            menuBtn.addEventListener('click', function (e) {
+              e.stopPropagation();
+              var willOpen = menu.hidden;
+              closeAllMenus(menu);
+              menu.hidden = !willOpen;
+              menuBtn.setAttribute('aria-expanded', String(willOpen));
+            });
+          }
+
+          if (deleteBtn) {
+            deleteBtn.addEventListener('click', function (e) {
+              e.stopPropagation();
+              card.remove();
+              applyFilters();
+            });
+          }
+        });
+
+        document.addEventListener('click', function () {
+          closeAllMenus(null);
+        });
+      })();
+    </script>
+
+    <!-- Bottom Navigation -->
+    <nav aria-label="Primary navigation" class="fixed bottom-0 inset-x-0 z-30 max-w-md mx-auto bg-surface border-t border-border px-xs py-xs grid grid-cols-4 gap-xs">
+      <a href="../landing/Landing.html" class="flex flex-col items-center justify-center py-xs rounded-lg text-text-secondary">
+        <span class="material-symbols-outlined text-[22px]" aria-hidden="true">home</span>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm">Home</span>
+      </a>
+      <a href="../diet-plans/DietPlans.html" aria-current="page" class="flex flex-col items-center justify-center py-xs rounded-lg bg-primary-container text-primary">
+        <span class="material-symbols-outlined text-[22px]" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">person</span>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm">Diet Plans</span>
+      </a>
+      <a href="../templates-recipes/TemplatesRecipes.html" class="flex flex-col items-center justify-center py-xs rounded-lg text-text-secondary">
+        <span class="material-symbols-outlined text-[22px]" aria-hidden="true">menu_book</span>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm">Library</span>
+      </a>
+      <a href="../settings/Settings.html" class="flex flex-col items-center justify-center py-xs rounded-lg text-text-secondary">
+        <span class="material-symbols-outlined text-[22px]" aria-hidden="true">settings</span>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm">Settings</span>
+      </a>
+    </nav>
+
+  </div>
+
+
+</body></html>

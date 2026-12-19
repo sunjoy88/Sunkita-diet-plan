@@ -1,0 +1,6 @@
+{
+  "name": "Sunkita",
+  "description": "Offline-first clinical nutrition workspace for Indian dietitians to build, audit, and share patient-ready diet plans using IFCT 2017 & INDB data.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
