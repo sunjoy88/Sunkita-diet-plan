@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -23,6 +24,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material.icons.outlined.CloudDownload
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.Storage
 import androidx.compose.material.icons.outlined.VerifiedUser
@@ -58,23 +60,32 @@ private data class PillarItem(
 @Composable
 fun LandingScreen(
     recentPlan: DietPlanEntity?,
+    totalFoodCount: Int,
     isSyncing: Boolean,
     onNewDietPlan: () -> Unit,
     onOpenLibrary: () -> Unit,
     onResumePlan: (Long) -> Unit,
     onOpenSyncSettings: () -> Unit,
 ) {
-    val pillars = remember {
+    val dbDescription = remember(totalFoodCount) {
+        if (totalFoodCount > 0) {
+            "%,d synced foods on device with strict RAW vs COOKED separation.".format(totalFoodCount)
+        } else {
+            "Connect IFCT 2017, Anuvaad INDB, USDA & CoFID in Settings to populate foods."
+        }
+    }
+
+    val pillars = remember(dbDescription) {
         listOf(
             PillarItem(
                 icon = Icons.Outlined.Storage,
-                title = "IFCT & INDB",
-                description = "14,820+ Indian & global foods with strict RAW vs COOKED separation.",
+                title = "Food Sources",
+                description = dbDescription,
             ),
             PillarItem(
                 icon = Icons.Outlined.VerifiedUser,
                 title = "Guardrails",
-                description = "Auto-flags Asian Indian BMI cutoffs and lab-diet conflicts.",
+                description = "Auto-flags Asian Indian BMI cutoffs and live lab-diet conflicts.",
             ),
             PillarItem(
                 icon = Icons.Outlined.Description,
@@ -124,6 +135,60 @@ fun LandingScreen(
                     style = MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+            }
+
+            // First-launch honest setup prompt when no foods are synced yet
+            if (totalFoodCount == 0) {
+                Surface(
+                    shape = RoundedCornerShape(16.dp),
+                    color = SunkitaColors.semantic.warningContainer,
+                    border = BorderStroke(1.dp, SunkitaColors.semantic.border),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("home_setup_sources_card"),
+                ) {
+                    Row(
+                        modifier = Modifier.padding(14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.CloudDownload,
+                            contentDescription = null,
+                            tint = SunkitaColors.semantic.warning,
+                            modifier = Modifier.size(24.dp),
+                        )
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(2.dp),
+                        ) {
+                            Text(
+                                text = "No food datasets loaded yet",
+                                style = MaterialTheme.typography.labelLarge,
+                                color = MaterialTheme.colorScheme.onSurface,
+                            )
+                            Text(
+                                text = "Sync IFCT 2017, INDB, CoFID, or import CSV/JSON files to search foods offline.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        Surface(
+                            onClick = onOpenSyncSettings,
+                            shape = RoundedCornerShape(10.dp),
+                            color = MaterialTheme.colorScheme.surface,
+                            border = BorderStroke(1.dp, SunkitaColors.semantic.border),
+                            modifier = Modifier.testTag("home_open_sync_button"),
+                        ) {
+                            Text(
+                                text = "Sync",
+                                style = MaterialTheme.typography.labelLarge,
+                                color = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+                            )
+                        }
+                    }
+                }
             }
 
             // Core Clinical Pillars Carousel
@@ -250,7 +315,7 @@ fun LandingScreen(
                 }
             }
 
-            // Recent Patient Resume Card
+            // Recent Patient Resume Card (shown only when a real plan exists)
             if (recentPlan != null) {
                 Surface(
                     shape = RoundedCornerShape(16.dp),
@@ -277,16 +342,20 @@ fun LandingScreen(
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                             Text(
-                                text = "${recentPlan.patientName} · ${recentPlan.opdId}",
+                                text = "${recentPlan.patientName.ifBlank { "Untitled Draft" }} · ${recentPlan.opdId}",
                                 style = MaterialTheme.typography.labelLarge,
                                 color = MaterialTheme.colorScheme.onSurface,
                             )
                             val shortConds = recentPlan.conditionsCsv
                                 .replace("Diabetes", "DM")
                                 .replace("Hypertension", "HTN")
-                                .replace(",", " + ")
+                                .split(",")
+                                .filter { it.isNotBlank() }
+                                .joinToString(" + ")
+                                .ifBlank { "General" }
+                            val kcalLabel = if (recentPlan.targetKcal > 0) "%,d kcal".format(recentPlan.targetKcal) else "Target pending"
                             Text(
-                                text = "%,d kcal · %s".format(recentPlan.targetKcal, shortConds),
+                                text = "$kcalLabel · $shortConds",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
@@ -308,6 +377,7 @@ fun LandingScreen(
                     }
                 }
             }
+            Spacer(modifier = Modifier.height(8.dp))
         }
     }
 }

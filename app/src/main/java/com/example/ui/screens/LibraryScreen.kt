@@ -204,7 +204,18 @@ fun LibraryScreen(
                 }
 
                 if (filteredTemplates.isEmpty()) {
-                    item { EmptyLibraryCard() }
+                    item {
+                        EmptyLibraryCard(
+                            isFirstLaunch = templates.isEmpty(),
+                            message = if (templates.isEmpty()) {
+                                "No templates saved yet. Create your first reusable clinical template."
+                            } else {
+                                stringResource(R.string.empty_library_message)
+                            },
+                            actionLabel = if (templates.isEmpty()) "New Template" else null,
+                            onAction = onNewTemplate,
+                        )
+                    }
                 } else {
                     items(filteredTemplates, key = { "tpl_${it.id}" }) { tpl ->
                         TemplateCard(
@@ -217,7 +228,18 @@ fun LibraryScreen(
                 }
             } else {
                 if (filteredRecipes.isEmpty()) {
-                    item { EmptyLibraryCard() }
+                    item {
+                        EmptyLibraryCard(
+                            isFirstLaunch = recipes.isEmpty(),
+                            message = if (recipes.isEmpty()) {
+                                "No recipes saved yet. Build a cooked dish from raw food ingredients."
+                            } else {
+                                stringResource(R.string.empty_library_message)
+                            },
+                            actionLabel = if (recipes.isEmpty()) "New Recipe" else null,
+                            onAction = onNewRecipe,
+                        )
+                    }
                 } else {
                     items(filteredRecipes, key = { "rec_${it.id}" }) { rec ->
                         RecipeCard(
@@ -418,15 +440,39 @@ private fun SpacerWidth8() {
 }
 
 @Composable
-private fun EmptyLibraryCard() {
+private fun EmptyLibraryCard(
+    isFirstLaunch: Boolean,
+    message: String,
+    actionLabel: String?,
+    onAction: () -> Unit,
+) {
     SunkitaCard {
         Column(
-            modifier = Modifier.fillMaxWidth().padding(vertical = 16.dp),
+            modifier = Modifier.fillMaxWidth().padding(vertical = 20.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            Icon(Icons.Outlined.SearchOff, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(28.dp))
-            Text(stringResource(R.string.empty_library_message), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Icon(
+                imageVector = if (isFirstLaunch) Icons.Filled.Add else Icons.Outlined.SearchOff,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(28.dp),
+            )
+            Text(
+                text = message,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+            )
+            if (actionLabel != null) {
+                Button(
+                    onClick = onAction,
+                    shape = RoundedCornerShape(10.dp),
+                    modifier = Modifier.height(48.dp),
+                ) {
+                    Text(actionLabel, style = MaterialTheme.typography.labelLarge)
+                }
+            }
         }
     }
 }

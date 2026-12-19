@@ -8,9 +8,11 @@ import androidx.room.Update
 import com.example.data.model.DietPlanEntity
 import com.example.data.model.DietTemplateEntity
 import com.example.data.model.FoodItemEntity
+import com.example.data.model.FoodSourceEntity
 import com.example.data.model.LabParameterEntity
 import com.example.data.model.MealItemEntity
 import com.example.data.model.RecipeEntity
+import com.example.data.model.RecipeIngredientEntity
 import kotlinx.coroutines.flow.Flow
 
 @Dao
@@ -22,8 +24,36 @@ interface SunkitaDao {
     @Query("SELECT COUNT(*) FROM food_items")
     suspend fun getFoodCount(): Int
 
+    @Query("SELECT COUNT(*) FROM food_items WHERE source = :source")
+    suspend fun getFoodCountBySource(source: String): Int
+
+    @Query("SELECT * FROM food_items WHERE source = :source AND externalId = :externalId LIMIT 1")
+    suspend fun getFoodBySourceAndExternalId(source: String, externalId: String): FoodItemEntity?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertFood(item: FoodItemEntity): Long
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertFoods(items: List<FoodItemEntity>)
+
+    @Query("DELETE FROM food_items WHERE source = :source")
+    suspend fun deleteFoodsBySource(source: String)
+
+    // Food source sync registry
+    @Query("SELECT * FROM food_sources ORDER BY sourceId ASC")
+    fun observeAllFoodSources(): Flow<List<FoodSourceEntity>>
+
+    @Query("SELECT * FROM food_sources ORDER BY sourceId ASC")
+    suspend fun getAllFoodSourcesList(): List<FoodSourceEntity>
+
+    @Query("SELECT * FROM food_sources WHERE sourceId = :sourceId LIMIT 1")
+    suspend fun getFoodSource(sourceId: String): FoodSourceEntity?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertFoodSource(source: FoodSourceEntity)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertFoodSources(sources: List<FoodSourceEntity>)
 
     // Diet plans
     @Query("SELECT * FROM diet_plans ORDER BY createdAtMillis DESC")
@@ -126,6 +156,19 @@ interface SunkitaDao {
     @Query("DELETE FROM recipes WHERE id = :id")
     suspend fun deleteRecipeById(id: Long)
 
+    // Recipe ingredients
+    @Query("SELECT * FROM recipe_ingredients WHERE recipeId = :recipeId ORDER BY id ASC")
+    suspend fun getIngredientsForRecipe(recipeId: Long): List<RecipeIngredientEntity>
+
+    @Query("SELECT * FROM recipe_ingredients ORDER BY recipeId ASC, id ASC")
+    suspend fun getAllRecipeIngredientsList(): List<RecipeIngredientEntity>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertRecipeIngredients(items: List<RecipeIngredientEntity>)
+
+    @Query("DELETE FROM recipe_ingredients WHERE recipeId = :recipeId")
+    suspend fun deleteIngredientsForRecipe(recipeId: Long)
+
     // Snapshot & Widget helpers
     @Query("SELECT * FROM food_items ORDER BY id ASC")
     suspend fun getAllFoodsList(): List<FoodItemEntity>
@@ -162,6 +205,9 @@ interface SunkitaDao {
 
     @Query("DELETE FROM diet_templates")
     suspend fun clearAllTemplates()
+
+    @Query("DELETE FROM recipe_ingredients")
+    suspend fun clearAllRecipeIngredients()
 
     @Query("DELETE FROM recipes")
     suspend fun clearAllRecipes()

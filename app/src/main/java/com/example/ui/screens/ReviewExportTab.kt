@@ -52,7 +52,15 @@ fun ReviewExportTab(
     onPreviewPdf: () -> Unit = {},
 ) {
     val totals = remember(draft.meals) { ClinicalEngine.sumMeals(draft.meals) }
-    val potassiumExceeds = totals.potassiumMg > draft.potassiumLimitMg
+    val activeAlerts = remember(draft.labs, draft.conditions, draft.sodiumLimitMg, draft.potassiumLimitMg, totals) {
+        com.example.data.ClinicalValidator.computeLabAlerts(
+            labs = draft.labs,
+            conditions = draft.conditions,
+            sodiumLimitMg = draft.sodiumLimitMg,
+            potassiumLimitMg = draft.potassiumLimitMg,
+            plannedTotals = totals,
+        )
+    }
     val grouped = remember(draft.meals) { draft.meals.groupBy { it.slotName } }
 
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -66,9 +74,13 @@ fun ReviewExportTab(
                 ) {
                     Text("Macro Summary", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface)
                     Text(
-                        text = "%,d / %,d kcal".format(totals.kcal.roundToInt(), draft.targetKcal),
+                        text = if (draft.targetKcal > 0) {
+                            "%,d / %,d kcal".format(totals.kcal.roundToInt(), draft.targetKcal)
+                        } else {
+                            "%,d kcal (target pending)".format(totals.kcal.roundToInt())
+                        },
                         style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
-                        color = SunkitaColors.semantic.success,
+                        color = if (draft.targetKcal > 0) SunkitaColors.semantic.success else SunkitaColors.semantic.warning,
                     )
                 }
 
@@ -96,7 +108,7 @@ fun ReviewExportTab(
                     }
                 }
 
-                if (potassiumExceeds) {
+                if (activeAlerts.isNotEmpty()) {
                     Surface(
                         shape = RoundedCornerShape(10.dp),
                         color = SunkitaColors.semantic.errorContainer,
@@ -108,12 +120,18 @@ fun ReviewExportTab(
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            Text(
-                                text = "K+ (%,d mg) exceeds %,d mg limit.".format(totals.potassiumMg.roundToInt(), draft.potassiumLimitMg),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = SunkitaColors.semantic.error,
+                            Column(
                                 modifier = Modifier.weight(1f).padding(end = 8.dp),
-                            )
+                                verticalArrangement = Arrangement.spacedBy(4.dp),
+                            ) {
+                                activeAlerts.forEach { alert ->
+                                    Text(
+                                        text = alert.message,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = SunkitaColors.semantic.error,
+                                    )
+                                }
+                            }
                             Surface(
                                 onClick = { viewModel.updateDraft { it.copy(activeTab = BuilderTab.PLAN) } },
                                 shape = RoundedCornerShape(8.dp),

@@ -22,11 +22,13 @@ data class ClinicalSettings(
     val autoSyncOnWifi: Boolean = true,
     val hideLabsOnPdf: Boolean = true,
     val defaultEquation: String = "ICMR-NIN 2020",
-    val lastSyncLabel: String = "Today, 09:15 AM",
+    val lastSyncLabel: String = "Not synced yet",
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
     val useDynamicColor: Boolean = false,
     val biometricLockEnabled: Boolean = false,
     val lastBackupLabel: String = "Never",
+    val usdaApiKey: String = "",
+    val customDatasetsUrl: String = "",
 )
 
 class SettingsStore(private val context: Context) {
@@ -39,6 +41,8 @@ class SettingsStore(private val context: Context) {
         val DYNAMIC_COLOR = booleanPreferencesKey("use_dynamic_color")
         val BIOMETRIC_LOCK = booleanPreferencesKey("biometric_lock_enabled")
         val LAST_BACKUP = stringPreferencesKey("last_backup_label")
+        val USDA_API_KEY = stringPreferencesKey("usda_api_key")
+        val CUSTOM_DATASETS_URL = stringPreferencesKey("custom_datasets_url")
     }
 
     val settings: Flow<ClinicalSettings> = context.settingsDataStore.data.map { prefs ->
@@ -48,11 +52,13 @@ class SettingsStore(private val context: Context) {
             autoSyncOnWifi = prefs[Keys.AUTO_SYNC] ?: true,
             hideLabsOnPdf = prefs[Keys.HIDE_LABS] ?: true,
             defaultEquation = prefs[Keys.EQUATION] ?: "ICMR-NIN 2020",
-            lastSyncLabel = prefs[Keys.LAST_SYNC] ?: "Today, 09:15 AM",
+            lastSyncLabel = prefs[Keys.LAST_SYNC] ?: "Not synced yet",
             themeMode = theme,
             useDynamicColor = prefs[Keys.DYNAMIC_COLOR] ?: false,
             biometricLockEnabled = prefs[Keys.BIOMETRIC_LOCK] ?: false,
             lastBackupLabel = prefs[Keys.LAST_BACKUP] ?: "Never",
+            usdaApiKey = prefs[Keys.USDA_API_KEY] ?: "",
+            customDatasetsUrl = prefs[Keys.CUSTOM_DATASETS_URL] ?: "",
         )
     }
 
@@ -86,5 +92,13 @@ class SettingsStore(private val context: Context) {
 
     suspend fun setLastBackupLabel(label: String) {
         context.settingsDataStore.edit { it[Keys.LAST_BACKUP] = label }
+    }
+
+    suspend fun setUsdaApiKey(apiKey: String) {
+        context.settingsDataStore.edit { it[Keys.USDA_API_KEY] = apiKey.trim() }
+    }
+
+    suspend fun setCustomDatasetsUrl(url: String) {
+        context.settingsDataStore.edit { it[Keys.CUSTOM_DATASETS_URL] = url.trim().trimEnd('/') }
     }
 }

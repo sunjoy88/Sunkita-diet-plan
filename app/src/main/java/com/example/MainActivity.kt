@@ -211,6 +211,7 @@ private fun SunkitaApp(
 
     val isSeeded by viewModel.isSeeded.collectAsStateWithLifecycle()
     val foods by viewModel.foods.collectAsStateWithLifecycle()
+    val foodSources by viewModel.foodSources.collectAsStateWithLifecycle()
     val plans by viewModel.plans.collectAsStateWithLifecycle()
     val templates by viewModel.templates.collectAsStateWithLifecycle()
     val recipes by viewModel.recipes.collectAsStateWithLifecycle()
@@ -317,6 +318,7 @@ private fun SunkitaApp(
                         composable(AppRoutes.HOME) {
                             LandingScreen(
                                 recentPlan = plans.firstOrNull(),
+                                totalFoodCount = foods.size,
                                 isSyncing = isSyncing,
                                 onNewDietPlan = {
                                     viewModel.startNewPlan(BuilderTab.DETAILS)
@@ -395,11 +397,19 @@ private fun SunkitaApp(
                         composable(AppRoutes.SETTINGS) {
                             SettingsScreen(
                                 settings = settings,
+                                foodSources = foodSources,
+                                totalFoodCount = foods.size,
                                 planCount = plans.size,
                                 isSyncing = isSyncing,
                                 isBusyBackup = isBusyBackup,
                                 onLogoClick = { navigateTopLevel(AppRoutes.HOME) },
                                 onSyncNow = { viewModel.triggerSync() },
+                                onSyncSource = { viewModel.triggerSync(it) },
+                                onImportDataset = { sourceId, uri, fileName, replace ->
+                                    viewModel.importDatasetFromUri(context, sourceId, uri, fileName, replace)
+                                },
+                                onSaveUsdaApiKey = { viewModel.setUsdaApiKey(it) },
+                                onSaveCustomDatasetsUrl = { viewModel.setCustomDatasetsUrl(it) },
                                 onToggleAutoSync = { viewModel.setAutoSync(it) },
                                 onToggleHideLabs = { viewModel.setHideLabs(it) },
                                 onEquationSelected = { viewModel.setDefaultEquation(it) },
@@ -444,6 +454,7 @@ private fun SunkitaApp(
                                         navController.navigate(AppRoutes.PDF_PREVIEW)
                                     }
                                 },
+                                onOpenSyncSettings = { navigateTopLevel(AppRoutes.SETTINGS) },
                             )
                         }
 

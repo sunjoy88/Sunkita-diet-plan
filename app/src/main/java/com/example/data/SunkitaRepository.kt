@@ -6,14 +6,20 @@ import com.example.data.db.SunkitaDatabase
 import com.example.data.model.DietPlanEntity
 import com.example.data.model.DietTemplateEntity
 import com.example.data.model.FoodItemEntity
+import com.example.data.model.FoodSourceEntity
+import com.example.data.model.FoodSourceIds
+import com.example.data.model.FoodSourceStatus
 import com.example.data.model.LabParameterEntity
 import com.example.data.model.MealItemEntity
-import com.example.data.model.PlanStatus
 import com.example.data.model.RecipeEntity
+import com.example.data.model.RecipeIngredientEntity
 import com.example.util.BackupSnapshot
 import com.example.util.EncryptedBackupManager
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 class SunkitaRepository(
     private val db: SunkitaDatabase,
@@ -22,38 +28,141 @@ class SunkitaRepository(
     private val dao: SunkitaDao = db.sunkitaDao()
 
     val allFoods: Flow<List<FoodItemEntity>> = dao.observeAllFoods()
+    val allFoodSources: Flow<List<FoodSourceEntity>> = dao.observeAllFoodSources()
     val allPlans: Flow<List<DietPlanEntity>> = dao.observeAllPlans()
     val allTemplates: Flow<List<DietTemplateEntity>> = dao.observeAllTemplates()
     val allRecipes: Flow<List<RecipeEntity>> = dao.observeAllRecipes()
     val settings: Flow<ClinicalSettings> = settingsStore.settings
 
-    suspend fun ensureSeeded() {
-        SunkitaDatabase.ensureSeeded(db)
+    suspend fun ensureInitialized() {
+        SunkitaDatabase.ensureInitialized(db)
     }
 
     suspend fun getPlanById(planId: Long): DietPlanEntity? = dao.getPlanById(planId)
     suspend fun getMealsForPlan(planId: Long): List<MealItemEntity> = dao.getMealsForPlan(planId)
     suspend fun getLabsForPlan(planId: Long): List<LabParameterEntity> = dao.getLabsForPlan(planId)
     suspend fun getRecentPlans(limit: Int): List<DietPlanEntity> = dao.getRecentPlans(limit)
+    suspend fun getFoodSource(sourceId: String): FoodSourceEntity? = dao.getFoodSource(sourceId)
+    suspend fun getAllFoodSources(): List<FoodSourceEntity> = dao.getAllFoodSourcesList()
+
+    suspend fun upsertFoodItem(item: FoodItemEntity): Long {
+        val extId = item.externalId.ifBlank {
+            "custom_${item.name.lowercase(Locale.ROOT).replace(Regex("[^a-z0-9]+"), "_")}"
+        }
+        val existing = dao.getFoodBySourceAndExternalId(item.source, extId)
+        val id = if (existing != null) {
+            dao.insertFood(item.copy(id = existing.id, externalId = extId))
+            existing.id
+        } else {
+            dao.insertFood(item.copy(id = 0, externalId = extId))
+        }
+        refreshFoodSourceCount(item.source)
+        return id
+    }
+
+    suspend fun upsertFoodsBatchAtomic(
+        sourceId: String,
+        items: List<FoodItemEntity>,
+        version: String,
+        sha256: String,
+        replaceExistingSourceRows: Boolean,
+    ): Int {
+        val now = System.currentTimeMillis()
+        val label = SimpleDateFormat("dd MMM · hh:mm a", Locale.getDefault()).format(Date(now))
+        var finalCount = 0
+        db.withTransaction {
+            if (replaceExistingSourceRows) {
+                dao.deleteFoodsBySource(sourceId)
+            }
+            for (item in items) {
+                val extId = item.externalId.trim().ifEmpty { continue }
+                val existing = if (replaceExistingSourceRows) null else dao.getFoodBySourceAndExternalId(sourceId, extId)
+                if (existing != null) {
+                    dao.insertFood(item.copy(id = existing.id, source = sourceId, externalId = extId))
+                } else {
+                    dao.insertFood(item.copy(id = 0, source = sourceId, externalId = extId))
+                }
+            }
+            finalCount = dao.getFoodCountBySource(sourceId)
+            val prev = dao.getFoodSource(sourceId)
+            dao.upsertFoodSource(
+                FoodSourceEntity(
+                    sourceId = sourceId,
+                    displayName = prev?.displayName ?: defaultDisplayName(sourceId),
+                    version = version.ifBlank { prev?.version ?: "Imported" },
+                    itemCount = finalCount,
+                    lastSyncedAtMillis = now,
+                    lastSyncedLabel = label,
+                    sha256 = sha256,
+                    status = if (finalCount > 0) FoodSourceStatus.SYNCED else FoodSourceStatus.NOT_SYNCED,
+                    errorMessage = "",
+                    attributionUrl = prev?.attributionUrl ?: defaultAttributionUrl(sourceId),
+                ),
+            )
+        }
+        return finalCount
+    }
+
+    suspend fun markFoodSourceStatus(
+        sourceId: String,
+        status: String,
+        errorMessage: String = "",
+    ) {
+        val prev = dao.getFoodSource(sourceId)
+        val count = dao.getFoodCountBySource(sourceId)
+        dao.upsertFoodSource(
+            FoodSourceEntity(
+                sourceId = sourceId,
+                displayName = prev?.displayName ?: defaultDisplayName(sourceId),
+                version = prev?.version ?: "—",
+                itemCount = count,
+                lastSyncedAtMillis = prev?.lastSyncedAtMillis ?: 0L,
+                lastSyncedLabel = prev?.lastSyncedLabel ?: if (sourceId == FoodSourceIds.USDA) "Live API ready" else "Not synced",
+                sha256 = prev?.sha256 ?: "",
+                status = status,
+                errorMessage = errorMessage,
+                attributionUrl = prev?.attributionUrl ?: defaultAttributionUrl(sourceId),
+            ),
+        )
+    }
+
+    private suspend fun refreshFoodSourceCount(sourceId: String) {
+        val prev = dao.getFoodSource(sourceId) ?: return
+        val count = dao.getFoodCountBySource(sourceId)
+        val now = System.currentTimeMillis()
+        val label = SimpleDateFormat("dd MMM · hh:mm a", Locale.getDefault()).format(Date(now))
+        dao.upsertFoodSource(
+            prev.copy(
+                itemCount = count,
+                lastSyncedAtMillis = now,
+                lastSyncedLabel = if (sourceId == FoodSourceIds.USDA && count > 0) "Cached · $label" else label,
+                status = if (count > 0) FoodSourceStatus.SYNCED else prev.status,
+                errorMessage = "",
+            ),
+        )
+    }
 
     suspend fun saveFullPlan(
         plan: DietPlanEntity,
         meals: List<MealItemEntity>,
         labs: List<LabParameterEntity>,
     ): Long {
-        val savedPlanId = if (plan.id == 0L) {
-            dao.insertPlan(plan.copy(createdAtMillis = System.currentTimeMillis()))
-        } else {
-            dao.updatePlan(plan)
-            dao.deleteMealsForPlan(plan.id)
-            dao.deleteLabsForPlan(plan.id)
-            plan.id
-        }
-        if (meals.isNotEmpty()) {
-            dao.insertMealItems(meals.mapIndexed { index, item -> item.copy(id = 0, planId = savedPlanId, sortOrder = index) })
-        }
-        if (labs.isNotEmpty()) {
-            dao.insertLabs(labs.map { it.copy(id = 0, planId = savedPlanId) })
+        val savedPlanId = db.withTransaction {
+            val id = if (plan.id == 0L) {
+                dao.insertPlan(plan.copy(createdAtMillis = System.currentTimeMillis()))
+            } else {
+                dao.updatePlan(plan)
+                dao.deleteMealsForPlan(plan.id)
+                dao.deleteLabsForPlan(plan.id)
+                plan.id
+            }
+            if (meals.isNotEmpty()) {
+                dao.insertMealItems(meals.mapIndexed { index, item -> item.copy(id = 0, planId = id, sortOrder = index) })
+            }
+            if (labs.isNotEmpty()) {
+                dao.insertLabs(labs.map { it.copy(id = 0, planId = id) })
+            }
+            id
         }
         return savedPlanId
     }
@@ -76,9 +185,27 @@ class SunkitaRepository(
 
     suspend fun getTemplateById(id: Long): DietTemplateEntity? = dao.getTemplateById(id)
 
-    suspend fun saveRecipe(recipe: RecipeEntity): Long = dao.insertRecipe(recipe)
+    suspend fun saveRecipeWithIngredients(
+        recipe: RecipeEntity,
+        ingredients: List<RecipeIngredientEntity>,
+    ): Long = db.withTransaction {
+        val savedId = if (recipe.id == 0L) {
+            dao.insertRecipe(recipe)
+        } else {
+            dao.updateRecipe(recipe)
+            dao.deleteIngredientsForRecipe(recipe.id)
+            recipe.id
+        }
+        if (ingredients.isNotEmpty()) {
+            dao.insertRecipeIngredients(ingredients.map { it.copy(id = 0, recipeId = savedId) })
+        }
+        savedId
+    }
 
     suspend fun getRecipeById(id: Long): RecipeEntity? = dao.getRecipeById(id)
+
+    suspend fun getIngredientsForRecipe(recipeId: Long): List<RecipeIngredientEntity> =
+        dao.getIngredientsForRecipe(recipeId)
 
     suspend fun deleteRecipe(id: Long) = dao.deleteRecipeById(id)
 
@@ -91,6 +218,7 @@ class SunkitaRepository(
             labs = dao.getAllLabsList(),
             templates = dao.getAllTemplatesList(),
             recipes = dao.getAllRecipesList(),
+            recipeIngredients = dao.getAllRecipeIngredientsList(),
             settings = currentSettings,
         )
     }
@@ -102,6 +230,7 @@ class SunkitaRepository(
             dao.clearAllPlans()
             dao.clearAllFoods()
             dao.clearAllTemplates()
+            dao.clearAllRecipeIngredients()
             dao.clearAllRecipes()
 
             if (snapshot.foods.isNotEmpty()) {
@@ -113,6 +242,9 @@ class SunkitaRepository(
             if (snapshot.recipes.isNotEmpty()) {
                 dao.insertRecipes(snapshot.recipes)
             }
+            if (snapshot.recipeIngredients.isNotEmpty()) {
+                dao.insertRecipeIngredients(snapshot.recipeIngredients)
+            }
             if (snapshot.plans.isNotEmpty()) {
                 snapshot.plans.forEach { dao.insertPlan(it) }
             }
@@ -123,6 +255,7 @@ class SunkitaRepository(
                 dao.insertLabs(snapshot.labs)
             }
         }
+        SunkitaDatabase.ensureInitialized(db)
         settingsStore.setDefaultEquation(snapshot.defaultEquation)
         settingsStore.setHideLabs(snapshot.hideLabsOnPdf)
         settingsStore.setAutoSync(snapshot.autoSyncOnWifi)
@@ -138,4 +271,22 @@ class SunkitaRepository(
     suspend fun setUseDynamicColor(enabled: Boolean) = settingsStore.setUseDynamicColor(enabled)
     suspend fun setBiometricLockEnabled(enabled: Boolean) = settingsStore.setBiometricLockEnabled(enabled)
     suspend fun setLastBackupLabel(label: String) = settingsStore.setLastBackupLabel(label)
+    suspend fun setUsdaApiKey(apiKey: String) = settingsStore.setUsdaApiKey(apiKey)
+    suspend fun setCustomDatasetsUrl(url: String) = settingsStore.setCustomDatasetsUrl(url)
+
+    private fun defaultDisplayName(sourceId: String): String = when (sourceId) {
+        FoodSourceIds.IFCT -> "ICMR-NIN IFCT 2017"
+        FoodSourceIds.INDB -> "Anuvaad INDB"
+        FoodSourceIds.USDA -> "USDA FoodData Central"
+        FoodSourceIds.COFID -> "UK CoFID 2021"
+        else -> sourceId
+    }
+
+    private fun defaultAttributionUrl(sourceId: String): String = when (sourceId) {
+        FoodSourceIds.IFCT -> "https://ifct2017.github.io/"
+        FoodSourceIds.INDB -> "https://www.anuvaad.org.in/"
+        FoodSourceIds.USDA -> "https://fdc.nal.usda.gov/"
+        FoodSourceIds.COFID -> "https://www.gov.uk/government/publications/composition-of-foods-integrated-dataset-cofid"
+        else -> ""
+    }
 }

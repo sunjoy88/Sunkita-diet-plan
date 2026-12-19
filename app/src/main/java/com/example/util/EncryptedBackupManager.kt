@@ -10,6 +10,7 @@ import com.example.data.model.FoodItemEntity
 import com.example.data.model.LabParameterEntity
 import com.example.data.model.MealItemEntity
 import com.example.data.model.RecipeEntity
+import com.example.data.model.RecipeIngredientEntity
 import org.json.JSONArray
 import org.json.JSONObject
 import java.nio.charset.StandardCharsets
@@ -32,6 +33,7 @@ data class BackupSnapshot(
     val labs: List<LabParameterEntity>,
     val templates: List<DietTemplateEntity>,
     val recipes: List<RecipeEntity>,
+    val recipeIngredients: List<RecipeIngredientEntity> = emptyList(),
     val defaultEquation: String,
     val hideLabsOnPdf: Boolean,
     val autoSyncOnWifi: Boolean,
@@ -43,7 +45,7 @@ data class BackupSnapshot(
 }
 
 object EncryptedBackupManager {
-    private const val FORMAT_VERSION = 1
+    private const val FORMAT_VERSION = 2
     private const val KDF_ITERATIONS = 120_000
     private const val MIN_ITERATIONS = 50_000
     private const val MAX_ITERATIONS = 600_000
@@ -51,7 +53,7 @@ object EncryptedBackupManager {
     private const val IV_BYTES = 12
     private const val KEY_BITS = 256
     private const val GCM_TAG_BITS = 128
-    private const val MAX_BACKUP_BYTES = 20 * 1024 * 1024 // 20 MB defensive limit
+    private const val MAX_BACKUP_BYTES = 25 * 1024 * 1024 // 25 MB defensive limit
     private const val MAX_ENTITY_COUNT = 50_000
 
     private val ALLOWED_KDFS = setOf("PBKDF2WithHmacSHA256", "PBKDF2WithHmacSHA1")
@@ -106,7 +108,7 @@ object EncryptedBackupManager {
 
         val envelope = JSONObject(rawEnvelope)
         val version = envelope.optInt("formatVersion", -1)
-        require(version == FORMAT_VERSION) { "Unsupported backup format version." }
+        require(version == 1 || version == FORMAT_VERSION) { "Unsupported backup format version." }
 
         val cipherName = envelope.optString("cipher")
         require(cipherName == "AES/GCM/NoPadding") { "Unsupported backup cipher." }
@@ -159,6 +161,7 @@ object EncryptedBackupManager {
         labs: List<LabParameterEntity>,
         templates: List<DietTemplateEntity>,
         recipes: List<RecipeEntity>,
+        recipeIngredients: List<RecipeIngredientEntity>,
         settings: ClinicalSettings,
     ): BackupSnapshot {
         val iso = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'", Locale.US).format(Date())
@@ -170,6 +173,7 @@ object EncryptedBackupManager {
             labs = labs,
             templates = templates,
             recipes = recipes,
+            recipeIngredients = recipeIngredients,
             defaultEquation = settings.defaultEquation,
             hideLabsOnPdf = settings.hideLabsOnPdf,
             autoSyncOnWifi = settings.autoSyncOnWifi,
@@ -190,7 +194,8 @@ object EncryptedBackupManager {
         put("foods", JSONArray().apply {
             s.foods.forEach { f ->
                 put(JSONObject().apply {
-                    put("id", f.id); put("name", f.name); put("aliases", f.aliases)
+                    put("id", f.id); put("externalId", f.externalId)
+                    put("name", f.name); put("aliases", f.aliases)
                     put("source", f.source); put("state", f.state)
                     put("kcalPer100g", f.kcalPer100g); put("carbsPer100g", f.carbsPer100g)
                     put("proteinPer100g", f.proteinPer100g); put("fatPer100g", f.fatPer100g)
@@ -270,6 +275,20 @@ object EncryptedBackupManager {
                 })
             }
         })
+        put("recipeIngredients", JSONArray().apply {
+            s.recipeIngredients.forEach { ri ->
+                put(JSONObject().apply {
+                    put("id", ri.id); put("recipeId", ri.recipeId)
+                    put("foodName", ri.foodName); put("source", ri.source)
+                    put("externalId", ri.externalId); put("grams", ri.grams)
+                    put("kcalPer100g", ri.kcalPer100g); put("carbsPer100g", ri.carbsPer100g)
+                    put("proteinPer100g", ri.proteinPer100g); put("fatPer100g", ri.fatPer100g)
+                    put("fibrePer100g", ri.fibrePer100g)
+                    put("sodiumMgPer100g", ri.sodiumMgPer100g)
+                    put("potassiumMgPer100g", ri.potassiumMgPer100g)
+                })
+            }
+        })
     }
 
     private fun decodeAndValidateSnapshot(obj: JSONObject): BackupSnapshot {
@@ -279,17 +298,21 @@ object EncryptedBackupManager {
         val labsArr = obj.getJSONArray("labs")
         val templatesArr = obj.getJSONArray("templates")
         val recipesArr = obj.getJSONArray("recipes")
+        val recipeIngredientsArr = obj.optJSONArray("recipeIngredients") ?: JSONArray()
 
-        listOf(foodsArr, plansArr, mealsArr, labsArr, templatesArr, recipesArr).forEach { arr ->
+        listOf(foodsArr, plansArr, mealsArr, labsArr, templatesArr, recipesArr, recipeIngredientsArr).forEach { arr ->
             require(arr.length() <= MAX_ENTITY_COUNT) { "Backup record count exceeds limit." }
         }
 
         val foods = (0 until foodsArr.length()).map { i ->
             val f = foodsArr.getJSONObject(i)
+            val id = f.optLong("id", 0L).coerceAtLeast(0L)
             val name = f.getString("name").trim()
             require(name.isNotEmpty()) { "Invalid food entry in backup." }
+            val extId = f.optString("externalId").trim().ifEmpty { "legacy_${id}_$i" }
             FoodItemEntity(
-                id = f.optLong("id", 0L).coerceAtLeast(0L),
+                id = id,
+                externalId = extId,
                 name = name,
                 aliases = f.optString("aliases"),
                 source = f.optString("source", "IFCT"),
@@ -308,30 +331,28 @@ object EncryptedBackupManager {
 
         val plans = (0 until plansArr.length()).map { i ->
             val p = plansArr.getJSONObject(i)
-            val patientName = p.getString("patientName").trim()
-            require(patientName.isNotEmpty()) { "Invalid patient plan in backup." }
             val id = p.getLong("id")
             require(id > 0L) { "Invalid plan identifier in backup." }
             DietPlanEntity(
                 id = id,
-                patientName = patientName,
+                patientName = p.optString("patientName").trim(),
                 opdId = p.optString("opdId", "OPD"),
-                age = p.optInt("age", 40).coerceIn(0, 130),
+                age = p.optInt("age", 0).coerceIn(0, 130),
                 sex = p.optString("sex", "Male"),
                 activityLevel = p.optString("activityLevel", "Sedentary"),
-                heightCm = p.optDouble("heightCm", 165.0).requireFiniteNonNegative("height").coerceIn(30.0, 260.0),
-                weightKg = p.optDouble("weightKg", 65.0).requireFiniteNonNegative("weight").coerceIn(1.0, 400.0),
-                waistCm = p.optDouble("waistCm", 85.0).requireFiniteNonNegative("waist"),
-                bodyFatPct = p.optDouble("bodyFatPct", 22.0).requireFiniteNonNegative("bodyFat").coerceIn(0.0, 80.0),
+                heightCm = p.optDouble("heightCm", 0.0).requireFiniteNonNegative("height").coerceIn(0.0, 260.0),
+                weightKg = p.optDouble("weightKg", 0.0).requireFiniteNonNegative("weight").coerceIn(0.0, 400.0),
+                waistCm = p.optDouble("waistCm", 0.0).requireFiniteNonNegative("waist"),
+                bodyFatPct = p.optDouble("bodyFatPct", 0.0).requireFiniteNonNegative("bodyFat").coerceIn(0.0, 80.0),
                 physioStatus = p.optString("physioStatus", "None"),
                 conditionsCsv = p.optString("conditionsCsv"),
                 equation = p.optString("equation", "ICMR-NIN 2020"),
-                status = p.optString("status", "Active"),
-                targetKcal = p.optInt("targetKcal", 1800).coerceIn(0, 10000),
-                targetCarbsG = p.optInt("targetCarbsG", 200).coerceIn(0, 2000),
-                targetProteinG = p.optInt("targetProteinG", 60).coerceIn(0, 1000),
-                targetFatG = p.optInt("targetFatG", 50).coerceIn(0, 1000),
-                targetFibreG = p.optInt("targetFibreG", 30).coerceIn(0, 300),
+                status = p.optString("status", "Draft"),
+                targetKcal = p.optInt("targetKcal", 0).coerceIn(0, 10000),
+                targetCarbsG = p.optInt("targetCarbsG", 0).coerceIn(0, 2000),
+                targetProteinG = p.optInt("targetProteinG", 0).coerceIn(0, 1000),
+                targetFatG = p.optInt("targetFatG", 0).coerceIn(0, 1000),
+                targetFibreG = p.optInt("targetFibreG", 0).coerceIn(0, 300),
                 sodiumLimitMg = p.optInt("sodiumLimitMg", 2000).coerceIn(0, 20000),
                 potassiumLimitMg = p.optInt("potassiumLimitMg", 3500).coerceIn(0, 20000),
                 hideLabsOnPdf = p.optBoolean("hideLabsOnPdf", true),
@@ -419,6 +440,28 @@ object EncryptedBackupManager {
                 potassiumMgPer100g = r.optDouble("potassiumMgPer100g", 0.0).requireFiniteNonNegative("recipe potassium"),
             )
         }
+        val validRecipeIds = recipes.map { it.id }.toSet()
+
+        val recipeIngredients = (0 until recipeIngredientsArr.length()).mapNotNull { i ->
+            val ri = recipeIngredientsArr.getJSONObject(i)
+            val recipeId = ri.optLong("recipeId", -1L)
+            if (recipeId !in validRecipeIds) return@mapNotNull null
+            RecipeIngredientEntity(
+                id = ri.optLong("id", 0L).coerceAtLeast(0L),
+                recipeId = recipeId,
+                foodName = ri.getString("foodName"),
+                source = ri.optString("source", "IFCT"),
+                externalId = ri.optString("externalId"),
+                grams = ri.getDouble("grams").requireFiniteNonNegative("ingredient grams"),
+                kcalPer100g = ri.getDouble("kcalPer100g").requireFiniteNonNegative("ingredient kcal"),
+                carbsPer100g = ri.getDouble("carbsPer100g").requireFiniteNonNegative("ingredient carbs"),
+                proteinPer100g = ri.getDouble("proteinPer100g").requireFiniteNonNegative("ingredient protein"),
+                fatPer100g = ri.getDouble("fatPer100g").requireFiniteNonNegative("ingredient fat"),
+                fibrePer100g = ri.getDouble("fibrePer100g").requireFiniteNonNegative("ingredient fibre"),
+                sodiumMgPer100g = ri.getDouble("sodiumMgPer100g").requireFiniteNonNegative("ingredient sodium"),
+                potassiumMgPer100g = ri.getDouble("potassiumMgPer100g").requireFiniteNonNegative("ingredient potassium"),
+            )
+        }
 
         val sObj = obj.optJSONObject("settings")
         val rawTheme = sObj?.optString("themeMode") ?: ThemeMode.SYSTEM.name
@@ -432,6 +475,7 @@ object EncryptedBackupManager {
             labs = labs,
             templates = templates,
             recipes = recipes,
+            recipeIngredients = recipeIngredients,
             defaultEquation = sObj?.optString("defaultEquation", "ICMR-NIN 2020") ?: "ICMR-NIN 2020",
             hideLabsOnPdf = sObj?.optBoolean("hideLabsOnPdf", true) ?: true,
             autoSyncOnWifi = sObj?.optBoolean("autoSyncOnWifi", true) ?: true,

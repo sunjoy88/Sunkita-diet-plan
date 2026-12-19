@@ -16,9 +16,28 @@ object PlanStatus {
     const val SHARED = "Shared"
 }
 
-@Entity(tableName = "food_items")
+object FoodSourceIds {
+    const val IFCT = "IFCT"
+    const val INDB = "INDB"
+    const val USDA = "USDA"
+    const val COFID = "CoFID"
+}
+
+object FoodSourceStatus {
+    const val NOT_SYNCED = "NOT_SYNCED"
+    const val SYNCING = "SYNCING"
+    const val SYNCED = "SYNCED"
+    const val LIVE_API = "LIVE_API"
+    const val ERROR = "ERROR"
+}
+
+@Entity(
+    tableName = "food_items",
+    indices = [Index(value = ["source", "externalId"], unique = true)],
+)
 data class FoodItemEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val externalId: String = "",
     val name: String,
     val aliases: String,
     val source: String, // IFCT, INDB, USDA, CoFID
@@ -32,6 +51,20 @@ data class FoodItemEntity(
     val potassiumMgPer100g: Double,
     val defaultMeasureLabel: String,
     val defaultMeasureGrams: Double,
+)
+
+@Entity(tableName = "food_sources")
+data class FoodSourceEntity(
+    @PrimaryKey val sourceId: String,
+    val displayName: String,
+    val version: String,
+    val itemCount: Int,
+    val lastSyncedAtMillis: Long,
+    val lastSyncedLabel: String,
+    val sha256: String,
+    val status: String,
+    val errorMessage: String,
+    val attributionUrl: String,
 )
 
 @Entity(tableName = "diet_plans")
@@ -142,6 +175,34 @@ data class RecipeEntity(
     val portionGrams: Int,
     val rawIngredientsSummary: String,
     val cookedYieldGrams: Double,
+    val kcalPer100g: Double,
+    val carbsPer100g: Double,
+    val proteinPer100g: Double,
+    val fatPer100g: Double,
+    val fibrePer100g: Double,
+    val sodiumMgPer100g: Double,
+    val potassiumMgPer100g: Double,
+)
+
+@Entity(
+    tableName = "recipe_ingredients",
+    foreignKeys = [
+        ForeignKey(
+            entity = RecipeEntity::class,
+            parentColumns = ["id"],
+            childColumns = ["recipeId"],
+            onDelete = ForeignKey.CASCADE,
+        ),
+    ],
+    indices = [Index("recipeId")],
+)
+data class RecipeIngredientEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val recipeId: Long,
+    val foodName: String,
+    val source: String,
+    val externalId: String = "",
+    val grams: Double,
     val kcalPer100g: Double,
     val carbsPer100g: Double,
     val proteinPer100g: Double,

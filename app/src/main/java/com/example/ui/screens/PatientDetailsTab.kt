@@ -53,6 +53,9 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.example.data.ClinicalEngine
+import com.example.data.ClinicalValidator
+import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material3.IconButton
 import com.example.ui.BuilderTab
 import com.example.ui.DraftPlanState
 import com.example.ui.SunkitaViewModel
@@ -154,6 +157,15 @@ private fun PatientAnthropometricsCard(draft: DraftPlanState, viewModel: Sunkita
         bmi.isWarning -> SunkitaColors.semantic.warningContainer to SunkitaColors.semantic.warning
         else -> SunkitaColors.semantic.successContainer to SunkitaColors.semantic.success
     }
+    val stepErrors = remember(
+        draft.showValidationErrors, draft.patientName, draft.age,
+        draft.heightCm, draft.weightKg, draft.waistCm, draft.bodyFatPct,
+    ) {
+        if (!draft.showValidationErrors) emptyMap()
+        else ClinicalValidator.validatePatientStep1(
+            draft.patientName, draft.age, draft.heightCm, draft.weightKg, draft.waistCm, draft.bodyFatPct,
+        )
+    }
 
     SunkitaCard {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -163,24 +175,27 @@ private fun PatientAnthropometricsCard(draft: DraftPlanState, viewModel: Sunkita
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text("Patient", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface)
-                Text(draft.opdId, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(draft.opdId.ifBlank { "OPD-NEW" }, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
 
             ClinicalTextField(
-                label = "Name / ID",
+                label = "Name / ID *",
                 value = draft.patientName,
-                placeholder = "Ramesh Kulkarni",
+                placeholder = "Enter full name or patient ID",
                 onValueChange = { name -> viewModel.updateDraft { it.copy(patientName = name) } },
+                errorText = stepErrors["patientName"],
             )
 
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 ClinicalNumberField(
-                    label = "Age (yr)",
-                    value = if (draft.age == 0) "" else draft.age.toString(),
+                    label = "Age (yr) *",
+                    value = if (draft.age <= 0) "" else draft.age.toString(),
                     onValueChange = { s ->
                         viewModel.updateDraft { it.copy(age = s.toIntOrNull() ?: 0) }
                         viewModel.recalculateTargetsFromAnthropometrics()
                     },
+                    allowDecimal = false,
+                    errorText = stepErrors["age"],
                     modifier = Modifier.weight(1f),
                 )
                 ClinicalDropdownField(
@@ -207,21 +222,23 @@ private fun PatientAnthropometricsCard(draft: DraftPlanState, viewModel: Sunkita
 
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 ClinicalNumberField(
-                    label = "Height (cm)",
-                    value = if (draft.heightCm <= 0) "" else draft.heightCm.roundToInt().toString(),
+                    label = "Height (cm) *",
+                    value = ClinicalValidator.formatClinicalNumber(draft.heightCm),
                     onValueChange = { s ->
                         viewModel.updateDraft { it.copy(heightCm = s.toDoubleOrNull() ?: 0.0) }
                         viewModel.recalculateTargetsFromAnthropometrics()
                     },
+                    errorText = stepErrors["heightCm"],
                     modifier = Modifier.weight(1f),
                 )
                 ClinicalNumberField(
-                    label = "Weight (kg)",
-                    value = if (draft.weightKg <= 0) "" else draft.weightKg.roundToInt().toString(),
+                    label = "Weight (kg) *",
+                    value = ClinicalValidator.formatClinicalNumber(draft.weightKg),
                     onValueChange = { s ->
                         viewModel.updateDraft { it.copy(weightKg = s.toDoubleOrNull() ?: 0.0) }
                         viewModel.recalculateTargetsFromAnthropometrics()
                     },
+                    errorText = stepErrors["weightKg"],
                     modifier = Modifier.weight(1f),
                 )
             }
@@ -245,7 +262,7 @@ private fun PatientAnthropometricsCard(draft: DraftPlanState, viewModel: Sunkita
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                         Text(
-                            text = "${bmi.value} kg/m²",
+                            text = if (bmi.value > 0.0) "${bmi.value} kg/m²" else "Enter height & weight",
                             style = MaterialTheme.typography.titleLarge,
                             color = MaterialTheme.colorScheme.onSurface,
                         )
@@ -264,14 +281,16 @@ private fun PatientAnthropometricsCard(draft: DraftPlanState, viewModel: Sunkita
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 ClinicalNumberField(
                     label = "Waist (cm)",
-                    value = if (draft.waistCm <= 0) "" else draft.waistCm.roundToInt().toString(),
+                    value = ClinicalValidator.formatClinicalNumber(draft.waistCm),
                     onValueChange = { s -> viewModel.updateDraft { it.copy(waistCm = s.toDoubleOrNull() ?: 0.0) } },
+                    errorText = stepErrors["waistCm"],
                     modifier = Modifier.weight(1f),
                 )
                 ClinicalNumberField(
                     label = "Body Fat (%)",
-                    value = if (draft.bodyFatPct <= 0) "" else draft.bodyFatPct.roundToInt().toString(),
+                    value = ClinicalValidator.formatClinicalNumber(draft.bodyFatPct),
                     onValueChange = { s -> viewModel.updateDraft { it.copy(bodyFatPct = s.toDoubleOrNull() ?: 0.0) } },
+                    errorText = stepErrors["bodyFatPct"],
                     modifier = Modifier.weight(1f),
                 )
                 ClinicalDropdownField(
@@ -369,27 +388,40 @@ private fun ConditionsGuardrailsCard(
     }
 
     if (showCustomDialog) {
+        var customError by remember { mutableStateOf<String?>(null) }
         AlertDialog(
-            onDismissRequest = { showCustomDialog = false },
+            onDismissRequest = {
+                showCustomDialog = false
+                customError = null
+            },
             containerColor = MaterialTheme.colorScheme.surface,
             title = { Text("Add Condition", style = MaterialTheme.typography.titleLarge) },
             text = {
                 ClinicalTextField(
-                    label = "Condition Name",
+                    label = "Condition Name *",
                     value = customName,
                     placeholder = "e.g., PCOS, Dyslipidemia",
-                    onValueChange = { customName = it },
+                    onValueChange = {
+                        customName = it
+                        customError = null
+                    },
+                    errorText = customError,
                 )
             },
             dismissButton = {
-                OutlinedButton(onClick = { showCustomDialog = false }) { Text("Cancel") }
+                OutlinedButton(onClick = { showCustomDialog = false; customError = null }) { Text("Cancel") }
             },
             confirmButton = {
                 Button(
                     onClick = {
-                        viewModel.addCustomCondition(customName)
-                        customName = ""
-                        showCustomDialog = false
+                        val err = viewModel.addCustomCondition(customName)
+                        if (err != null) {
+                            customError = err
+                        } else {
+                            customName = ""
+                            customError = null
+                            showCustomDialog = false
+                        }
                     },
                 ) { Text("Add") }
             },
@@ -453,41 +485,47 @@ private fun TargetsEquationCard(draft: DraftPlanState, viewModel: SunkitaViewMod
     }
 
     if (showEditDialog) {
-        var k by remember { mutableStateOf(draft.targetKcal.toString()) }
-        var c by remember { mutableStateOf(draft.targetCarbsG.toString()) }
-        var p by remember { mutableStateOf(draft.targetProteinG.toString()) }
-        var f by remember { mutableStateOf(draft.targetFatG.toString()) }
-        var fib by remember { mutableStateOf(draft.targetFibreG.toString()) }
+        var k by remember { mutableStateOf(if (draft.targetKcal > 0) draft.targetKcal.toString() else "") }
+        var c by remember { mutableStateOf(if (draft.targetCarbsG > 0) draft.targetCarbsG.toString() else "") }
+        var p by remember { mutableStateOf(if (draft.targetProteinG > 0) draft.targetProteinG.toString() else "") }
+        var f by remember { mutableStateOf(if (draft.targetFatG > 0) draft.targetFatG.toString() else "") }
+        var fib by remember { mutableStateOf(if (draft.targetFibreG > 0) draft.targetFibreG.toString() else "") }
+        var editErrors by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
         AlertDialog(
             onDismissRequest = { showEditDialog = false },
             containerColor = MaterialTheme.colorScheme.surface,
             title = { Text("Edit Daily Targets", style = MaterialTheme.typography.titleLarge) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    ClinicalNumberField("Energy (kcal)", k, { k = it })
+                    ClinicalNumberField("Energy (kcal) *", k, { k = it }, allowDecimal = false, errorText = editErrors["targetKcal"])
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        ClinicalNumberField("Carbs (g)", c, { c = it }, Modifier.weight(1f))
-                        ClinicalNumberField("Protein (g)", p, { p = it }, Modifier.weight(1f))
+                        ClinicalNumberField("Carbs (g) *", c, { c = it }, allowDecimal = false, errorText = editErrors["targetCarbsG"], modifier = Modifier.weight(1f))
+                        ClinicalNumberField("Protein (g) *", p, { p = it }, allowDecimal = false, errorText = editErrors["targetProteinG"], modifier = Modifier.weight(1f))
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        ClinicalNumberField("Fat (g)", f, { f = it }, Modifier.weight(1f))
-                        ClinicalNumberField("Fibre (g)", fib, { fib = it }, Modifier.weight(1f))
+                        ClinicalNumberField("Fat (g) *", f, { f = it }, allowDecimal = false, errorText = editErrors["targetFatG"], modifier = Modifier.weight(1f))
+                        ClinicalNumberField("Fibre (g) *", fib, { fib = it }, allowDecimal = false, errorText = editErrors["targetFibreG"], modifier = Modifier.weight(1f))
                     }
                 }
             },
             dismissButton = { OutlinedButton(onClick = { showEditDialog = false }) { Text("Cancel") } },
             confirmButton = {
                 Button(onClick = {
-                    viewModel.updateDraft {
-                        it.copy(
-                            targetKcal = k.toIntOrNull() ?: it.targetKcal,
-                            targetCarbsG = c.toIntOrNull() ?: it.targetCarbsG,
-                            targetProteinG = p.toIntOrNull() ?: it.targetProteinG,
-                            targetFatG = f.toIntOrNull() ?: it.targetFatG,
-                            targetFibreG = fib.toIntOrNull() ?: it.targetFibreG,
-                        )
+                    val errs = ClinicalValidator.validateTargetsText(k, c, p, f, fib)
+                    if (errs.isNotEmpty()) {
+                        editErrors = errs
+                    } else {
+                        viewModel.updateDraft {
+                            it.copy(
+                                targetKcal = k.toInt(),
+                                targetCarbsG = c.toInt(),
+                                targetProteinG = p.toInt(),
+                                targetFatG = f.toInt(),
+                                targetFibreG = fib.toInt(),
+                            )
+                        }
+                        showEditDialog = false
                     }
-                    showEditDialog = false
                 }) { Text("Save") }
             },
         )
@@ -523,7 +561,14 @@ private fun LabParametersCard(draft: DraftPlanState, viewModel: SunkitaViewModel
         else draft.labs.filter { it.name.lowercase().contains(q) || it.unit.lowercase().contains(q) }
     }
 
-    val hasHighPotassium = draft.labs.any { (it.name.contains("K+", true) || it.name.contains("Potassium", true)) && it.flag == "High" }
+    val dynamicAlerts = remember(draft.labs, draft.conditions, draft.sodiumLimitMg, draft.potassiumLimitMg) {
+        ClinicalValidator.computeLabAlerts(
+            labs = draft.labs,
+            conditions = draft.conditions,
+            sodiumLimitMg = draft.sodiumLimitMg,
+            potassiumLimitMg = draft.potassiumLimitMg,
+        )
+    }
 
     SunkitaCard {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -563,11 +608,15 @@ private fun LabParametersCard(draft: DraftPlanState, viewModel: SunkitaViewModel
                 modifier = Modifier.fillMaxWidth(),
             )
 
-            // Clinical Cross-Check Alert Banner
-            if (hasHighPotassium && !draft.labAlertDismissed) {
+            // Dynamic Clinical Cross-Check Alert Banner (strictly computed from logged labs & conditions)
+            if (dynamicAlerts.isNotEmpty() && !draft.labAlertDismissed) {
+                val topAlert = dynamicAlerts.first()
+                val isErr = topAlert.severity == "ERROR"
+                val alertBg = if (isErr) SunkitaColors.semantic.errorContainer else SunkitaColors.semantic.warningContainer
+                val alertFg = if (isErr) SunkitaColors.semantic.error else SunkitaColors.semantic.warning
                 Surface(
                     shape = RoundedCornerShape(10.dp),
-                    color = SunkitaColors.semantic.errorContainer,
+                    color = alertBg,
                     border = BorderStroke(1.dp, SunkitaColors.semantic.border),
                     modifier = Modifier.fillMaxWidth(),
                 ) {
@@ -575,18 +624,20 @@ private fun LabParametersCard(draft: DraftPlanState, viewModel: SunkitaViewModel
                         modifier = Modifier.padding(12.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Top) {
-                            Icon(
-                                imageVector = Icons.Outlined.WarningAmber,
-                                contentDescription = "Clinical alert",
-                                tint = SunkitaColors.semantic.error,
-                                modifier = Modifier.size(20.dp),
-                            )
-                            Text(
-                                text = "High K+ (5.4 mmol/L) and eGFR (58 mL/min) conflict with Hypertension high-potassium target.",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurface,
-                            )
+                        dynamicAlerts.forEach { alert ->
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Top) {
+                                Icon(
+                                    imageVector = Icons.Outlined.WarningAmber,
+                                    contentDescription = "Clinical alert",
+                                    tint = alertFg,
+                                    modifier = Modifier.size(20.dp),
+                                )
+                                Text(
+                                    text = alert.message,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                )
+                            }
                         }
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                             Surface(
@@ -606,7 +657,7 @@ private fun LabParametersCard(draft: DraftPlanState, viewModel: SunkitaViewModel
                             Surface(
                                 onClick = { viewModel.updateDraft { it.copy(activeTab = BuilderTab.PLAN) } },
                                 shape = RoundedCornerShape(8.dp),
-                                color = SunkitaColors.semantic.error,
+                                color = alertFg,
                             ) {
                                 Text(
                                     text = "Adjust",
@@ -650,10 +701,10 @@ private fun LabParametersCard(draft: DraftPlanState, viewModel: SunkitaViewModel
                             }
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                horizontalArrangement = Arrangement.spacedBy(4.dp),
                             ) {
                                 Text(
-                                    text = if (lab.value % 1.0 == 0.0) lab.value.roundToInt().toString() else "%.1f".format(lab.value),
+                                    text = ClinicalValidator.formatClinicalNumber(lab.value).ifEmpty { "0" },
                                     style = MaterialTheme.typography.titleLarge,
                                     color = MaterialTheme.colorScheme.onSurface,
                                 )
@@ -674,6 +725,14 @@ private fun LabParametersCard(draft: DraftPlanState, viewModel: SunkitaViewModel
                                     Text(lab.unit, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 }
                                 StatusPill(text = lab.flag, containerColor = flagBg, contentColor = flagFg)
+                                IconButton(onClick = { viewModel.deleteLabParameter(lab.id) }) {
+                                    Icon(
+                                        imageVector = Icons.Outlined.Delete,
+                                        contentDescription = "Delete lab",
+                                        tint = SunkitaColors.semantic.error,
+                                        modifier = Modifier.size(18.dp),
+                                    )
+                                }
                             }
                         }
                     }
@@ -685,31 +744,41 @@ private fun LabParametersCard(draft: DraftPlanState, viewModel: SunkitaViewModel
     if (showAddLabDialog) {
         var name by remember { mutableStateOf("") }
         var valueStr by remember { mutableStateOf("") }
-        var unit by remember { mutableStateOf("mg/dL") }
-        var ref by remember { mutableStateOf("70–100 mg/dL") }
+        var unit by remember { mutableStateOf("") }
+        var ref by remember { mutableStateOf("") }
+        var labErrors by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
         AlertDialog(
             onDismissRequest = { showAddLabDialog = false },
             containerColor = MaterialTheme.colorScheme.surface,
             title = { Text("Add Lab Parameter", style = MaterialTheme.typography.titleLarge) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    ClinicalTextField("Parameter", name, "e.g., Fasting Sugar, SGPT", { name = it })
+                    ClinicalTextField("Parameter *", name, "e.g., Fasting Sugar, K+, HbA1c", { name = it }, errorText = labErrors["name"])
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        ClinicalNumberField("Value", valueStr, { valueStr = it }, Modifier.weight(1f))
-                        ClinicalTextField("Unit", unit, "mg/dL", { unit = it }, Modifier.weight(1f))
+                        ClinicalNumberField("Value *", valueStr, { valueStr = it }, errorText = labErrors["value"], modifier = Modifier.weight(1f))
+                        ClinicalTextField("Unit *", unit, "mmol/L", { unit = it }, errorText = labErrors["unit"], modifier = Modifier.weight(1f))
                     }
-                    ClinicalTextField("Reference Range", ref, "70–100 mg/dL", { ref = it })
+                    ClinicalTextField("Reference Range", ref, "e.g., 3.5–5.1 mmol/L", { ref = it }, errorText = labErrors["refRange"])
                 }
             },
             dismissButton = { OutlinedButton(onClick = { showAddLabDialog = false }) { Text("Cancel") } },
             confirmButton = {
                 Button(onClick = {
-                    val v = valueStr.toDoubleOrNull() ?: 0.0
-                    if (name.isNotBlank()) {
-                        val alt = if (unit == "mg/dL") "mmol/L" else if (unit == "mmol/L") "mg/dL" else ""
+                    val errs = ClinicalValidator.validateLabEntry(name, valueStr, unit, ref)
+                    if (errs.isNotEmpty()) {
+                        labErrors = errs
+                    } else {
+                        val v = valueStr.toDouble()
+                        val alt = when (unit.trim()) {
+                            "mg/dL" -> "mmol/L"
+                            "mmol/L" -> "mg/dL"
+                            "%" -> if (name.contains("HbA1c", true)) "mmol/mol" else ""
+                            "mmol/mol" -> if (name.contains("HbA1c", true)) "%" else ""
+                            else -> ""
+                        }
                         viewModel.addLabParameter(name, ref, v, unit, alt)
+                        showAddLabDialog = false
                     }
-                    showAddLabDialog = false
                 }) { Text("Add") }
             },
         )
@@ -723,6 +792,7 @@ fun ClinicalTextField(
     placeholder: String,
     onValueChange: (String) -> Unit,
     modifier: Modifier = Modifier,
+    errorText: String? = null,
 ) {
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
         if (label.isNotEmpty()) {
@@ -733,6 +803,10 @@ fun ClinicalTextField(
             onValueChange = onValueChange,
             placeholder = { Text(placeholder, style = MaterialTheme.typography.bodySmall) },
             singleLine = true,
+            isError = !errorText.isNullOrBlank(),
+            supportingText = if (!errorText.isNullOrBlank()) {
+                { Text(errorText, color = SunkitaColors.semantic.error, style = MaterialTheme.typography.labelSmall) }
+            } else null,
             shape = RoundedCornerShape(10.dp),
             colors = OutlinedTextFieldDefaults.colors(
                 focusedContainerColor = MaterialTheme.colorScheme.surface,
@@ -751,6 +825,8 @@ fun ClinicalNumberField(
     value: String,
     onValueChange: (String) -> Unit,
     modifier: Modifier = Modifier,
+    allowDecimal: Boolean = true,
+    errorText: String? = null,
 ) {
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
         if (label.isNotEmpty()) {
@@ -758,9 +834,15 @@ fun ClinicalNumberField(
         }
         OutlinedTextField(
             value = value,
-            onValueChange = { s -> onValueChange(s.filter { it.isDigit() || it == '.' }) },
+            onValueChange = { s -> onValueChange(ClinicalValidator.sanitizeDecimalInput(s, allowDecimal)) },
             singleLine = true,
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+            isError = !errorText.isNullOrBlank(),
+            supportingText = if (!errorText.isNullOrBlank()) {
+                { Text(errorText, color = SunkitaColors.semantic.error, style = MaterialTheme.typography.labelSmall) }
+            } else null,
+            keyboardOptions = KeyboardOptions(
+                keyboardType = if (allowDecimal) KeyboardType.Decimal else KeyboardType.Number,
+            ),
             shape = RoundedCornerShape(10.dp),
             colors = OutlinedTextFieldDefaults.colors(
                 focusedContainerColor = MaterialTheme.colorScheme.surface,

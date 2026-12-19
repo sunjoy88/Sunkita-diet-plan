@@ -145,6 +145,9 @@ jobs:
           cp app/src/main/res/drawable/sunkita_logo.png _site/assets/sunkita_logo.png
           cp app/src/main/res/drawable/ic_sunkita_mark_clean.png _site/assets/ic_sunkita_mark_clean.png
 
+          python3 -m pip install --quiet openpyxl || true
+          python3 scripts/build_food_datasets.py --out _site/datasets --fallback-pages-url "$PAGES_BASE_URL" || true
+
           APK_SRC=$(find app/build/outputs/apk/debug -maxdepth 1 -name '*.apk' | head -n 1)
           if [ -z "$APK_SRC" ]; then
             echo "Error: No debug APK found in app/build/outputs/apk/debug" >&2

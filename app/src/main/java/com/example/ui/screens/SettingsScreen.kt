@@ -61,6 +61,7 @@ import android.net.Uri
 import com.example.R
 import com.example.data.ClinicalSettings
 import com.example.data.ThemeMode
+import com.example.data.model.FoodSourceEntity
 import com.example.ui.components.FilterChipPill
 import com.example.ui.components.StatusPill
 import com.example.ui.components.SunkitaCard
@@ -76,11 +77,17 @@ import java.util.Locale
 @Composable
 fun SettingsScreen(
     settings: ClinicalSettings,
+    foodSources: List<FoodSourceEntity>,
+    totalFoodCount: Int,
     planCount: Int,
     isSyncing: Boolean,
     isBusyBackup: Boolean,
     onLogoClick: () -> Unit,
     onSyncNow: () -> Unit,
+    onSyncSource: (String) -> Unit,
+    onImportDataset: (sourceId: String, uri: Uri, fileName: String, replaceExisting: Boolean) -> Unit,
+    onSaveUsdaApiKey: (String) -> Unit,
+    onSaveCustomDatasetsUrl: (String) -> Unit,
     onToggleAutoSync: (Boolean) -> Unit,
     onToggleHideLabs: (Boolean) -> Unit,
     onEquationSelected: (String) -> Unit,
@@ -318,74 +325,19 @@ fun SettingsScreen(
                     }
                 }
 
-                // Sync Status Card
-                SunkitaCard {
-                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Text("Sync", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface)
-                            StatusPill(
-                                text = if (isSyncing) stringResource(R.string.syncing_badge) else stringResource(R.string.synced_badge),
-                                containerColor = if (isSyncing) SunkitaColors.semantic.warningContainer else SunkitaColors.semantic.successContainer,
-                                contentColor = if (isSyncing) SunkitaColors.semantic.warning else SunkitaColors.semantic.success,
-                            )
-                        }
-
-                        Surface(
-                            shape = RoundedCornerShape(12.dp),
-                            color = SunkitaColors.semantic.successContainer,
-                            border = BorderStroke(1.dp, SunkitaColors.semantic.border),
-                            modifier = Modifier.fillMaxWidth(),
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(12.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                            ) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(10.dp)
-                                        .clip(CircleShape)
-                                        .background(SunkitaColors.semantic.success),
-                                )
-                                Column {
-                                    Text("Offline Ready", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurface)
-                                    Text(
-                                        text = "14,820 foods · $planCount plans · Last sync ${settings.lastSyncLabel}",
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    )
-                                }
-                            }
-                        }
-
-                        DatabaseSourceRow("ICMR-NIN IFCT 2017", "v2024.2 · 528 raw items")
-                        DatabaseSourceRow("Anuvaad INDB", "v1.4 · 1,014 cooked dishes")
-                        DatabaseSourceRow("USDA & UK CoFID", "13,278 global items")
-
-                        Button(
-                            onClick = onSyncNow,
-                            enabled = !isSyncing,
-                            shape = RoundedCornerShape(12.dp),
-                            colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
-                            contentPadding = PaddingValues(vertical = 12.dp),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(48.dp)
-                                .testTag("btn_sync_now"),
-                        ) {
-                            Icon(Icons.Outlined.Sync, contentDescription = null, modifier = Modifier.size(20.dp))
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text(
-                                text = if (isSyncing) stringResource(R.string.action_syncing) else stringResource(R.string.action_sync),
-                                style = MaterialTheme.typography.labelLarge,
-                            )
-                        }
-                    }
-                }
+                // Real Food Composition Sources Card
+                SettingsFoodSourcesSection(
+                    settings = settings,
+                    foodSources = foodSources,
+                    totalFoodCount = totalFoodCount,
+                    planCount = planCount,
+                    isSyncing = isSyncing,
+                    onSyncAll = onSyncNow,
+                    onSyncSource = onSyncSource,
+                    onImportDataset = onImportDataset,
+                    onSaveUsdaApiKey = onSaveUsdaApiKey,
+                    onSaveCustomDatasetsUrl = onSaveCustomDatasetsUrl,
+                )
 
                 // Clinical Defaults Card
                 SunkitaCard {
@@ -640,32 +592,6 @@ fun SettingsScreen(
                 }
             },
         )
-    }
-}
-
-@Composable
-private fun DatabaseSourceRow(title: String, subtitle: String) {
-    Surface(
-        shape = RoundedCornerShape(10.dp),
-        color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, SunkitaColors.semantic.border),
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        Row(
-            modifier = Modifier.padding(12.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(title, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurface)
-                Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            StatusPill(
-                text = "Synced",
-                containerColor = SunkitaColors.semantic.successContainer,
-                contentColor = SunkitaColors.semantic.success,
-            )
-        }
     }
 }
 

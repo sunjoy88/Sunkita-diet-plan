@@ -11,8 +11,10 @@ import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import com.example.data.SettingsStore
+import com.example.data.SunkitaRepository
 import com.example.data.db.SunkitaDatabase
 import com.example.widget.RecentPlansWidgetProvider
+import kotlinx.coroutines.flow.first
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -26,20 +28,31 @@ class SunkitaSyncWorker(
     override suspend fun doWork(): Result {
         return try {
             val db = SunkitaDatabase.getInstance(applicationContext)
-            SunkitaDatabase.ensureSeeded(db)
-            val dao = db.sunkitaDao()
-            // Perform local database integrity count check
-            dao.getFoodCount()
-            dao.getPlanCount()
-
-            val fmt = SimpleDateFormat("hh:mm a", Locale.getDefault())
             val settingsStore = SettingsStore(applicationContext)
-            settingsStore.setLastSyncLabel("Today, ${fmt.format(Date())}")
+            val repository = SunkitaRepository(db, settingsStore)
+            repository.ensureInitialized()
+
+            val prefs = settingsStore.settings.first()
+            val report = FoodDataSyncManager.syncFromManifest(
+                repository = repository,
+                customBaseUrl = prefs.customDatasetsUrl,
+            )
+
+            if (report.overallSuccess) {
+                val fmt = SimpleDateFormat("dd MMM, hh:mm a", Locale.getDefault())
+                settingsStore.setLastSyncLabel(fmt.format(Date()))
+            }
 
             RecentPlansWidgetProvider.refreshAllWidgets(applicationContext)
-            Result.success()
+            if (report.overallSuccess || FoodDataSyncManager.resolveDatasetsBaseUrl(prefs.customDatasetsUrl).isEmpty()) {
+                Result.success()
+            } else if (runAttemptCount < 2) {
+                Result.retry()
+            } else {
+                Result.failure()
+            }
         } catch (_: Exception) {
-            if (runAttemptCount < 3) Result.retry() else Result.failure()
+            if (runAttemptCount < 2) Result.retry() else Result.failure()
         }
     }
 
@@ -71,7 +84,13 @@ class SunkitaSyncWorker(
 
         fun enqueueImmediateSync(context: Context) {
             val wm = WorkManager.getInstance(context.applicationContext)
-            val request = OneTimeWorkRequestBuilder<SunkitaSyncWorker>().build()
+            val request = OneTimeWorkRequestBuilder<SunkitaSyncWorker>()
+                .setConstraints(
+                    Constraints.Builder()
+                        .setRequiredNetworkType(NetworkType.CONNECTED)
+                        .build(),
+                )
+                .build()
             wm.enqueueUniqueWork(
                 IMMEDIATE_WORK_NAME,
                 ExistingWorkPolicy.REPLACE,

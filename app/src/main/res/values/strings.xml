@@ -2,7 +2,7 @@
     <string name="app_name">Sunkita</string>
     <string name="brand_tagline">Clinical Nutrition Workspace</string>
     <string name="version_badge">v2.4</string>
-    <string name="offline_ready_count">Offline Ready · 14,820 Foods</string>
+    <string name="offline_ready_count">Offline Ready</string>
     <string name="offline_badge">Offline</string>
     <string name="synced_badge">Synced</string>
     <string name="syncing_badge">Syncing</string>

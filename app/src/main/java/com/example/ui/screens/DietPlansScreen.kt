@@ -130,6 +130,7 @@ fun DietPlansScreen(
                     ) {
                         DietPlanListColumn(
                             filteredPlans = filteredPlans,
+                            totalPlanCount = plans.size,
                             searchQuery = searchQuery,
                             activeStatus = activeStatus,
                             statusFilters = statusFilters,
@@ -175,6 +176,7 @@ fun DietPlansScreen(
                 // Phone-first single column
                 DietPlanListColumn(
                     filteredPlans = filteredPlans,
+                    totalPlanCount = plans.size,
                     searchQuery = searchQuery,
                     activeStatus = activeStatus,
                     statusFilters = statusFilters,
@@ -193,6 +195,7 @@ fun DietPlansScreen(
 @Composable
 private fun DietPlanListColumn(
     filteredPlans: List<DietPlanEntity>,
+    totalPlanCount: Int,
     searchQuery: String,
     activeStatus: String,
     statusFilters: List<String>,
@@ -285,21 +288,37 @@ private fun DietPlanListColumn(
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(vertical = 16.dp),
+                            .padding(vertical = 20.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
                         Icon(
-                            imageVector = Icons.Outlined.SearchOff,
+                            imageVector = if (totalPlanCount == 0) Icons.Outlined.PersonOutline else Icons.Outlined.SearchOff,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(28.dp),
+                            modifier = Modifier.size(30.dp),
                         )
                         Text(
-                            text = stringResource(R.string.empty_plans_message),
+                            text = if (totalPlanCount == 0) {
+                                "No patient diet plans yet. Create your first plan to begin."
+                            } else {
+                                stringResource(R.string.empty_plans_message)
+                            },
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            textAlign = TextAlign.Center,
                         )
+                        if (totalPlanCount == 0) {
+                            Button(
+                                onClick = onNewPlan,
+                                shape = RoundedCornerShape(10.dp),
+                                modifier = Modifier.height(48.dp).testTag("plans_empty_new_button"),
+                            ) {
+                                Icon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text("Create Diet Plan", style = MaterialTheme.typography.labelLarge)
+                            }
+                        }
                     }
                 }
             }
@@ -380,12 +399,14 @@ private fun DietPlanDetailPane(
         ) {
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(
-                    text = "${plan.patientName} · ${plan.opdId}",
+                    text = "${plan.patientName.ifBlank { "Untitled Draft" }} · ${plan.opdId}",
                     style = MaterialTheme.typography.headlineMedium,
                     color = MaterialTheme.colorScheme.onSurface,
                 )
+                val ageText = if (plan.age > 0) "${plan.age} yr" else "Age pending"
+                val bmiText = if (bmi.value > 0.0) "BMI ${bmi.value} (${bmi.category})" else "BMI pending"
                 Text(
-                    text = "${plan.age} yr · ${plan.sex} · ${plan.activityLevel} · BMI ${bmi.value} (${bmi.category})",
+                    text = "$ageText · ${plan.sex} · ${plan.activityLevel} · $bmiText",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -646,12 +667,13 @@ private fun DietPlanRowCard(
             }
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
-                    text = "${plan.patientName} · ${plan.opdId}",
+                    text = "${plan.patientName.ifBlank { "Untitled Draft" }} · ${plan.opdId}",
                     style = MaterialTheme.typography.titleLarge,
                     color = MaterialTheme.colorScheme.onSurface,
                 )
+                val kcalLabel = if (plan.targetKcal > 0) "%,d kcal".format(plan.targetKcal) else "Target pending"
                 Text(
-                    text = "%,d kcal · %s".format(plan.targetKcal, condLabel.ifBlank { "General" }),
+                    text = "$kcalLabel · ${condLabel.ifBlank { "General" }}",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

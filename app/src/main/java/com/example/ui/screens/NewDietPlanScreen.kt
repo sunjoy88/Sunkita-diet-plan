@@ -58,6 +58,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.R
+import com.example.data.ClinicalValidator
 import com.example.data.model.FoodItemEntity
 import com.example.data.model.PlanStatus
 import com.example.data.model.RecipeEntity
@@ -80,6 +81,7 @@ fun NewDietPlanScreen(
     onOpenTemplates: () -> Unit,
     onSaveAsTemplate: () -> Unit,
     onPreviewPdf: () -> Unit = {},
+    onOpenSyncSettings: () -> Unit = {},
 ) {
     val context = LocalContext.current
     var showDiscardDialog by remember { mutableStateOf(false) }
@@ -117,17 +119,26 @@ fun NewDietPlanScreen(
                         SunkitaCard {
                             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                 Text(
-                                    text = draft.patientName.ifBlank { "New Patient" },
+                                    text = draft.patientName.ifBlank { "Untitled Draft" },
                                     style = MaterialTheme.typography.titleLarge,
                                     color = MaterialTheme.colorScheme.onSurface,
                                 )
+                                val subtitleParts = buildList {
+                                    if (draft.opdId.isNotBlank()) add(draft.opdId)
+                                    add(if (draft.age > 0) "${draft.age} yr" else "Age pending")
+                                    add(draft.sex)
+                                }
                                 Text(
-                                    text = "${draft.opdId} · ${draft.age} yr · ${draft.sex}",
+                                    text = subtitleParts.joinToString(" · "),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
                                 Text(
-                                    text = "BMI ${bmi.value} (${bmi.category}) · ${draft.activityLevel}",
+                                    text = if (bmi.value > 0.0) {
+                                        "BMI ${bmi.value} (${bmi.category}) · ${draft.activityLevel}"
+                                    } else {
+                                        "BMI pending · ${draft.activityLevel}"
+                                    },
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
@@ -160,7 +171,11 @@ fun NewDietPlanScreen(
                                     fibreG = totals.fibreG,
                                 )
                                 Text(
-                                    text = "Target: %,d kcal · %s".format(draft.targetKcal, draft.equation),
+                                    text = if (draft.targetKcal > 0) {
+                                        "Target: %,d kcal · %s".format(draft.targetKcal, draft.equation)
+                                    } else {
+                                        "Target pending · ${draft.equation}"
+                                    },
                                     style = MaterialTheme.typography.labelMedium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
@@ -205,6 +220,7 @@ fun NewDietPlanScreen(
                                 foods = foods,
                                 recipes = recipes,
                                 viewModel = viewModel,
+                                onOpenSyncSettings = onOpenSyncSettings,
                             )
                             BuilderTab.REVIEW -> ReviewExportTab(
                                 draft = draft,
@@ -244,6 +260,7 @@ fun NewDietPlanScreen(
                             foods = foods,
                             recipes = recipes,
                             viewModel = viewModel,
+                            onOpenSyncSettings = onOpenSyncSettings,
                         )
                         BuilderTab.REVIEW -> ReviewExportTab(
                             draft = draft,
@@ -319,13 +336,61 @@ fun NewDietPlanScreen(
                         onClick = {
                             when (draft.activeTab) {
                                 BuilderTab.DETAILS -> {
-                                    if (draft.patientStep < 4) {
-                                        viewModel.updateDraft { it.copy(patientStep = it.patientStep + 1) }
-                                    } else {
-                                        viewModel.updateDraft { it.copy(activeTab = BuilderTab.PLAN) }
+                                    when (draft.patientStep) {
+                                        1 -> {
+                                            val errs = ClinicalValidator.validatePatientStep1(
+                                                draft.patientName,
+                                                draft.age,
+                                                draft.heightCm,
+                                                draft.weightKg,
+                                                draft.waistCm,
+                                                draft.bodyFatPct,
+                                            )
+                                            if (errs.isNotEmpty()) {
+                                                viewModel.updateDraft { it.copy(showValidationErrors = true) }
+                                                viewModel.showMessage(errs.values.first())
+                                            } else {
+                                                viewModel.updateDraft { it.copy(patientStep = 2, showValidationErrors = false) }
+                                            }
+                                        }
+                                        3 -> {
+                                            val errs = ClinicalValidator.validateTargets(
+                                                draft.targetKcal,
+                                                draft.targetCarbsG,
+                                                draft.targetProteinG,
+                                                draft.targetFatG,
+                                                draft.targetFibreG,
+                                                draft.sodiumLimitMg,
+                                                draft.potassiumLimitMg,
+                                            )
+                                            if (errs.isNotEmpty()) {
+                                                viewModel.updateDraft { it.copy(showValidationErrors = true) }
+                                                viewModel.showMessage(errs.values.first())
+                                            } else {
+                                                viewModel.updateDraft { it.copy(patientStep = 4, showValidationErrors = false) }
+                                            }
+                                        }
+                                        4 -> {
+                                            val err = viewModel.validateForActiveOrExport(requireMeals = false)
+                                            if (err != null) {
+                                                viewModel.showMessage(err)
+                                            } else {
+                                                viewModel.updateDraft { it.copy(activeTab = BuilderTab.PLAN, showValidationErrors = false) }
+                                            }
+                                        }
+                                        else -> {
+                                            viewModel.updateDraft { it.copy(patientStep = it.patientStep + 1) }
+                                        }
                                     }
                                 }
-                                BuilderTab.PLAN -> viewModel.updateDraft { it.copy(activeTab = BuilderTab.REVIEW) }
+                                BuilderTab.PLAN -> {
+                                    val err = viewModel.validateForActiveOrExport(requireMeals = false)
+                                    if (err != null) {
+                                        viewModel.showMessage(err)
+                                    } else {
+                                        viewModel.updateDraft { it.copy(activeTab = BuilderTab.REVIEW) }
+                                    }
+                                }
                                 BuilderTab.REVIEW -> viewModel.exportCurrentPlanPdf(context)
                             }
                         },
@@ -479,10 +544,21 @@ private fun BuilderHeaderAndTabs(
         tabs.forEach { (tab, label) ->
             val selected = draft.activeTab == tab
             Surface(
-                onClick = { viewModel.updateDraft { it.copy(activeTab = tab) } },
+                onClick = {
+                    if (tab == BuilderTab.REVIEW) {
+                        val err = viewModel.validateForActiveOrExport(requireMeals = false)
+                        if (err != null) {
+                            viewModel.showMessage(err)
+                        } else {
+                            viewModel.updateDraft { it.copy(activeTab = tab) }
+                        }
+                    } else {
+                        viewModel.updateDraft { it.copy(activeTab = tab) }
+                    }
+                },
                 modifier = Modifier
                     .weight(1f)
-                    .height(44.dp)
+                    .height(48.dp)
                     .testTag("builder_tab_${tab.name.lowercase()}"),
                 shape = RoundedCornerShape(10.dp),
                 color = if (selected) MaterialTheme.colorScheme.surface else Color.Transparent,

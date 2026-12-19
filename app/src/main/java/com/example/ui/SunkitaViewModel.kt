@@ -7,6 +7,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.data.ClinicalEngine
 import com.example.data.ClinicalSettings
+import com.example.data.ClinicalValidator
 import com.example.data.SettingsStore
 import com.example.data.SunkitaRepository
 import com.example.data.ThemeMode
@@ -14,21 +15,24 @@ import com.example.data.db.SunkitaDatabase
 import com.example.data.model.DietPlanEntity
 import com.example.data.model.DietTemplateEntity
 import com.example.data.model.FoodItemEntity
+import com.example.data.model.FoodSourceEntity
 import com.example.data.model.FoodState
 import com.example.data.model.LabParameterEntity
 import com.example.data.model.MealItemEntity
 import com.example.data.model.PlanStatus
 import com.example.data.model.RecipeEntity
+import com.example.data.model.RecipeIngredientEntity
 import com.example.util.AppUpdateChecker
 import com.example.util.BackupSnapshot
 import com.example.util.ClinicalPdfExporter
 import com.example.util.EncryptedBackupManager
+import com.example.util.FoodDataSyncManager
 import com.example.util.ReleaseUpdateInfo
 import com.example.util.SunkitaSyncWorker
 import com.example.util.UpdateCheckResult
+import com.example.util.UsdaSearchResult
 import com.example.widget.RecentPlansWidgetProvider
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -56,29 +60,29 @@ enum class BuilderTab { DETAILS, PLAN, REVIEW }
 data class DraftPlanState(
     val id: Long = 0L,
     val patientName: String = "",
-    val opdId: String = "OPD-${(4830..4999).random()}",
-    val age: Int = 45,
+    val opdId: String = "",
+    val age: Int = 0,
     val sex: String = "Male",
     val activityLevel: String = "Sedentary",
-    val heightCm: Double = 168.0,
-    val weightKg: Double = 70.0,
-    val waistCm: Double = 88.0,
-    val bodyFatPct: Double = 24.0,
+    val heightCm: Double = 0.0,
+    val weightKg: Double = 0.0,
+    val waistCm: Double = 0.0,
+    val bodyFatPct: Double = 0.0,
     val physioStatus: String = "None",
     val conditions: Set<String> = emptySet(),
     val equation: String = "ICMR-NIN 2020",
-    val targetKcal: Int = 1850,
-    val targetCarbsG: Int = 240,
-    val targetProteinG: Int = 74,
-    val targetFatG: Int = 52,
-    val targetFibreG: Int = 32,
-    val sodiumLimitMg: Int = 1500,
-    val potassiumLimitMg: Int = 2500,
+    val targetKcal: Int = 0,
+    val targetCarbsG: Int = 0,
+    val targetProteinG: Int = 0,
+    val targetFatG: Int = 0,
+    val targetFibreG: Int = 0,
+    val sodiumLimitMg: Int = 2300,
+    val potassiumLimitMg: Int = 3500,
     val hideLabsOnPdf: Boolean = true,
     val passwordProtectPdf: Boolean = false,
-    val status: String = PlanStatus.ACTIVE,
+    val status: String = PlanStatus.DRAFT,
     val versionTag: String = "v1.0",
-    val timestampLabel: String = "Today · Just now",
+    val timestampLabel: String = "",
     val slots: List<String> = listOf("Early", "Breakfast", "Lunch", "Evening", "Dinner"),
     val activeSlot: String = "Lunch",
     val meals: List<MealItemEntity> = emptyList(),
@@ -86,11 +90,12 @@ data class DraftPlanState(
     val labAlertDismissed: Boolean = false,
     val activeTab: BuilderTab = BuilderTab.DETAILS,
     val patientStep: Int = 1,
+    val showValidationErrors: Boolean = false,
 ) {
     fun toEntity(statusOverride: String = status): DietPlanEntity = DietPlanEntity(
         id = id,
-        patientName = patientName.ifBlank { "Unnamed Patient" },
-        opdId = opdId.ifBlank { "OPD-NEW" },
+        patientName = patientName.trim(),
+        opdId = opdId.trim().ifBlank { "OPD-NEW" },
         age = age,
         sex = sex,
         activityLevel = activityLevel,
@@ -128,6 +133,9 @@ class SunkitaViewModel(application: Application) : AndroidViewModel(application)
     val foods: StateFlow<List<FoodItemEntity>> = repository.allFoods
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
+    val foodSources: StateFlow<List<FoodSourceEntity>> = repository.allFoodSources
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
     val plans: StateFlow<List<DietPlanEntity>> = repository.allPlans
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
@@ -161,12 +169,21 @@ class SunkitaViewModel(application: Application) : AndroidViewModel(application)
     private val _availableUpdate = MutableStateFlow<ReleaseUpdateInfo?>(null)
     val availableUpdate: StateFlow<ReleaseUpdateInfo?> = _availableUpdate.asStateFlow()
 
+    private val _usdaResults = MutableStateFlow<List<FoodItemEntity>>(emptyList())
+    val usdaResults: StateFlow<List<FoodItemEntity>> = _usdaResults.asStateFlow()
+
+    private val _isSearchingUsda = MutableStateFlow(false)
+    val isSearchingUsda: StateFlow<Boolean> = _isSearchingUsda.asStateFlow()
+
+    private val _usdaError = MutableStateFlow<String?>(null)
+    val usdaError: StateFlow<String?> = _usdaError.asStateFlow()
+
     private var tempLocalIdCounter = -1L
     private fun nextTempId(): Long = tempLocalIdCounter--
 
     init {
         viewModelScope.launch {
-            repository.ensureSeeded()
+            repository.ensureInitialized()
             val prefs = repository.settings.first()
             SunkitaSyncWorker.schedulePeriodicWifiSync(getApplication(), prefs.autoSyncOnWifi)
             RecentPlansWidgetProvider.refreshAllWidgets(getApplication())
@@ -182,39 +199,70 @@ class SunkitaViewModel(application: Application) : AndroidViewModel(application)
         _statusMessage.value = msg
     }
 
+    fun clearUsdaSearchState() {
+        _usdaResults.value = emptyList()
+        _usdaError.value = null
+        _isSearchingUsda.value = false
+    }
+
+    fun searchUsdaLive(query: String) {
+        if (_isSearchingUsda.value) return
+        viewModelScope.launch {
+            _isSearchingUsda.value = true
+            _usdaError.value = null
+            val key = repository.settings.first().usdaApiKey
+            when (val res = FoodDataSyncManager.searchUsdaLive(query, key)) {
+                is UsdaSearchResult.Success -> {
+                    _usdaResults.value = res.items
+                    if (res.items.isEmpty()) {
+                        _usdaError.value = "No USDA foods matched \"$query\"."
+                    }
+                }
+                is UsdaSearchResult.Error -> {
+                    _usdaResults.value = emptyList()
+                    _usdaError.value = res.message
+                }
+            }
+            _isSearchingUsda.value = false
+        }
+    }
+
+    suspend fun cacheUsdaFood(food: FoodItemEntity): FoodItemEntity {
+        val savedId = repository.upsertFoodItem(food)
+        return food.copy(id = savedId)
+    }
+
     fun startNewPlan(initialTab: BuilderTab = BuilderTab.DETAILS) {
         viewModelScope.launch {
             val prefs = repository.settings.first()
-            val eq = prefs.defaultEquation
-            val targets = ClinicalEngine.computeDailyTargets(
-                equation = eq, age = 46, sex = "Male", activityLevel = "Sedentary",
-                heightCm = 168.0, weightKg = 72.0, physioStatus = "None", conditions = setOf("Diabetes"),
-            )
+            val stamp = SimpleDateFormat("ddHHmm", Locale.US).format(Date())
             _draft.value = DraftPlanState(
                 id = 0L,
                 patientName = "",
-                opdId = "OPD-${(4830..4999).random()}",
-                age = 46,
+                opdId = "OPD-$stamp",
+                age = 0,
                 sex = "Male",
                 activityLevel = "Sedentary",
-                heightCm = 168.0,
-                weightKg = 72.0,
-                waistCm = 90.0,
-                bodyFatPct = 26.0,
+                heightCm = 0.0,
+                weightKg = 0.0,
+                waistCm = 0.0,
+                bodyFatPct = 0.0,
                 physioStatus = "None",
-                conditions = setOf("Diabetes"),
-                equation = eq,
-                targetKcal = targets.kcal,
-                targetCarbsG = targets.carbsG,
-                targetProteinG = targets.proteinG,
-                targetFatG = targets.fatG,
-                targetFibreG = targets.fibreG,
-                sodiumLimitMg = 2000,
+                conditions = emptySet(),
+                equation = prefs.defaultEquation,
+                targetKcal = 0,
+                targetCarbsG = 0,
+                targetProteinG = 0,
+                targetFatG = 0,
+                targetFibreG = 0,
+                sodiumLimitMg = 2300,
                 potassiumLimitMg = 3500,
                 hideLabsOnPdf = prefs.hideLabsOnPdf,
+                status = PlanStatus.DRAFT,
                 timestampLabel = currentTimestampLabel(),
                 activeTab = initialTab,
                 patientStep = 1,
+                showValidationErrors = false,
             )
         }
     }
@@ -259,6 +307,7 @@ class SunkitaViewModel(application: Application) : AndroidViewModel(application)
                 labs = labs,
                 activeTab = initialTab,
                 patientStep = 1,
+                showValidationErrors = false,
             )
         }
     }
@@ -269,6 +318,14 @@ class SunkitaViewModel(application: Application) : AndroidViewModel(application)
 
     fun recalculateTargetsFromAnthropometrics() {
         _draft.update { state ->
+            val guardrails = ClinicalEngine.resolveGuardrails(state.conditions)
+            val ready = state.age in 1..120 && state.heightCm in 40.0..250.0 && state.weightKg in 1.0..350.0
+            if (!ready) {
+                return@update state.copy(
+                    sodiumLimitMg = guardrails.sodiumMaxMg,
+                    potassiumLimitMg = guardrails.potassiumMaxMg,
+                )
+            }
             val t = ClinicalEngine.computeDailyTargets(
                 equation = state.equation,
                 age = state.age,
@@ -279,7 +336,6 @@ class SunkitaViewModel(application: Application) : AndroidViewModel(application)
                 physioStatus = state.physioStatus,
                 conditions = state.conditions,
             )
-            val guardrails = ClinicalEngine.resolveGuardrails(state.conditions)
             state.copy(
                 targetKcal = t.kcal,
                 targetCarbsG = t.carbsG,
@@ -300,13 +356,16 @@ class SunkitaViewModel(application: Application) : AndroidViewModel(application)
                 conditions = next,
                 sodiumLimitMg = guardrails.sodiumMaxMg,
                 potassiumLimitMg = guardrails.potassiumMaxMg,
+                labAlertDismissed = false,
             )
         }
+        recalculateTargetsFromAnthropometrics()
     }
 
-    fun addCustomCondition(name: String) {
+    fun addCustomCondition(name: String): String? {
+        val error = ClinicalValidator.validateCustomCondition(name, _draft.value.conditions)
+        if (error != null) return error
         val trimmed = name.trim()
-        if (trimmed.isEmpty()) return
         _draft.update { state ->
             val next = state.conditions + trimmed
             val guardrails = ClinicalEngine.resolveGuardrails(next)
@@ -314,24 +373,26 @@ class SunkitaViewModel(application: Application) : AndroidViewModel(application)
                 conditions = next,
                 sodiumLimitMg = guardrails.sodiumMaxMg,
                 potassiumLimitMg = guardrails.potassiumMaxMg,
+                labAlertDismissed = false,
             )
         }
+        recalculateTargetsFromAnthropometrics()
+        return null
     }
 
-    fun addMealSlot(slotName: String) {
+    fun addMealSlot(slotName: String): String? {
+        val error = ClinicalValidator.validateCustomSlot(slotName, _draft.value.slots)
+        if (error != null) return error
         val trimmed = slotName.trim()
-        if (trimmed.isEmpty()) return
         _draft.update { state ->
-            if (state.slots.any { it.equals(trimmed, ignoreCase = true) }) {
-                state.copy(activeSlot = state.slots.first { it.equals(trimmed, ignoreCase = true) })
-            } else {
-                state.copy(slots = state.slots + trimmed, activeSlot = trimmed)
-            }
+            state.copy(slots = state.slots + trimmed, activeSlot = trimmed)
         }
+        return null
     }
 
     fun addFoodToActiveSlot(food: FoodItemEntity, grams: Double, measureLabel: String) {
-        val scaled = ClinicalEngine.scaleFood(food, grams)
+        val safeGrams = grams.coerceIn(1.0, 5000.0)
+        val scaled = ClinicalEngine.scaleFood(food, safeGrams)
         _draft.update { state ->
             val newItem = MealItemEntity(
                 id = nextTempId(),
@@ -340,7 +401,7 @@ class SunkitaViewModel(application: Application) : AndroidViewModel(application)
                 foodName = food.name,
                 source = food.source,
                 state = food.state,
-                grams = grams,
+                grams = safeGrams,
                 measureLabel = measureLabel,
                 kcal = scaled.kcal,
                 carbsG = scaled.carbsG,
@@ -355,8 +416,17 @@ class SunkitaViewModel(application: Application) : AndroidViewModel(application)
         }
     }
 
+    fun addUsdaFoodToActiveSlot(food: FoodItemEntity, grams: Double, measureLabel: String) {
+        viewModelScope.launch {
+            val saved = cacheUsdaFood(food)
+            addFoodToActiveSlot(saved, grams, measureLabel)
+            _statusMessage.value = "Added & cached ${saved.name} (USDA)"
+        }
+    }
+
     fun addRecipeToActiveSlot(recipe: RecipeEntity, grams: Double) {
-        val factor = grams / 100.0
+        val safeGrams = grams.coerceIn(1.0, 5000.0)
+        val factor = safeGrams / 100.0
         _draft.update { state ->
             val newItem = MealItemEntity(
                 id = nextTempId(),
@@ -365,8 +435,8 @@ class SunkitaViewModel(application: Application) : AndroidViewModel(application)
                 foodName = recipe.name,
                 source = "Recipe",
                 state = FoodState.COOKED,
-                grams = grams,
-                measureLabel = "${grams.roundToInt()} g cooked",
+                grams = safeGrams,
+                measureLabel = "${ClinicalValidator.formatClinicalNumber(safeGrams)} g cooked",
                 kcal = recipe.kcalPer100g * factor,
                 carbsG = recipe.carbsPer100g * factor,
                 proteinG = recipe.proteinPer100g * factor,
@@ -381,14 +451,14 @@ class SunkitaViewModel(application: Application) : AndroidViewModel(application)
     }
 
     fun updateMealItemGrams(itemId: Long, newGrams: Double) {
-        val safeGrams = newGrams.coerceAtLeast(1.0)
+        val safeGrams = newGrams.coerceIn(1.0, 5000.0)
         _draft.update { state ->
             val updated = state.meals.map { item ->
                 if (item.id == itemId && item.grams > 0.0) {
                     val ratio = safeGrams / item.grams
                     item.copy(
                         grams = safeGrams,
-                        measureLabel = "${safeGrams.roundToInt()} g ${item.state.lowercase()}",
+                        measureLabel = "${ClinicalValidator.formatClinicalNumber(safeGrams)} g ${item.state.lowercase(Locale.ROOT)}",
                         kcal = item.kcal * ratio,
                         carbsG = item.carbsG * ratio,
                         proteinG = item.proteinG * ratio,
@@ -408,36 +478,27 @@ class SunkitaViewModel(application: Application) : AndroidViewModel(application)
     }
 
     fun addLabParameter(name: String, refRange: String, value: Double, unit: String, altUnit: String) {
-        val flag = when {
-            name.contains("HbA1c", true) && value > 5.6 -> "High"
-            name.contains("K+", true) && value > 5.1 -> "High"
-            name.contains("K+", true) && value < 3.5 -> "Low"
-            name.contains("eGFR", true) && value < 60 -> "Low"
-            name.contains("Sugar", true) && value > 125 -> "High"
-            else -> "Normal"
-        }
+        val trimmedName = name.trim()
+        val trimmedUnit = unit.trim()
+        val trimmedRef = refRange.trim()
+        val flag = ClinicalValidator.evaluateLabFlag(trimmedName, value, trimmedUnit, trimmedRef)
         _draft.update { state ->
             val newLab = LabParameterEntity(
                 id = nextTempId(),
                 planId = state.id,
-                name = name.trim(),
-                refRange = refRange.ifBlank { "Custom" },
+                name = trimmedName,
+                refRange = trimmedRef.ifBlank { "Unspecified" },
                 value = value,
-                unit = unit.ifBlank { "units" },
+                unit = trimmedUnit,
                 altUnit = altUnit,
                 flag = flag,
             )
-            state.copy(labs = state.labs + newLab)
+            state.copy(labs = state.labs + newLab, labAlertDismissed = false)
         }
     }
 
-    fun updateLabValue(labId: Long, newValue: Double) {
-        _draft.update { state ->
-            val next = state.labs.map { lab ->
-                if (lab.id == labId) lab.copy(value = newValue) else lab
-            }
-            state.copy(labs = next)
-        }
+    fun deleteLabParameter(labId: Long) {
+        _draft.update { state -> state.copy(labs = state.labs.filterNot { it.id == labId }, labAlertDismissed = false) }
     }
 
     fun toggleLabUnit(labId: Long) {
@@ -445,25 +506,79 @@ class SunkitaViewModel(application: Application) : AndroidViewModel(application)
             val next = state.labs.map { lab ->
                 if (lab.id == labId && lab.altUnit.isNotBlank()) {
                     val converted = ClinicalEngine.convertLabValue(lab.name, lab.value, lab.unit, lab.altUnit)
-                    lab.copy(value = converted, unit = lab.altUnit, altUnit = lab.unit)
+                    val flag = ClinicalValidator.evaluateLabFlag(lab.name, converted, lab.altUnit, lab.refRange)
+                    lab.copy(value = converted, unit = lab.altUnit, altUnit = lab.unit, flag = flag)
                 } else lab
             }
             state.copy(labs = next)
         }
     }
 
+    /**
+     * Checks whether the draft satisfies all strict requirements for Active/Export actions.
+     * Returns null when valid, or navigates to the offending step and returns an error message.
+     */
+    fun validateForActiveOrExport(requireMeals: Boolean = false): String? {
+        val s = _draft.value
+        val step1Errors = ClinicalValidator.validatePatientStep1(
+            s.patientName, s.age, s.heightCm, s.weightKg, s.waistCm, s.bodyFatPct,
+        )
+        if (step1Errors.isNotEmpty()) {
+            _draft.update { it.copy(showValidationErrors = true, activeTab = BuilderTab.DETAILS, patientStep = 1) }
+            return step1Errors.values.first()
+        }
+        val targetErrors = ClinicalValidator.validateTargets(
+            s.targetKcal, s.targetCarbsG, s.targetProteinG, s.targetFatG, s.targetFibreG,
+            s.sodiumLimitMg, s.potassiumLimitMg,
+        )
+        if (targetErrors.isNotEmpty()) {
+            _draft.update { it.copy(showValidationErrors = true, activeTab = BuilderTab.DETAILS, patientStep = 3) }
+            return targetErrors.values.first()
+        }
+        if (requireMeals && s.meals.isEmpty()) {
+            _draft.update { it.copy(showValidationErrors = true, activeTab = BuilderTab.PLAN) }
+            return "Add at least one meal item before exporting a patient PDF."
+        }
+        return null
+    }
+
     fun saveDraftPlan(status: String = PlanStatus.DRAFT, onSaved: ((Long) -> Unit)? = null) {
+        if (status != PlanStatus.DRAFT) {
+            val error = validateForActiveOrExport(requireMeals = false)
+            if (error != null) {
+                _statusMessage.value = error
+                return
+            }
+        }
         viewModelScope.launch {
-            val current = _draft.value.copy(timestampLabel = currentTimestampLabel(), status = status)
+            val s = _draft.value
+            val isIncomplete = ClinicalValidator.validatePatientStep1(
+                s.patientName, s.age, s.heightCm, s.weightKg, s.waistCm, s.bodyFatPct,
+            ).isNotEmpty() || ClinicalValidator.validateTargets(
+                s.targetKcal, s.targetCarbsG, s.targetProteinG, s.targetFatG, s.targetFibreG,
+                s.sodiumLimitMg, s.potassiumLimitMg,
+            ).isNotEmpty()
+
+            val current = s.copy(timestampLabel = currentTimestampLabel(), status = status)
             val savedId = repository.saveFullPlan(current.toEntity(status), current.meals, current.labs)
             _draft.update { it.copy(id = savedId, status = status, timestampLabel = current.timestampLabel) }
             RecentPlansWidgetProvider.refreshAllWidgets(getApplication())
-            _statusMessage.value = if (status == PlanStatus.DRAFT) "Draft Saved" else "Plan Saved"
+            _statusMessage.value = when {
+                status == PlanStatus.DRAFT && isIncomplete -> "Incomplete draft saved"
+                status == PlanStatus.DRAFT -> "Draft saved"
+                else -> "Plan saved"
+            }
             onSaved?.invoke(savedId)
         }
     }
 
     fun exportCurrentPlanPdf(context: Context, onComplete: (Boolean) -> Unit = {}) {
+        val error = validateForActiveOrExport(requireMeals = true)
+        if (error != null) {
+            _statusMessage.value = error
+            onComplete(false)
+            return
+        }
         viewModelScope.launch {
             val current = _draft.value.copy(status = PlanStatus.SHARED, timestampLabel = currentTimestampLabel())
             val savedId = repository.saveFullPlan(current.toEntity(PlanStatus.SHARED), current.meals, current.labs)
@@ -478,7 +593,7 @@ class SunkitaViewModel(application: Application) : AndroidViewModel(application)
                 )
             }
             if (result.isSuccess) {
-                _statusMessage.value = "PDF Ready"
+                _statusMessage.value = "PDF ready"
                 onComplete(true)
             } else {
                 _statusMessage.value = "Unable to share PDF"
@@ -488,6 +603,11 @@ class SunkitaViewModel(application: Application) : AndroidViewModel(application)
     }
 
     fun prepareDraftPdfPreview(context: Context, onReady: () -> Unit) {
+        val error = validateForActiveOrExport(requireMeals = true)
+        if (error != null) {
+            _statusMessage.value = error
+            return
+        }
         viewModelScope.launch {
             val current = _draft.value.copy(timestampLabel = currentTimestampLabel())
             val savedId = repository.saveFullPlan(current.toEntity(current.status), current.meals, current.labs)
@@ -518,7 +638,7 @@ class SunkitaViewModel(application: Application) : AndroidViewModel(application)
                 ClinicalPdfExporter.generatePlanPdf(context, entity, meals, labs)
             }
             result.onSuccess { file ->
-                _pdfPreview.value = PdfPreviewPayload(file, entity.patientName, entity.opdId)
+                _pdfPreview.value = PdfPreviewPayload(file, entity.patientName.ifBlank { "Untitled Draft" }, entity.opdId)
                 onReady()
             }.onFailure {
                 _statusMessage.value = "Unable to generate PDF preview"
@@ -582,26 +702,73 @@ class SunkitaViewModel(application: Application) : AndroidViewModel(application)
 
     suspend fun getTemplateById(id: Long): DietTemplateEntity? = repository.getTemplateById(id)
 
-    fun saveRecipe(recipe: RecipeEntity, onDone: () -> Unit) {
+    fun saveRecipeWithIngredients(
+        recipe: RecipeEntity,
+        ingredients: List<RecipeIngredientEntity>,
+        onDone: () -> Unit,
+    ) {
         viewModelScope.launch {
-            repository.saveRecipe(recipe)
+            repository.saveRecipeWithIngredients(recipe, ingredients)
             _statusMessage.value = "Recipe saved"
             onDone()
         }
     }
 
     suspend fun getRecipeById(id: Long): RecipeEntity? = repository.getRecipeById(id)
+    suspend fun getIngredientsForRecipe(recipeId: Long): List<RecipeIngredientEntity> =
+        repository.getIngredientsForRecipe(recipeId)
 
-    fun triggerSync() {
+    fun triggerSync(targetSourceId: String? = null) {
         if (_isSyncing.value) return
         viewModelScope.launch {
             _isSyncing.value = true
-            SunkitaSyncWorker.enqueueImmediateSync(getApplication())
-            delay(650L)
-            repository.setLastSyncLabel("Just now")
+            val prefs = repository.settings.first()
+            val report = FoodDataSyncManager.syncFromManifest(
+                repository = repository,
+                customBaseUrl = prefs.customDatasetsUrl,
+                targetSourceId = targetSourceId,
+            )
+            if (report.overallSuccess) {
+                val fmt = SimpleDateFormat("dd MMM, hh:mm a", Locale.getDefault())
+                repository.setLastSyncLabel(fmt.format(Date()))
+            }
             RecentPlansWidgetProvider.refreshAllWidgets(getApplication())
             _isSyncing.value = false
-            _statusMessage.value = "Workspace synced & widget refreshed"
+            _statusMessage.value = report.summaryMessage
+        }
+    }
+
+    fun importDatasetFromUri(
+        context: Context,
+        sourceId: String,
+        sourceUri: Uri,
+        fileName: String,
+        replaceExisting: Boolean,
+    ) {
+        if (_isSyncing.value) return
+        viewModelScope.launch {
+            _isSyncing.value = true
+            val outcome = withContext(Dispatchers.IO) {
+                val stream = context.contentResolver.openInputStream(sourceUri)
+                    ?: return@withContext null
+                FoodDataSyncManager.importLocalDataset(
+                    repository = repository,
+                    sourceId = sourceId,
+                    fileName = fileName,
+                    stream = stream,
+                    replaceExisting = replaceExisting,
+                )
+            }
+            _isSyncing.value = false
+            if (outcome == null) {
+                _statusMessage.value = "Unable to open selected file."
+            } else {
+                if (outcome.success) {
+                    val fmt = SimpleDateFormat("dd MMM, hh:mm a", Locale.getDefault())
+                    repository.setLastSyncLabel(fmt.format(Date()))
+                }
+                _statusMessage.value = outcome.message
+            }
         }
     }
 
@@ -635,6 +802,33 @@ class SunkitaViewModel(application: Application) : AndroidViewModel(application)
 
     fun setBiometricLockEnabled(enabled: Boolean) {
         viewModelScope.launch { repository.setBiometricLockEnabled(enabled) }
+    }
+
+    fun setUsdaApiKey(apiKey: String) {
+        viewModelScope.launch {
+            repository.setUsdaApiKey(apiKey)
+            _statusMessage.value = if (apiKey.isBlank()) {
+                "USDA key cleared (using DEMO_KEY)"
+            } else {
+                "Personal USDA API key saved locally"
+            }
+        }
+    }
+
+    fun setCustomDatasetsUrl(url: String) {
+        val trimmed = url.trim().trimEnd('/')
+        if (trimmed.isNotEmpty() && !trimmed.startsWith("https://", ignoreCase = true)) {
+            _statusMessage.value = "Dataset host URL must start with https://"
+            return
+        }
+        viewModelScope.launch {
+            repository.setCustomDatasetsUrl(trimmed)
+            _statusMessage.value = if (trimmed.isEmpty()) {
+                "Dataset host reset to default"
+            } else {
+                "Dataset host URL saved"
+            }
+        }
     }
 
     fun exportEncryptedBackup(
@@ -750,7 +944,7 @@ class SunkitaViewModel(application: Application) : AndroidViewModel(application)
     }
 
     private fun currentTimestampLabel(): String {
-        val fmt = SimpleDateFormat("hh:mm a", Locale.getDefault())
-        return "Today · ${fmt.format(Date())}"
+        val fmt = SimpleDateFormat("dd MMM · hh:mm a", Locale.getDefault())
+        return fmt.format(Date())
     }
 }
