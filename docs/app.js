@@ -47,6 +47,25 @@
     }
   }
 
+  function buildCategoryBlock(title, items) {
+    if (!Array.isArray(items) || items.length === 0) return null;
+    var block = document.createElement("div");
+    block.className = "changelog-cat";
+
+    var heading = document.createElement("h4");
+    heading.textContent = title;
+    block.appendChild(heading);
+
+    var ul = document.createElement("ul");
+    items.forEach(function (text) {
+      var li = document.createElement("li");
+      li.textContent = String(text);
+      ul.appendChild(li);
+    });
+    block.appendChild(ul);
+    return block;
+  }
+
   function renderChangelog(entries) {
     var list = document.getElementById("changelog-list");
     if (!list || !Array.isArray(entries) || entries.length === 0) return;
@@ -64,21 +83,58 @@
 
       var refBadge = document.createElement("span");
       refBadge.className = "pill pill-accent tabular";
-      refBadge.textContent = entry.ref || "Update";
-
-      var dateSpan = document.createElement("span");
-      dateSpan.className = "tabular muted";
-      dateSpan.textContent = entry.date || "";
-
+      refBadge.textContent = entry.ref || (entry.version ? "v" + entry.version : "Release");
       meta.appendChild(refBadge);
-      if (entry.date) meta.appendChild(dateSpan);
+
+      if (entry.versionCode) {
+        var buildBadge = document.createElement("span");
+        buildBadge.className = "pill pill-neutral tabular";
+        buildBadge.textContent = "build " + entry.versionCode;
+        meta.appendChild(buildBadge);
+      }
+
+      if (entry.date) {
+        var dateSpan = document.createElement("span");
+        dateSpan.className = "tabular muted";
+        dateSpan.textContent = entry.date;
+        meta.appendChild(dateSpan);
+      }
+
+      if (entry.commitSha) {
+        var shaSpan = document.createElement("span");
+        shaSpan.className = "mono muted";
+        shaSpan.textContent = entry.commitSha;
+        meta.appendChild(shaSpan);
+      }
 
       var msg = document.createElement("p");
       msg.className = "changelog-message";
-      msg.textContent = entry.message || "Maintenance update";
+      msg.textContent = entry.summary || entry.message || "Maintenance update";
 
       li.appendChild(meta);
       li.appendChild(msg);
+
+      if (entry.stats) {
+        var stats = document.createElement("p");
+        stats.className = "changelog-stats";
+        stats.textContent = entry.stats;
+        li.appendChild(stats);
+      }
+
+      if (entry.categories && typeof entry.categories === "object") {
+        var grid = document.createElement("div");
+        grid.className = "changelog-categories";
+        var featBlock = buildCategoryBlock("Features", entry.categories.features);
+        var fixBlock = buildCategoryBlock("Fixes", entry.categories.fixes);
+        var impBlock = buildCategoryBlock("Improvements", entry.categories.improvements);
+        if (featBlock) grid.appendChild(featBlock);
+        if (fixBlock) grid.appendChild(fixBlock);
+        if (impBlock) grid.appendChild(impBlock);
+        if (grid.childNodes.length > 0) {
+          li.appendChild(grid);
+        }
+      }
+
       list.appendChild(li);
     });
   }
@@ -90,7 +146,8 @@
     })
     .then(function (info) {
       var version = info.versionName ? "v" + info.versionName : "Latest";
-      setText("version-badge", version + " · Latest");
+      var badgeText = info.versionCode ? version + " (build " + info.versionCode + ")" : version + " · Latest";
+      setText("version-badge", badgeText);
       setText("card-version-title", (info.appName || "Sunkita") + " " + version);
       setText("meta-build-date", info.builtAtUtc || "Unknown");
       setText("meta-apk-size", info.apkSizeLabel || "—");

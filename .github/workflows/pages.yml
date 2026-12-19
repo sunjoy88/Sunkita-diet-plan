@@ -5,6 +5,11 @@ on:
     branches:
       - main
   workflow_dispatch:
+    inputs:
+      version:
+        description: "Release version number (e.g. 2.5 or 2.5.1)"
+        required: true
+        type: string
 
 permissions:
   contents: read
@@ -24,6 +29,60 @@ jobs:
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
+
+      - name: Configure GitHub Pages
+        id: pages
+        uses: actions/configure-pages@v5
+        with:
+          enablement: true
+
+      - name: Resolve and validate release version & URLs
+        id: meta
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+          REPO_FULL: ${{ github.repository }}
+          REPO_OWNER: ${{ github.repository_owner }}
+          PAGES_BASE: ${{ steps.pages.outputs.base_url }}
+          RUN_NUM: ${{ github.run_number }}
+        run: |
+          python3 - <<'PY'
+          import os, pathlib, re
+
+          raw_input = os.environ.get("INPUT_VERSION", "").strip()
+          if raw_input:
+              cleaned = raw_input.lstrip("vV")
+              if not re.fullmatch(r"[0-9]+(\.[0-9]+){1,3}(-[A-Za-z0-9._-]+)?", cleaned):
+                  raise SystemExit(f"Invalid version format '{raw_input}'. Expected e.g. 2.5 or 2.5.1")
+              version = cleaned
+          else:
+              gradle_text = pathlib.Path("app/build.gradle.kts").read_text(encoding="utf-8")
+              m = re.search(r'versionName\s*=\s*"([^"]+)"', gradle_text)
+              version = m.group(1) if m else "2.4"
+
+          # Also handle Gradle fallback line from dynamic buildConfig expression
+          if version == "2.4" and not raw_input:
+              gradle_text = pathlib.Path("app/build.gradle.kts").read_text(encoding="utf-8")
+              m2 = re.search(r'else\s+"([0-9]+\.[0-9]+[^"]*)"', gradle_text)
+              if m2:
+                  version = m2.group(1)
+
+          repo_full = os.environ["REPO_FULL"]
+          repo_owner = os.environ["REPO_OWNER"]
+          pages_base = os.environ.get("PAGES_BASE", "").strip().rstrip("/")
+          if not pages_base:
+              repo_name = repo_full.split("/")[-1]
+              pages_base = f"https://{repo_owner}.github.io/{repo_name}"
+
+          run_num = int(os.environ.get("RUN_NUM", "1") or "1")
+          version_code = max(1, run_num)
+
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
+              out.write(f"version={version}\n")
+              out.write(f"version_code={version_code}\n")
+              out.write(f"pages_base_url={pages_base}\n")
+              out.write(f"repo_url=https://github.com/{repo_full}\n")
+              out.write(f"developer_url=https://github.com/{repo_owner}\n")
+          PY
 
       - name: Set up JDK 17
         uses: actions/setup-java@v4
@@ -56,9 +115,27 @@ jobs:
         run: chmod +x gradlew
 
       - name: Build Android APK
-        run: ./gradlew :app:assembleDebug --no-daemon
+        env:
+          APP_VERSION_NAME: ${{ steps.meta.outputs.version }}
+          APP_VERSION_CODE: ${{ steps.meta.outputs.version_code }}
+          PAGES_BASE_URL: ${{ steps.meta.outputs.pages_base_url }}
+          REPO_URL: ${{ steps.meta.outputs.repo_url }}
+          DEVELOPER_URL: ${{ steps.meta.outputs.developer_url }}
+        run: |
+          ./gradlew :app:assembleDebug --no-daemon \
+            -PappVersionName="$APP_VERSION_NAME" \
+            -PappVersionCode="$APP_VERSION_CODE" \
+            -PpagesBaseUrl="$PAGES_BASE_URL" \
+            -PrepoUrl="$REPO_URL" \
+            -PdeveloperUrl="$DEVELOPER_URL"
 
-      - name: Stage GitHub Pages bundle and build manifest
+      - name: Stage GitHub Pages bundle and generate detailed release notes
+        env:
+          APP_VERSION_NAME: ${{ steps.meta.outputs.version }}
+          APP_VERSION_CODE: ${{ steps.meta.outputs.version_code }}
+          PAGES_BASE_URL: ${{ steps.meta.outputs.pages_base_url }}
+          REPO_URL: ${{ steps.meta.outputs.repo_url }}
+          DEVELOPER_URL: ${{ steps.meta.outputs.developer_url }}
         run: |
           set -euo pipefail
           rm -rf _site
@@ -82,17 +159,17 @@ jobs:
           import os
           import re
           import subprocess
+          import urllib.request
 
-          with open("app/build.gradle.kts", "r", encoding="utf-8") as f:
-              gradle_text = f.read()
-
-          ver_match = re.search(r'versionName\s*=\s*"([^"]+)"', gradle_text)
-          version_name = ver_match.group(1) if ver_match else "1.0"
+          version_name = os.environ["APP_VERSION_NAME"]
+          version_code = int(os.environ.get("APP_VERSION_CODE", "1"))
+          pages_base_url = os.environ["PAGES_BASE_URL"].rstrip("/")
+          repo_url = os.environ["REPO_URL"]
+          developer_url = os.environ["DEVELOPER_URL"]
 
           apk_path = "_site/downloads/Sunkita-latest.apk"
           apk_bytes = os.path.getsize(apk_path)
-          size_mb = apk_bytes / (1024 * 1024)
-          size_label = f"{size_mb:.1f} MB"
+          size_label = f"{apk_bytes / (1024 * 1024):.1f} MB"
 
           h = hashlib.sha256()
           with open(apk_path, "rb") as f:
@@ -103,54 +180,126 @@ jobs:
           commit_sha = subprocess.check_output(
               ["git", "rev-parse", "--short", "HEAD"], text=True
           ).strip()
-          built_at = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
-
-          changelog = []
-          tags_raw = subprocess.check_output(
-              [
-                  "git",
-                  "for-each-ref",
-                  "--sort=-creatordate",
-                  "--count=6",
-                  "--format=%(refname:short)%x1f%(creatordate:short)%x1f%(subject)",
-                  "refs/tags",
-              ],
-              text=True,
+          full_sha = subprocess.check_output(
+              ["git", "rev-parse", "HEAD"], text=True
           ).strip()
+          built_at = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
+          today_iso = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d")
 
-          if tags_raw:
-              for line in tags_raw.splitlines():
-                  parts = line.split("\x1f")
-                  if len(parts) == 3:
-                      changelog.append({
-                          "ref": parts[0].strip(),
-                          "date": parts[1].strip(),
-                          "message": parts[2].strip() or "Release update",
-                      })
+          # Fetch previously published changelog history so notes accumulate across runs
+          previous_changelog = []
+          prev_commit_sha = ""
+          if pages_base_url.startswith("https://"):
+              try:
+                  req = urllib.request.Request(
+                      f"{pages_base_url}/build-info.json",
+                      headers={"User-Agent": "Sunkita-Pages-CI"},
+                  )
+                  with urllib.request.urlopen(req, timeout=8) as resp:
+                      if resp.status == 200:
+                          prev_data = json.loads(resp.read().decode("utf-8"))
+                          prev_commit_sha = str(prev_data.get("commitSha", "")).strip()
+                          raw_prev = prev_data.get("changelog", [])
+                          if isinstance(raw_prev, list):
+                              previous_changelog = raw_prev
+              except Exception:
+                  previous_changelog = []
+
+          # Determine commit range since last published build
+          git_range = None
+          if prev_commit_sha and re.fullmatch(r"[0-9a-fA-F]{7,40}", prev_commit_sha):
+              check = subprocess.run(
+                  ["git", "cat-file", "-e", f"{prev_commit_sha}^{{commit}}"],
+                  stdout=subprocess.DEVNULL,
+                  stderr=subprocess.DEVNULL,
+              )
+              if check.returncode == 0 and not full_sha.startswith(prev_commit_sha):
+                  git_range = f"{prev_commit_sha}..HEAD"
+
+          log_cmd = ["git", "log", "--no-merges", "--format=%h%x1f%s"]
+          if git_range:
+              log_cmd.append(git_range)
           else:
-              log_raw = subprocess.check_output(
-                  [
-                      "git",
-                      "log",
-                      "--no-merges",
-                      "-n",
-                      "6",
-                      "--format=%h%x1f%cs%x1f%s",
-                  ],
-                  text=True,
-              ).strip()
-              for line in log_raw.splitlines():
-                  parts = line.split("\x1f")
-                  if len(parts) == 3:
-                      changelog.append({
-                          "ref": parts[0].strip(),
-                          "date": parts[1].strip(),
-                          "message": parts[2].strip(),
-                      })
+              log_cmd.extend(["-n", "12"])
+
+          raw_commits = subprocess.check_output(log_cmd, text=True).strip()
+          features, fixes, improvements = [], [], []
+          commit_count = 0
+
+          feat_re = re.compile(r"^(feat|add|new|implement|upgrade)(\([^)]*\))?:\s*", re.IGNORECASE)
+          fix_re = re.compile(r"^(fix|bugfix|patch|hotfix|resolve)(\([^)]*\))?:\s*", re.IGNORECASE)
+
+          for line in raw_commits.splitlines():
+              parts = line.split("\x1f")
+              if len(parts) != 2:
+                  continue
+              c_sha, subj = parts[0].strip(), parts[1].strip()
+              if not subj:
+                  continue
+              commit_count += 1
+              lower = subj.lower()
+              if feat_re.search(subj) or any(lower.startswith(w) for w in ("add ", "new ", "implement ", "build ", "create ")):
+                  clean = feat_re.sub("", subj).strip()
+                  features.append(f"{clean} ({c_sha})")
+              elif fix_re.search(subj) or any(lower.startswith(w) for w in ("fix ", "resolve ", "patch ", "repair ")):
+                  clean = fix_re.sub("", subj).strip()
+                  fixes.append(f"{clean} ({c_sha})")
+              else:
+                  improvements.append(f"{subj} ({c_sha})")
+
+          stats_label = ""
+          if git_range:
+              try:
+                  shortstat = subprocess.check_output(
+                      ["git", "diff", "--shortstat", git_range], text=True
+                  ).strip()
+                  stats_label = shortstat
+              except Exception:
+                  stats_label = ""
+
+          summary_parts = []
+          if features:
+              summary_parts.append(f"{len(features)} feature(s)")
+          if fixes:
+              summary_parts.append(f"{len(fixes)} fix(es)")
+          if improvements:
+              summary_parts.append(f"{len(improvements)} improvement(s)")
+
+          if summary_parts:
+              summary = f"Release v{version_name} (build {version_code}) includes " + ", ".join(summary_parts) + "."
+          else:
+              summary = f"Maintenance release v{version_name} (build {version_code}) rebuilt from commit {commit_sha}."
+
+          latest_entry = {
+              "version": version_name,
+              "versionCode": version_code,
+              "ref": f"v{version_name}",
+              "commitSha": commit_sha,
+              "date": today_iso,
+              "builtAtUtc": built_at,
+              "summary": summary,
+              "message": summary,
+              "stats": stats_label or f"{commit_count} commit(s) summarized",
+              "categories": {
+                  "features": features[:12],
+                  "fixes": fixes[:12],
+                  "improvements": improvements[:12],
+              },
+          }
+
+          # Deduplicate if the same version & commit already sits at the top
+          filtered_prev = [
+              e for e in previous_changelog
+              if isinstance(e, dict) and not (
+                  str(e.get("version", "")) == version_name and str(e.get("commitSha", "")) == commit_sha
+              )
+          ]
+          changelog = ([latest_entry] + filtered_prev)[:20]
 
           manifest = {
               "appName": "Sunkita",
               "versionName": version_name,
+              "versionCode": version_code,
               "commitSha": commit_sha,
               "builtAtUtc": built_at,
               "apkFileName": f"Sunkita-{version_name}.apk",
@@ -158,17 +307,15 @@ jobs:
               "apkSizeBytes": apk_bytes,
               "apkSizeLabel": size_label,
               "apkSha256": sha256_hex,
+              "repoUrl": repo_url,
+              "developerUrl": developer_url,
+              "latestNotes": latest_entry,
               "changelog": changelog,
           }
 
           with open("_site/build-info.json", "w", encoding="utf-8") as out:
               json.dump(manifest, out, indent=2)
           PY
-
-      - name: Configure GitHub Pages
-        uses: actions/configure-pages@v5
-        with:
-          enablement: true
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3

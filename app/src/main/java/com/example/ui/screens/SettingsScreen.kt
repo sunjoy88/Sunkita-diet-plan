@@ -68,6 +68,7 @@ import com.example.ui.components.SunkitaTopHeader
 import com.example.ui.theme.SunkitaColors
 import com.example.util.BackupSnapshot
 import com.example.util.EncryptedBackupManager
+import com.example.util.ReleaseUpdateInfo
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -89,6 +90,10 @@ fun SettingsScreen(
     onExportBackup: (Uri, String) -> Unit,
     onDecryptBackup: (Uri, String, (Result<BackupSnapshot>) -> Unit) -> Unit,
     onConfirmRestore: (BackupSnapshot) -> Unit,
+    isCheckingUpdates: Boolean,
+    availableUpdate: ReleaseUpdateInfo?,
+    onCheckForUpdates: () -> Unit,
+    onDismissUpdate: () -> Unit,
     onShowMessage: (String) -> Unit,
 ) {
     val context = LocalContext.current
@@ -409,6 +414,15 @@ fun SettingsScreen(
                         )
                     }
                 }
+
+                SettingsSupportSection(
+                    isCheckingUpdates = isCheckingUpdates,
+                    availableUpdate = availableUpdate,
+                    onCheckForUpdates = onCheckForUpdates,
+                    onDismissUpdate = onDismissUpdate,
+                    onShowMessage = onShowMessage,
+                )
+
                 Spacer(modifier = Modifier.height(16.dp))
             }
         }

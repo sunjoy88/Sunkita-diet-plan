@@ -19,10 +19,13 @@ import com.example.data.model.LabParameterEntity
 import com.example.data.model.MealItemEntity
 import com.example.data.model.PlanStatus
 import com.example.data.model.RecipeEntity
+import com.example.util.AppUpdateChecker
 import com.example.util.BackupSnapshot
 import com.example.util.ClinicalPdfExporter
 import com.example.util.EncryptedBackupManager
+import com.example.util.ReleaseUpdateInfo
 import com.example.util.SunkitaSyncWorker
+import com.example.util.UpdateCheckResult
 import com.example.widget.RecentPlansWidgetProvider
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -151,6 +154,12 @@ class SunkitaViewModel(application: Application) : AndroidViewModel(application)
 
     private val _isBusyBackup = MutableStateFlow(false)
     val isBusyBackup: StateFlow<Boolean> = _isBusyBackup.asStateFlow()
+
+    private val _isCheckingUpdates = MutableStateFlow(false)
+    val isCheckingUpdates: StateFlow<Boolean> = _isCheckingUpdates.asStateFlow()
+
+    private val _availableUpdate = MutableStateFlow<ReleaseUpdateInfo?>(null)
+    val availableUpdate: StateFlow<ReleaseUpdateInfo?> = _availableUpdate.asStateFlow()
 
     private var tempLocalIdCounter = -1L
     private fun nextTempId(): Long = tempLocalIdCounter--
@@ -712,6 +721,32 @@ class SunkitaViewModel(application: Application) : AndroidViewModel(application)
                 _statusMessage.value = err.message ?: "Restore failed"
             }
         }
+    }
+
+    fun checkForUpdates() {
+        if (_isCheckingUpdates.value) return
+        viewModelScope.launch {
+            _isCheckingUpdates.value = true
+            when (val result = AppUpdateChecker.checkForUpdates()) {
+                is UpdateCheckResult.UpdateAvailable -> {
+                    _availableUpdate.value = result.info
+                }
+                UpdateCheckResult.UpToDate -> {
+                    _statusMessage.value = "You're up to date (v${com.example.BuildConfig.VERSION_NAME})"
+                }
+                UpdateCheckResult.NotConfigured -> {
+                    _statusMessage.value = "Updates activate on builds published via GitHub Actions"
+                }
+                is UpdateCheckResult.Unavailable -> {
+                    _statusMessage.value = result.reason
+                }
+            }
+            _isCheckingUpdates.value = false
+        }
+    }
+
+    fun dismissUpdateDialog() {
+        _availableUpdate.value = null
     }
 
     private fun currentTimestampLabel(): String {

@@ -532,6 +532,45 @@ code {
 .changelog-message {
   color: var(--ink);
   font-size: 0.95rem;
+  font-weight: 500;
+}
+
+.changelog-stats {
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+}
+
+.changelog-categories {
+  margin-top: 0.4rem;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 0.75rem;
+}
+
+.changelog-cat {
+  background: var(--surface-container);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 0.75rem 0.9rem;
+}
+
+.changelog-cat h4 {
+  margin: 0 0 0.4rem;
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--primary);
+}
+
+.changelog-cat ul {
+  margin: 0;
+  padding-left: 1.1rem;
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
 }
 
 .install-note {

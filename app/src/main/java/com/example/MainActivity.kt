@@ -218,6 +218,8 @@ private fun SunkitaApp(
     val draft by viewModel.draft.collectAsStateWithLifecycle()
     val isSyncing by viewModel.isSyncing.collectAsStateWithLifecycle()
     val isBusyBackup by viewModel.isBusyBackup.collectAsStateWithLifecycle()
+    val isCheckingUpdates by viewModel.isCheckingUpdates.collectAsStateWithLifecycle()
+    val availableUpdate by viewModel.availableUpdate.collectAsStateWithLifecycle()
     val statusMessage by viewModel.statusMessage.collectAsStateWithLifecycle()
     val pdfPreview by viewModel.pdfPreview.collectAsStateWithLifecycle()
 
@@ -413,6 +415,10 @@ private fun SunkitaApp(
                                 onConfirmRestore = { snapshot ->
                                     viewModel.applyBackupRestore(snapshot)
                                 },
+                                isCheckingUpdates = isCheckingUpdates,
+                                availableUpdate = availableUpdate,
+                                onCheckForUpdates = { viewModel.checkForUpdates() },
+                                onDismissUpdate = { viewModel.dismissUpdateDialog() },
                                 onShowMessage = { viewModel.showMessage(it) },
                             )
                         }

@@ -16,8 +16,23 @@ android {
     applicationId = "com.aistudio.sunkita.kvrpmz"
     minSdk = 24
     targetSdk = 37
-    versionCode = 1
-    versionName = "2.4"
+
+    val ciVersionName = providers.gradleProperty("appVersionName").orNull?.trim()
+    val ciVersionCode = providers.gradleProperty("appVersionCode").orNull?.toIntOrNull()
+    val pagesBaseUrl = providers.gradleProperty("pagesBaseUrl").orNull?.trim().orEmpty()
+    val repoUrl = providers.gradleProperty("repoUrl").orNull?.trim().orEmpty()
+    val developerUrl = providers.gradleProperty("developerUrl").orNull?.trim().orEmpty()
+
+    versionCode = if (ciVersionCode != null && ciVersionCode > 0) ciVersionCode else 1
+    versionName = if (!ciVersionName.isNullOrEmpty()) ciVersionName else "2.4"
+
+    fun String.asBuildConfigString(): String =
+      "\"" + replace("\\", "\\\\").replace("\"", "\\\"") + "\""
+
+    buildConfigField("String", "PAGES_BASE_URL", pagesBaseUrl.asBuildConfigString())
+    buildConfigField("String", "REPO_URL", repoUrl.asBuildConfigString())
+    buildConfigField("String", "DEVELOPER_GITHUB_URL", developerUrl.asBuildConfigString())
+    buildConfigField("String", "SUPPORT_EMAIL", "sunjoyxinide@gmail.com".asBuildConfigString())
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }

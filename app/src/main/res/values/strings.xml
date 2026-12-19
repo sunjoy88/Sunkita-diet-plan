@@ -67,4 +67,16 @@
     <string name="appearance_section">Appearance</string>
     <string name="privacy_backup_section">Privacy &amp; Backup</string>
     <string name="detail_select_prompt">Select a patient plan to review nutrition targets, schedule, and export options.</string>
+    <string name="about_support_section">About &amp; Support</string>
+    <string name="label_app_version">App Version</string>
+    <string name="action_about_app">About App</string>
+    <string name="action_check_updates">Check for Updates</string>
+    <string name="action_checking_updates">Checking…</string>
+    <string name="action_report_bug">Report Bug</string>
+    <string name="action_send_feedback">Send Feedback</string>
+    <string name="action_about_developer">About Developer</string>
+    <string name="action_download_update">Download Update</string>
+    <string name="action_open_github_profile">Open GitHub Profile</string>
+    <string name="action_view_repository">View Repository</string>
+    <string name="action_close">Close</string>
 </resources>
