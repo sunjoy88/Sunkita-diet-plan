@@ -1,0 +1,185 @@
+name: Build APK & Deploy GitHub Pages
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Ensure debug keystore exists
+        run: |
+          if [ ! -f debug.keystore ]; then
+            if [ -f debug.keystore.base64 ]; then
+              base64 -d debug.keystore.base64 > debug.keystore
+            else
+              keytool -genkeypair -v \
+                -keystore debug.keystore \
+                -storepass android \
+                -alias androiddebugkey \
+                -keypass android \
+                -keyalg RSA \
+                -keysize 2048 \
+                -validity 10000 \
+                -dname "CN=Android Debug,O=Android,C=US"
+            fi
+          fi
+
+      - name: Make gradlew executable
+        run: chmod +x gradlew
+
+      - name: Build Android APK
+        run: ./gradlew :app:assembleDebug --no-daemon
+
+      - name: Stage GitHub Pages bundle and build manifest
+        run: |
+          set -euo pipefail
+          rm -rf _site
+          mkdir -p _site/assets _site/downloads
+
+          cp docs/index.html docs/styles.css docs/app.js _site/
+          cp app/src/main/res/drawable/sunkita_logo.png _site/assets/sunkita_logo.png
+          cp app/src/main/res/drawable/ic_sunkita_mark_clean.png _site/assets/ic_sunkita_mark_clean.png
+
+          APK_SRC=$(find app/build/outputs/apk/debug -maxdepth 1 -name '*.apk' | head -n 1)
+          if [ -z "$APK_SRC" ]; then
+            echo "Error: No debug APK found in app/build/outputs/apk/debug" >&2
+            exit 1
+          fi
+          cp "$APK_SRC" _site/downloads/Sunkita-latest.apk
+
+          python3 - <<'PY'
+          import datetime
+          import hashlib
+          import json
+          import os
+          import re
+          import subprocess
+
+          with open("app/build.gradle.kts", "r", encoding="utf-8") as f:
+              gradle_text = f.read()
+
+          ver_match = re.search(r'versionName\s*=\s*"([^"]+)"', gradle_text)
+          version_name = ver_match.group(1) if ver_match else "1.0"
+
+          apk_path = "_site/downloads/Sunkita-latest.apk"
+          apk_bytes = os.path.getsize(apk_path)
+          size_mb = apk_bytes / (1024 * 1024)
+          size_label = f"{size_mb:.1f} MB"
+
+          h = hashlib.sha256()
+          with open(apk_path, "rb") as f:
+              for chunk in iter(lambda: f.read(65536), b""):
+                  h.update(chunk)
+          sha256_hex = h.hexdigest()
+
+          commit_sha = subprocess.check_output(
+              ["git", "rev-parse", "--short", "HEAD"], text=True
+          ).strip()
+          built_at = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
+
+          changelog = []
+          tags_raw = subprocess.check_output(
+              [
+                  "git",
+                  "for-each-ref",
+                  "--sort=-creatordate",
+                  "--count=6",
+                  "--format=%(refname:short)%x1f%(creatordate:short)%x1f%(subject)",
+                  "refs/tags",
+              ],
+              text=True,
+          ).strip()
+
+          if tags_raw:
+              for line in tags_raw.splitlines():
+                  parts = line.split("\x1f")
+                  if len(parts) == 3:
+                      changelog.append({
+                          "ref": parts[0].strip(),
+                          "date": parts[1].strip(),
+                          "message": parts[2].strip() or "Release update",
+                      })
+          else:
+              log_raw = subprocess.check_output(
+                  [
+                      "git",
+                      "log",
+                      "--no-merges",
+                      "-n",
+                      "6",
+                      "--format=%h%x1f%cs%x1f%s",
+                  ],
+                  text=True,
+              ).strip()
+              for line in log_raw.splitlines():
+                  parts = line.split("\x1f")
+                  if len(parts) == 3:
+                      changelog.append({
+                          "ref": parts[0].strip(),
+                          "date": parts[1].strip(),
+                          "message": parts[2].strip(),
+                      })
+
+          manifest = {
+              "appName": "Sunkita",
+              "versionName": version_name,
+              "commitSha": commit_sha,
+              "builtAtUtc": built_at,
+              "apkFileName": f"Sunkita-{version_name}.apk",
+              "apkUrl": "./downloads/Sunkita-latest.apk",
+              "apkSizeBytes": apk_bytes,
+              "apkSizeLabel": size_label,
+              "apkSha256": sha256_hex,
+              "changelog": changelog,
+          }
+
+          with open("_site/build-info.json", "w", encoding="utf-8") as out:
+              json.dump(manifest, out, indent=2)
+          PY
+
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

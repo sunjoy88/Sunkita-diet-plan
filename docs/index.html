@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sunkita — Offline-First Clinical Nutrition Workspace for Android</title>
+  <meta
+    name="description"
+    content="Sunkita is a native offline-first Android workspace for Indian clinical dietitians. Build, audit, print, and securely back up patient diet plans."
+  />
+  <meta name="color-scheme" content="light dark" />
+  <link rel="icon" type="image/png" href="./assets/ic_sunkita_mark_clean.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="./styles.css" />
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem("sunkita-theme");
+        var prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+        var theme = saved === "dark" || saved === "light" ? saved : (prefersDark ? "dark" : "light");
+        document.documentElement.setAttribute("data-theme", theme);
+      } catch (e) {
+        // Leave default light theme
+      }
+    })();
+  </script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand-link" href="#top" aria-label="Sunkita home">
+        <img
+          src="./assets/sunkita_logo.png"
+          alt="Sunkita logo"
+          class="brand-logo"
+          width="136"
+          height="48"
+        />
+      </a>
+
+      <nav class="header-nav" aria-label="Primary navigation">
+        <a href="#features">Features</a>
+        <a href="#privacy">Privacy</a>
+        <a href="#changelog">Changelog</a>
+        <button
+          id="theme-toggle"
+          class="icon-button"
+          type="button"
+          aria-label="Toggle light and dark theme"
+          title="Toggle theme"
+        >
+          <span class="theme-icon theme-icon-sun" aria-hidden="true">☀</span>
+          <span class="theme-icon theme-icon-moon" aria-hidden="true">☾</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <main id="top">
+    <!-- Hero & Download -->
+    <section class="hero">
+      <div class="container hero-grid">
+        <div class="hero-copy">
+          <div class="status-pill-row">
+            <span class="pill pill-accent" id="version-badge">v2.4 · Latest</span>
+            <span class="pill pill-neutral">Native Android · Offline-First</span>
+          </div>
+
+          <h1>Precision Clinical Diet Plans, Built for Offline Practice.</h1>
+          <p class="hero-subtitle">
+            Sunkita helps Indian clinical dietitians build, audit, print, and share accurate patient meal plans during short consultations—with strict RAW vs. COOKED nutrition data and zero cloud lock-in.
+          </p>
+
+          <div class="cta-row">
+            <a
+              id="download-apk-btn"
+              class="btn btn-primary"
+              href="./downloads/Sunkita-latest.apk"
+              download="Sunkita-latest.apk"
+            >
+              <span class="btn-icon" aria-hidden="true">↓</span>
+              <span id="download-btn-label">Download Latest APK</span>
+            </a>
+            <a class="btn btn-secondary" href="#changelog">View Changelog</a>
+          </div>
+
+          <p class="download-meta" id="build-meta-line">
+            Android 7.0+ (API 24) · Universal APK · Built automatically via GitHub Actions
+          </p>
+        </div>
+
+        <aside class="hero-card" aria-label="Latest build summary">
+          <div class="hero-card-header">
+            <img
+              src="./assets/ic_sunkita_mark_clean.png"
+              alt=""
+              class="mark-emblem"
+              width="44"
+              height="44"
+            />
+            <div>
+              <h2 class="card-kicker">Latest Build</h2>
+              <p class="card-title" id="card-version-title">Sunkita v2.4</p>
+            </div>
+            <span class="pill pill-success">Offline Ready</span>
+          </div>
+
+          <dl class="meta-list">
+            <div class="meta-row">
+              <dt>Build Date</dt>
+              <dd class="tabular" id="meta-build-date">Pending CI publish</dd>
+            </div>
+            <div class="meta-row">
+              <dt>Package Size</dt>
+              <dd class="tabular" id="meta-apk-size">—</dd>
+            </div>
+            <div class="meta-row">
+              <dt>Commit</dt>
+              <dd class="tabular mono" id="meta-commit-sha">—</dd>
+            </div>
+            <div class="meta-row">
+              <dt>Databases</dt>
+              <dd>IFCT 2017 · Anuvaad INDB · USDA · CoFID</dd>
+            </div>
+          </dl>
+
+          <div class="checksum-box">
+            <div class="checksum-header">
+              <span class="checksum-label">APK SHA-256 Checksum</span>
+              <button
+                id="copy-checksum-btn"
+                class="btn-copy"
+                type="button"
+                aria-label="Copy APK SHA-256 checksum"
+              >
+                Copy
+              </button>
+            </div>
+            <code class="checksum-value mono" id="meta-sha256">Generated on next GitHub Actions build</code>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- Core Features -->
+    <section id="features" class="section">
+      <div class="container">
+        <div class="section-heading">
+          <span class="section-eyebrow">Clinical Workspace</span>
+          <h2>Everything needed for fast outpatient nutrition rounds</h2>
+          <p>
+            Designed natively with Kotlin, Jetpack Compose, Material Design 3, and local Room storage for instant responsiveness on phones, foldables, and tablets.
+          </p>
+        </div>
+
+        <div class="feature-grid">
+          <article class="feature-card">
+            <div class="feature-icon" aria-hidden="true">◉</div>
+            <h3>Indian &amp; Global Food Engine</h3>
+            <p>
+              Combines IFCT 2017, Anuvaad INDB, USDA, and UK CoFID references with strict <strong>RAW</strong> vs. <strong>COOKED</strong> separation and realistic household measure scaling.
+            </p>
+          </article>
+
+          <article class="feature-card">
+            <div class="feature-icon" aria-hidden="true">⚖</div>
+            <h3>Asian Indian Guardrails</h3>
+            <p>
+              Computes Asian Indian BMI cutoffs and supports ICMR-NIN 2020, Mifflin-St Jeor, and Adjusted Body Weight targets with composable sodium/potassium ceilings.
+            </p>
+          </article>
+
+          <article class="feature-card">
+            <div class="feature-icon" aria-hidden="true">▤</div>
+            <h3>Templates &amp; Cooked Recipes</h3>
+            <p>
+              Build reusable condition-tagged diet templates, compute yield-adjusted recipes from raw ingredients, and schedule flexible multi-slot daily menus.
+            </p>
+          </article>
+
+          <article class="feature-card">
+            <div class="feature-icon" aria-hidden="true">⎙</div>
+            <h3>PDF Preview &amp; Native Print</h3>
+            <p>
+              Preview generated multi-page patient charts with pinch-to-zoom right inside the app, print via Android Print Spooler, or share with optional lab redaction.
+            </p>
+          </article>
+
+          <article class="feature-card">
+            <div class="feature-icon" aria-hidden="true">◫</div>
+            <h3>Phone &amp; Tablet List-Detail</h3>
+            <p>
+              Switches smoothly from a phone-first bottom navigation bar to a side navigation rail, patient list-detail split view, and dual-pane consultation workspace on tablets.
+            </p>
+          </article>
+
+          <article class="feature-card">
+            <div class="feature-icon" aria-hidden="true">◷</div>
+            <h3>Widget &amp; Adaptive Theme</h3>
+            <p>
+              Includes a resizable home screen widget with deep links to recent patient plans, WorkManager Wi-Fi maintenance, system dark mode, and Material You colors.
+            </p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Offline Privacy & Security -->
+    <section id="privacy" class="section section-tinted">
+      <div class="container">
+        <div class="section-heading">
+          <span class="section-eyebrow">Privacy &amp; Security</span>
+          <h2>Patient records stay strictly on the clinician's device</h2>
+          <p>
+            No mandatory cloud accounts, no broad storage permissions, and verifiable encryption whenever you export backups.
+          </p>
+        </div>
+
+        <div class="privacy-grid">
+          <div class="privacy-item">
+            <h3>Local Room Database</h3>
+            <p>
+              All patient plans, lab parameters, templates, and custom recipes live offline in on-device storage with instant cold-start access even in zero-signal clinics.
+            </p>
+          </div>
+          <div class="privacy-item">
+            <h3>Biometric &amp; Screen Lock Gate</h3>
+            <p>
+              Optional AndroidX <code>BiometricPrompt</code> lock protects records and home screen widget deep links using fingerprint, face, or device credential fallback.
+            </p>
+          </div>
+          <div class="privacy-item">
+            <h3>AES-256-GCM Encrypted Backups</h3>
+            <p>
+              Export and restore full snapshots via Android's Storage Access Framework using passphrase-derived PBKDF2 keys and authenticated encryption—with strict validation before restore.
+            </p>
+          </div>
+          <div class="privacy-item">
+            <h3>Zero Broad Permissions</h3>
+            <p>
+              PDF sharing runs through scoped <code>FileProvider</code> URIs, backups use system file pickers, and patient-facing PDFs honor the <em>Hide Labs on PDF</em> privacy toggle.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Changelog -->
+    <section id="changelog" class="section">
+      <div class="container">
+        <div class="section-heading">
+          <span class="section-eyebrow">Release History</span>
+          <h2>Recent Changes</h2>
+          <p id="changelog-caption">
+            Automatically populated from repository version tags and recent commits on every publish.
+          </p>
+        </div>
+
+        <ol class="changelog-list" id="changelog-list">
+          <li class="changelog-item">
+            <div class="changelog-meta">
+              <span class="pill pill-accent">v2.4</span>
+              <span class="tabular muted">Latest build</span>
+            </div>
+            <p class="changelog-message">
+              Native Android upgrade with encrypted JSON backups, biometric privacy lock, PDF preview &amp; Android Print, Material You dark mode, recent plans widget, WorkManager Wi-Fi sync, and tablet list-detail layout.
+            </p>
+          </li>
+        </ol>
+
+        <div class="install-note">
+          <strong>Installing on Android:</strong>
+          Download the APK above, tap the file from your notification shade or Downloads folder, and allow installation from your browser if prompted by Android. To verify file integrity, compare its SHA-256 hash against the checksum shown in the hero card.
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div class="footer-brand">
+        <img
+          src="./assets/ic_sunkita_mark_clean.png"
+          alt="Sunkita mark"
+          width="28"
+          height="28"
+          class="footer-mark"
+        />
+        <span>Sunkita · Offline-First Clinical Nutrition Workspace</span>
+      </div>
+      <div class="footer-links">
+        <a href="#features">Features</a>
+        <a href="#privacy">Privacy</a>
+        <a href="#changelog">Changelog</a>
+        <a id="repo-link" href="./downloads/Sunkita-latest.apk" download="Sunkita-latest.apk">Download APK</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="./app.js" defer></script>
+</body>
+</html>
