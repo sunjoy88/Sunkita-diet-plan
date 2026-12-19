@@ -46,4 +46,25 @@
     <string name="cd_close_sheet">Close</string>
     <string name="cd_search">Search</string>
     <string name="cd_alert">Clinical alert</string>
+    <string name="cd_lock_icon">Privacy lock</string>
+    <string name="cd_print_pdf">Print PDF</string>
+    <string name="cd_share_pdf">Share PDF</string>
+    <string name="cd_prev_page">Previous page</string>
+    <string name="cd_next_page">Next page</string>
+    <string name="cd_widget_refresh">Refresh recent patient plans</string>
+    <string name="lock_title">Workspace Locked</string>
+    <string name="lock_subtitle">Authenticate to view clinical diet plans and patient records.</string>
+    <string name="lock_unlock_button">Unlock Workspace</string>
+    <string name="lock_unavailable">No screen lock or biometric is enrolled on this device. Set up a PIN or fingerprint in Android Settings to use Privacy Lock.</string>
+    <string name="action_preview_print">Preview &amp; Print PDF</string>
+    <string name="action_print">Print</string>
+    <string name="action_share">Share</string>
+    <string name="action_export_backup">Export Encrypted Backup</string>
+    <string name="action_restore_backup">Restore Backup</string>
+    <string name="widget_title">Recent Patient Plans</string>
+    <string name="widget_description">Quick access to your recent offline Sunkita patient diet plans.</string>
+    <string name="widget_empty">No patient plans yet. Open Sunkita to create one.</string>
+    <string name="appearance_section">Appearance</string>
+    <string name="privacy_backup_section">Privacy &amp; Backup</string>
+    <string name="detail_select_prompt">Select a patient plan to review nutrition targets, schedule, and export options.</string>
 </resources>

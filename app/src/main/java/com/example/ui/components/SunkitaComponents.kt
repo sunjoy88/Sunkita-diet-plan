@@ -2,6 +2,7 @@ package com.example.ui.components
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -11,6 +12,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
@@ -19,6 +21,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.material3.VerticalDivider
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -47,79 +50,33 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.example.R
-import com.example.ui.theme.PlusJakartaSans
 import com.example.ui.theme.SunkitaColors
 
 /**
- * Crisp offline vector brand mark + wordmark reproducing the Stitch Sunkita logo.
+ * Official Sunkita brand logo loaded offline from drawable resources.
  */
 @Composable
 fun SunkitaBrandLogo(
     modifier: Modifier = Modifier,
-    iconSize: Dp = 28.dp,
+    height: Dp = 28.dp,
     large: Boolean = false,
 ) {
-    val primary = MaterialTheme.colorScheme.primary
-    val accent = SunkitaColors.semantic.accent
-    val onSurface = MaterialTheme.colorScheme.onSurface
-    Row(
-        modifier = modifier,
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(if (large) 12.dp else 8.dp),
-    ) {
-        Box(
-            modifier = Modifier
-                .size(iconSize)
-                .clip(RoundedCornerShape(if (large) 14.dp else 8.dp))
-                .background(primary),
-            contentAlignment = Alignment.Center,
-        ) {
-            Canvas(modifier = Modifier.size(iconSize * 0.72f)) {
-                val w = size.width
-                val h = size.height
-                // Rising sun semicircle
-                drawArc(
-                    color = Color.White,
-                    startAngle = 180f,
-                    sweepAngle = 180f,
-                    useCenter = true,
-                    topLeft = Offset(w * 0.2f, h * 0.28f),
-                    size = Size(w * 0.6f, h * 0.56f),
-                )
-                // Center leaf blade carved in accent olive
-                val leaf = Path().apply {
-                    moveTo(w * 0.5f, h * 0.22f)
-                    quadraticTo(w * 0.7f, h * 0.52f, w * 0.5f, h * 0.84f)
-                    quadraticTo(w * 0.3f, h * 0.52f, w * 0.5f, h * 0.22f)
-                    close()
-                }
-                drawPath(leaf, color = Color.White)
-                // Sun rays
-                val rayStroke = Stroke(width = w * 0.07f, cap = StrokeCap.Round)
-                drawLine(Color.White, Offset(w * 0.5f, h * 0.06f), Offset(w * 0.5f, h * 0.16f), rayStroke.width, StrokeCap.Round)
-                drawLine(Color.White, Offset(w * 0.16f, h * 0.24f), Offset(w * 0.24f, h * 0.31f), rayStroke.width, StrokeCap.Round)
-                drawLine(Color.White, Offset(w * 0.84f, h * 0.24f), Offset(w * 0.76f, h * 0.31f), rayStroke.width, StrokeCap.Round)
-                // Center vein
-                drawLine(accent, Offset(w * 0.5f, h * 0.48f), Offset(w * 0.5f, h * 0.80f), w * 0.06f, StrokeCap.Round)
-            }
-        }
-        Text(
-            text = "Sunkita",
-            fontFamily = PlusJakartaSans,
-            fontWeight = FontWeight.Bold,
-            fontSize = if (large) 30.sp else 19.sp,
-            letterSpacing = (-0.5).sp,
-            color = onSurface,
-        )
-    }
+    val targetHeight = if (large) 56.dp else height
+    Image(
+        painter = painterResource(id = R.drawable.sunkita_logo),
+        contentDescription = stringResource(R.string.cd_sunkita_logo),
+        contentScale = ContentScale.Fit,
+        modifier = modifier.height(targetHeight),
+    )
 }
 
 @Composable
@@ -217,6 +174,7 @@ object AppRoutes {
     const val NEW_DIET_PLAN = "new_diet_plan"
     const val NEW_TEMPLATE = "new_template"
     const val NEW_RECIPE = "new_recipe"
+    const val PDF_PREVIEW = "pdf_preview"
 }
 
 val sunkitaNavItems = listOf(
@@ -279,6 +237,84 @@ fun SunkitaBottomNavBar(
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+fun SunkitaNavigationRail(
+    currentRoute: String,
+    onNavigate: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Surface(
+        modifier = modifier.fillMaxHeight(),
+        color = MaterialTheme.colorScheme.surface,
+    ) {
+        Row(modifier = Modifier.fillMaxHeight()) {
+            Column(
+                modifier = Modifier
+                    .width(88.dp)
+                    .fillMaxHeight()
+                    .statusBarsPadding()
+                    .windowInsetsPadding(WindowInsets.navigationBars)
+                    .padding(vertical = 12.dp, horizontal = 8.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(48.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(MaterialTheme.colorScheme.primaryContainer)
+                        .clickable { onNavigate(AppRoutes.HOME) }
+                        .testTag("rail_brand_mark"),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Image(
+                        painter = painterResource(id = R.drawable.ic_sunkita_mark_clean),
+                        contentDescription = stringResource(R.string.cd_sunkita_logo),
+                        contentScale = ContentScale.Fit,
+                        modifier = Modifier.size(34.dp),
+                    )
+                }
+                Spacer(modifier = Modifier.height(8.dp))
+                sunkitaNavItems.forEach { item ->
+                    val selected = currentRoute == item.route
+                    val containerColor = if (selected) MaterialTheme.colorScheme.primaryContainer else Color.Transparent
+                    val contentColor = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(56.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(containerColor)
+                            .clickable { onNavigate(item.route) }
+                            .testTag("rail_${item.testTag}"),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(2.dp),
+                        ) {
+                            Icon(
+                                imageVector = if (selected) item.selectedIcon else item.unselectedIcon,
+                                contentDescription = stringResource(item.labelRes),
+                                tint = contentColor,
+                                modifier = Modifier.size(22.dp),
+                            )
+                            Text(
+                                text = stringResource(item.labelRes),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = contentColor,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
+                }
+            }
+            VerticalDivider(thickness = 1.dp, color = SunkitaColors.semantic.border)
         }
     }
 }

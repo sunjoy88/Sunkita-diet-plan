@@ -2,12 +2,14 @@ package com.example.ui
 
 import android.app.Application
 import android.content.Context
+import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.data.ClinicalEngine
 import com.example.data.ClinicalSettings
 import com.example.data.SettingsStore
 import com.example.data.SunkitaRepository
+import com.example.data.ThemeMode
 import com.example.data.db.SunkitaDatabase
 import com.example.data.model.DietPlanEntity
 import com.example.data.model.DietTemplateEntity
@@ -17,7 +19,12 @@ import com.example.data.model.LabParameterEntity
 import com.example.data.model.MealItemEntity
 import com.example.data.model.PlanStatus
 import com.example.data.model.RecipeEntity
+import com.example.util.BackupSnapshot
 import com.example.util.ClinicalPdfExporter
+import com.example.util.EncryptedBackupManager
+import com.example.util.SunkitaSyncWorker
+import com.example.widget.RecentPlansWidgetProvider
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -27,10 +34,19 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.io.File
 import java.text.SimpleDateFormat
+import java.util.Arrays
 import java.util.Date
 import java.util.Locale
 import kotlin.math.roundToInt
+
+data class PdfPreviewPayload(
+    val file: File,
+    val patientName: String,
+    val opdId: String,
+)
 
 enum class BuilderTab { DETAILS, PLAN, REVIEW }
 
@@ -130,12 +146,21 @@ class SunkitaViewModel(application: Application) : AndroidViewModel(application)
     private val _statusMessage = MutableStateFlow<String?>(null)
     val statusMessage: StateFlow<String?> = _statusMessage.asStateFlow()
 
+    private val _pdfPreview = MutableStateFlow<PdfPreviewPayload?>(null)
+    val pdfPreview: StateFlow<PdfPreviewPayload?> = _pdfPreview.asStateFlow()
+
+    private val _isBusyBackup = MutableStateFlow(false)
+    val isBusyBackup: StateFlow<Boolean> = _isBusyBackup.asStateFlow()
+
     private var tempLocalIdCounter = -1L
     private fun nextTempId(): Long = tempLocalIdCounter--
 
     init {
         viewModelScope.launch {
             repository.ensureSeeded()
+            val prefs = repository.settings.first()
+            SunkitaSyncWorker.schedulePeriodicWifiSync(getApplication(), prefs.autoSyncOnWifi)
+            RecentPlansWidgetProvider.refreshAllWidgets(getApplication())
             _isSeeded.value = true
         }
     }
@@ -423,6 +448,7 @@ class SunkitaViewModel(application: Application) : AndroidViewModel(application)
             val current = _draft.value.copy(timestampLabel = currentTimestampLabel(), status = status)
             val savedId = repository.saveFullPlan(current.toEntity(status), current.meals, current.labs)
             _draft.update { it.copy(id = savedId, status = status, timestampLabel = current.timestampLabel) }
+            RecentPlansWidgetProvider.refreshAllWidgets(getApplication())
             _statusMessage.value = if (status == PlanStatus.DRAFT) "Draft Saved" else "Plan Saved"
             onSaved?.invoke(savedId)
         }
@@ -433,12 +459,15 @@ class SunkitaViewModel(application: Application) : AndroidViewModel(application)
             val current = _draft.value.copy(status = PlanStatus.SHARED, timestampLabel = currentTimestampLabel())
             val savedId = repository.saveFullPlan(current.toEntity(PlanStatus.SHARED), current.meals, current.labs)
             _draft.update { it.copy(id = savedId, status = PlanStatus.SHARED, timestampLabel = current.timestampLabel) }
-            val result = ClinicalPdfExporter.exportAndSharePlan(
-                context = context,
-                plan = current.toEntity(PlanStatus.SHARED).copy(id = savedId),
-                meals = current.meals,
-                labs = current.labs,
-            )
+            RecentPlansWidgetProvider.refreshAllWidgets(getApplication())
+            val result = withContext(Dispatchers.IO) {
+                ClinicalPdfExporter.exportAndSharePlan(
+                    context = context,
+                    plan = current.toEntity(PlanStatus.SHARED).copy(id = savedId),
+                    meals = current.meals,
+                    labs = current.labs,
+                )
+            }
             if (result.isSuccess) {
                 _statusMessage.value = "PDF Ready"
                 onComplete(true)
@@ -448,6 +477,52 @@ class SunkitaViewModel(application: Application) : AndroidViewModel(application)
             }
         }
     }
+
+    fun prepareDraftPdfPreview(context: Context, onReady: () -> Unit) {
+        viewModelScope.launch {
+            val current = _draft.value.copy(timestampLabel = currentTimestampLabel())
+            val savedId = repository.saveFullPlan(current.toEntity(current.status), current.meals, current.labs)
+            _draft.update { it.copy(id = savedId, timestampLabel = current.timestampLabel) }
+            RecentPlansWidgetProvider.refreshAllWidgets(getApplication())
+            val entity = current.toEntity(current.status).copy(id = savedId)
+            val result = withContext(Dispatchers.IO) {
+                ClinicalPdfExporter.generatePlanPdf(context, entity, current.meals, current.labs)
+            }
+            result.onSuccess { file ->
+                _pdfPreview.value = PdfPreviewPayload(file, entity.patientName, entity.opdId)
+                onReady()
+            }.onFailure {
+                _statusMessage.value = "Unable to generate PDF preview"
+            }
+        }
+    }
+
+    fun prepareSavedPlanPdfPreview(context: Context, planId: Long, onReady: () -> Unit) {
+        viewModelScope.launch {
+            val entity = repository.getPlanById(planId) ?: run {
+                _statusMessage.value = "Diet plan not found"
+                return@launch
+            }
+            val meals = repository.getMealsForPlan(planId)
+            val labs = repository.getLabsForPlan(planId)
+            val result = withContext(Dispatchers.IO) {
+                ClinicalPdfExporter.generatePlanPdf(context, entity, meals, labs)
+            }
+            result.onSuccess { file ->
+                _pdfPreview.value = PdfPreviewPayload(file, entity.patientName, entity.opdId)
+                onReady()
+            }.onFailure {
+                _statusMessage.value = "Unable to generate PDF preview"
+            }
+        }
+    }
+
+    fun clearPdfPreview() {
+        _pdfPreview.value = null
+    }
+
+    suspend fun getMealsForPlan(planId: Long): List<MealItemEntity> = repository.getMealsForPlan(planId)
+    suspend fun getLabsForPlan(planId: Long): List<LabParameterEntity> = repository.getLabsForPlan(planId)
 
     fun applyTemplateToDraft(template: DietTemplateEntity) {
         val tags = template.conditionTagsCsv.split(",").map { it.trim() }.filter { it.isNotEmpty() }.toSet()
@@ -472,6 +547,7 @@ class SunkitaViewModel(application: Application) : AndroidViewModel(application)
     fun deletePlan(planId: Long) {
         viewModelScope.launch {
             repository.deletePlan(planId)
+            RecentPlansWidgetProvider.refreshAllWidgets(getApplication())
             _statusMessage.value = "Diet plan deleted"
         }
     }
@@ -511,15 +587,25 @@ class SunkitaViewModel(application: Application) : AndroidViewModel(application)
         if (_isSyncing.value) return
         viewModelScope.launch {
             _isSyncing.value = true
+            SunkitaSyncWorker.enqueueImmediateSync(getApplication())
             delay(650L)
             repository.setLastSyncLabel("Just now")
+            RecentPlansWidgetProvider.refreshAllWidgets(getApplication())
             _isSyncing.value = false
-            _statusMessage.value = "Databases synced offline"
+            _statusMessage.value = "Workspace synced & widget refreshed"
         }
     }
 
     fun setAutoSync(enabled: Boolean) {
-        viewModelScope.launch { repository.setAutoSync(enabled) }
+        viewModelScope.launch {
+            repository.setAutoSync(enabled)
+            SunkitaSyncWorker.schedulePeriodicWifiSync(getApplication(), enabled)
+            _statusMessage.value = if (enabled) {
+                "Background Wi-Fi sync scheduled"
+            } else {
+                "Background Wi-Fi sync paused"
+            }
+        }
     }
 
     fun setHideLabs(enabled: Boolean) {
@@ -528,6 +614,104 @@ class SunkitaViewModel(application: Application) : AndroidViewModel(application)
 
     fun setDefaultEquation(equation: String) {
         viewModelScope.launch { repository.setDefaultEquation(equation) }
+    }
+
+    fun setThemeMode(mode: ThemeMode) {
+        viewModelScope.launch { repository.setThemeMode(mode) }
+    }
+
+    fun setUseDynamicColor(enabled: Boolean) {
+        viewModelScope.launch { repository.setUseDynamicColor(enabled) }
+    }
+
+    fun setBiometricLockEnabled(enabled: Boolean) {
+        viewModelScope.launch { repository.setBiometricLockEnabled(enabled) }
+    }
+
+    fun exportEncryptedBackup(
+        context: Context,
+        destinationUri: Uri,
+        passphrase: String,
+        onComplete: (Boolean, String) -> Unit = { _, _ -> },
+    ) {
+        if (_isBusyBackup.value) return
+        val chars = passphrase.toCharArray()
+        viewModelScope.launch {
+            _isBusyBackup.value = true
+            val result = withContext(Dispatchers.IO) {
+                try {
+                    val snapshot = repository.createBackupSnapshot()
+                    val encryptedJson = EncryptedBackupManager.encryptSnapshot(snapshot, chars).getOrThrow()
+                    val stream = context.contentResolver.openOutputStream(destinationUri)
+                        ?: error("Unable to open selected destination file.")
+                    stream.bufferedWriter(Charsets.UTF_8).use { writer ->
+                        writer.write(encryptedJson)
+                    }
+                    Result.success(snapshot.summaryLabel)
+                } catch (e: Exception) {
+                    Result.failure(e)
+                } finally {
+                    Arrays.fill(chars, '\u0000')
+                }
+            }
+            _isBusyBackup.value = false
+            result.onSuccess { summary ->
+                val label = currentTimestampLabel()
+                repository.setLastBackupLabel(label)
+                _statusMessage.value = "Encrypted backup saved ($summary)"
+                onComplete(true, summary)
+            }.onFailure { err ->
+                val msg = err.message ?: "Backup export failed."
+                _statusMessage.value = msg
+                onComplete(false, msg)
+            }
+        }
+    }
+
+    fun decryptBackupFile(
+        context: Context,
+        sourceUri: Uri,
+        passphrase: String,
+        onResult: (Result<BackupSnapshot>) -> Unit,
+    ) {
+        if (_isBusyBackup.value) return
+        val chars = passphrase.toCharArray()
+        viewModelScope.launch {
+            _isBusyBackup.value = true
+            val result = withContext(Dispatchers.IO) {
+                try {
+                    val stream = context.contentResolver.openInputStream(sourceUri)
+                        ?: error("Unable to read selected backup file.")
+                    val raw = stream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+                    EncryptedBackupManager.decryptSnapshot(raw, chars)
+                } catch (e: Exception) {
+                    Result.failure(e)
+                } finally {
+                    Arrays.fill(chars, '\u0000')
+                }
+            }
+            _isBusyBackup.value = false
+            onResult(result)
+        }
+    }
+
+    fun applyBackupRestore(snapshot: BackupSnapshot, onComplete: () -> Unit = {}) {
+        viewModelScope.launch {
+            _isBusyBackup.value = true
+            val res = withContext(Dispatchers.IO) {
+                runCatching { repository.restoreFromBackup(snapshot) }
+            }
+            _isBusyBackup.value = false
+            res.onSuccess {
+                repository.setLastBackupLabel("Restored ${currentTimestampLabel()}")
+                SunkitaSyncWorker.schedulePeriodicWifiSync(getApplication(), snapshot.autoSyncOnWifi)
+                RecentPlansWidgetProvider.refreshAllWidgets(getApplication())
+                _statusMessage.value = "Backup restored (${snapshot.summaryLabel})"
+                onComplete()
+            }.onFailure { err ->
+                _statusMessage.value = err.message ?: "Restore failed"
+            }
+        }
     }
 
     private fun currentTimestampLabel(): String {

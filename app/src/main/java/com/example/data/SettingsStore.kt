@@ -12,11 +12,21 @@ import kotlinx.coroutines.flow.map
 
 private val Context.settingsDataStore: DataStore<Preferences> by preferencesDataStore(name = "sunkita_prefs")
 
+enum class ThemeMode(val label: String) {
+    SYSTEM("System"),
+    LIGHT("Light"),
+    DARK("Dark"),
+}
+
 data class ClinicalSettings(
     val autoSyncOnWifi: Boolean = true,
     val hideLabsOnPdf: Boolean = true,
     val defaultEquation: String = "ICMR-NIN 2020",
     val lastSyncLabel: String = "Today, 09:15 AM",
+    val themeMode: ThemeMode = ThemeMode.SYSTEM,
+    val useDynamicColor: Boolean = false,
+    val biometricLockEnabled: Boolean = false,
+    val lastBackupLabel: String = "Never",
 )
 
 class SettingsStore(private val context: Context) {
@@ -25,14 +35,24 @@ class SettingsStore(private val context: Context) {
         val HIDE_LABS = booleanPreferencesKey("hide_labs_pdf")
         val EQUATION = stringPreferencesKey("default_equation")
         val LAST_SYNC = stringPreferencesKey("last_sync_label")
+        val THEME_MODE = stringPreferencesKey("theme_mode")
+        val DYNAMIC_COLOR = booleanPreferencesKey("use_dynamic_color")
+        val BIOMETRIC_LOCK = booleanPreferencesKey("biometric_lock_enabled")
+        val LAST_BACKUP = stringPreferencesKey("last_backup_label")
     }
 
     val settings: Flow<ClinicalSettings> = context.settingsDataStore.data.map { prefs ->
+        val rawTheme = prefs[Keys.THEME_MODE] ?: ThemeMode.SYSTEM.name
+        val theme = ThemeMode.entries.firstOrNull { it.name == rawTheme } ?: ThemeMode.SYSTEM
         ClinicalSettings(
             autoSyncOnWifi = prefs[Keys.AUTO_SYNC] ?: true,
             hideLabsOnPdf = prefs[Keys.HIDE_LABS] ?: true,
             defaultEquation = prefs[Keys.EQUATION] ?: "ICMR-NIN 2020",
             lastSyncLabel = prefs[Keys.LAST_SYNC] ?: "Today, 09:15 AM",
+            themeMode = theme,
+            useDynamicColor = prefs[Keys.DYNAMIC_COLOR] ?: false,
+            biometricLockEnabled = prefs[Keys.BIOMETRIC_LOCK] ?: false,
+            lastBackupLabel = prefs[Keys.LAST_BACKUP] ?: "Never",
         )
     }
 
@@ -50,5 +70,21 @@ class SettingsStore(private val context: Context) {
 
     suspend fun setLastSyncLabel(label: String) {
         context.settingsDataStore.edit { it[Keys.LAST_SYNC] = label }
+    }
+
+    suspend fun setThemeMode(mode: ThemeMode) {
+        context.settingsDataStore.edit { it[Keys.THEME_MODE] = mode.name }
+    }
+
+    suspend fun setUseDynamicColor(enabled: Boolean) {
+        context.settingsDataStore.edit { it[Keys.DYNAMIC_COLOR] = enabled }
+    }
+
+    suspend fun setBiometricLockEnabled(enabled: Boolean) {
+        context.settingsDataStore.edit { it[Keys.BIOMETRIC_LOCK] = enabled }
+    }
+
+    suspend fun setLastBackupLabel(label: String) {
+        context.settingsDataStore.edit { it[Keys.LAST_BACKUP] = label }
     }
 }

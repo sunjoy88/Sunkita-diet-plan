@@ -90,7 +90,7 @@ fun SplashScreen(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            SunkitaBrandLogo(iconSize = 54.dp, large = true)
+            SunkitaBrandLogo(large = true)
             Text(
                 text = stringResource(R.string.brand_tagline),
                 style = MaterialTheme.typography.bodyLarge,

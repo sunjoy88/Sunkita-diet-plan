@@ -125,4 +125,44 @@ interface SunkitaDao {
 
     @Query("DELETE FROM recipes WHERE id = :id")
     suspend fun deleteRecipeById(id: Long)
+
+    // Snapshot & Widget helpers
+    @Query("SELECT * FROM food_items ORDER BY id ASC")
+    suspend fun getAllFoodsList(): List<FoodItemEntity>
+
+    @Query("SELECT * FROM diet_plans ORDER BY createdAtMillis DESC")
+    suspend fun getAllPlansList(): List<DietPlanEntity>
+
+    @Query("SELECT * FROM diet_plans ORDER BY createdAtMillis DESC LIMIT :limit")
+    suspend fun getRecentPlans(limit: Int): List<DietPlanEntity>
+
+    @Query("SELECT * FROM meal_items ORDER BY planId ASC, sortOrder ASC, id ASC")
+    suspend fun getAllMealsList(): List<MealItemEntity>
+
+    @Query("SELECT * FROM lab_parameters ORDER BY planId ASC, id ASC")
+    suspend fun getAllLabsList(): List<LabParameterEntity>
+
+    @Query("SELECT * FROM diet_templates ORDER BY id ASC")
+    suspend fun getAllTemplatesList(): List<DietTemplateEntity>
+
+    @Query("SELECT * FROM recipes ORDER BY id ASC")
+    suspend fun getAllRecipesList(): List<RecipeEntity>
+
+    @Query("DELETE FROM meal_items")
+    suspend fun clearAllMeals()
+
+    @Query("DELETE FROM lab_parameters")
+    suspend fun clearAllLabs()
+
+    @Query("DELETE FROM diet_plans")
+    suspend fun clearAllPlans()
+
+    @Query("DELETE FROM food_items")
+    suspend fun clearAllFoods()
+
+    @Query("DELETE FROM diet_templates")
+    suspend fun clearAllTemplates()
+
+    @Query("DELETE FROM recipes")
+    suspend fun clearAllRecipes()
 }

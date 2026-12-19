@@ -1,5 +1,6 @@
 package com.example.data
 
+import androidx.room.withTransaction
 import com.example.data.db.SunkitaDao
 import com.example.data.db.SunkitaDatabase
 import com.example.data.model.DietPlanEntity
@@ -9,7 +10,10 @@ import com.example.data.model.LabParameterEntity
 import com.example.data.model.MealItemEntity
 import com.example.data.model.PlanStatus
 import com.example.data.model.RecipeEntity
+import com.example.util.BackupSnapshot
+import com.example.util.EncryptedBackupManager
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 
 class SunkitaRepository(
     private val db: SunkitaDatabase,
@@ -30,6 +34,7 @@ class SunkitaRepository(
     suspend fun getPlanById(planId: Long): DietPlanEntity? = dao.getPlanById(planId)
     suspend fun getMealsForPlan(planId: Long): List<MealItemEntity> = dao.getMealsForPlan(planId)
     suspend fun getLabsForPlan(planId: Long): List<LabParameterEntity> = dao.getLabsForPlan(planId)
+    suspend fun getRecentPlans(limit: Int): List<DietPlanEntity> = dao.getRecentPlans(limit)
 
     suspend fun saveFullPlan(
         plan: DietPlanEntity,
@@ -77,8 +82,60 @@ class SunkitaRepository(
 
     suspend fun deleteRecipe(id: Long) = dao.deleteRecipeById(id)
 
+    suspend fun createBackupSnapshot(): BackupSnapshot {
+        val currentSettings = settingsStore.settings.first()
+        return EncryptedBackupManager.buildSnapshot(
+            foods = dao.getAllFoodsList(),
+            plans = dao.getAllPlansList(),
+            meals = dao.getAllMealsList(),
+            labs = dao.getAllLabsList(),
+            templates = dao.getAllTemplatesList(),
+            recipes = dao.getAllRecipesList(),
+            settings = currentSettings,
+        )
+    }
+
+    suspend fun restoreFromBackup(snapshot: BackupSnapshot) {
+        db.withTransaction {
+            dao.clearAllMeals()
+            dao.clearAllLabs()
+            dao.clearAllPlans()
+            dao.clearAllFoods()
+            dao.clearAllTemplates()
+            dao.clearAllRecipes()
+
+            if (snapshot.foods.isNotEmpty()) {
+                dao.insertFoods(snapshot.foods)
+            }
+            if (snapshot.templates.isNotEmpty()) {
+                dao.insertTemplates(snapshot.templates)
+            }
+            if (snapshot.recipes.isNotEmpty()) {
+                dao.insertRecipes(snapshot.recipes)
+            }
+            if (snapshot.plans.isNotEmpty()) {
+                snapshot.plans.forEach { dao.insertPlan(it) }
+            }
+            if (snapshot.meals.isNotEmpty()) {
+                dao.insertMealItems(snapshot.meals)
+            }
+            if (snapshot.labs.isNotEmpty()) {
+                dao.insertLabs(snapshot.labs)
+            }
+        }
+        settingsStore.setDefaultEquation(snapshot.defaultEquation)
+        settingsStore.setHideLabs(snapshot.hideLabsOnPdf)
+        settingsStore.setAutoSync(snapshot.autoSyncOnWifi)
+        settingsStore.setThemeMode(snapshot.themeMode)
+        settingsStore.setUseDynamicColor(snapshot.useDynamicColor)
+    }
+
     suspend fun setAutoSync(enabled: Boolean) = settingsStore.setAutoSync(enabled)
     suspend fun setHideLabs(enabled: Boolean) = settingsStore.setHideLabs(enabled)
     suspend fun setDefaultEquation(equation: String) = settingsStore.setDefaultEquation(equation)
     suspend fun setLastSyncLabel(label: String) = settingsStore.setLastSyncLabel(label)
+    suspend fun setThemeMode(mode: ThemeMode) = settingsStore.setThemeMode(mode)
+    suspend fun setUseDynamicColor(enabled: Boolean) = settingsStore.setUseDynamicColor(enabled)
+    suspend fun setBiometricLockEnabled(enabled: Boolean) = settingsStore.setBiometricLockEnabled(enabled)
+    suspend fun setLastBackupLabel(label: String) = settingsStore.setLastBackupLabel(label)
 }

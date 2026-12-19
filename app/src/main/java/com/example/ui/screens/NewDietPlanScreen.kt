@@ -5,11 +5,13 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -21,6 +23,11 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.VerticalDivider
+import com.example.data.ClinicalEngine
+import com.example.ui.components.MacroDonutRingChart
+import com.example.ui.components.SunkitaCard
+import kotlin.math.roundToInt
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
@@ -72,6 +79,7 @@ fun NewDietPlanScreen(
     onBackToPlans: () -> Unit,
     onOpenTemplates: () -> Unit,
     onSaveAsTemplate: () -> Unit,
+    onPreviewPdf: () -> Unit = {},
 ) {
     val context = LocalContext.current
     var showDiscardDialog by remember { mutableStateOf(false) }
@@ -88,146 +96,168 @@ fun NewDietPlanScreen(
             onSyncClick = onSyncClick,
         )
 
-        Column(
-            modifier = Modifier
-                .weight(1f)
-                .verticalScroll(scrollState)
-                .padding(horizontal = 16.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            // Page Header Row
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    modifier = Modifier.weight(1f),
-                ) {
-                    Surface(
-                        onClick = onBackToPlans,
-                        shape = RoundedCornerShape(10.dp),
-                        color = MaterialTheme.colorScheme.surface,
-                        border = BorderStroke(1.dp, SunkitaColors.semantic.border),
-                    ) {
-                        Box(modifier = Modifier.padding(10.dp), contentAlignment = Alignment.Center) {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                                contentDescription = stringResource(R.string.cd_back),
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.size(20.dp),
-                            )
-                        }
-                    }
-                    Text(
-                        text = if (draft.id == 0L) "New Diet Plan" else "Diet Plan",
-                        style = MaterialTheme.typography.headlineMedium,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
+        BoxWithConstraints(modifier = Modifier.weight(1f).fillMaxWidth()) {
+            val isDualPane = maxWidth >= 840.dp
 
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Surface(
-                        onClick = { viewModel.saveDraftPlan(PlanStatus.DRAFT) },
-                        shape = RoundedCornerShape(8.dp),
-                        color = MaterialTheme.colorScheme.primaryContainer,
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)),
-                        modifier = Modifier.testTag("btn_save_draft"),
-                    ) {
-                        Text(
-                            text = "Save Draft",
-                            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
-                            color = MaterialTheme.colorScheme.onPrimaryContainer,
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 10.dp),
-                            maxLines = 1,
-                        )
+            if (isDualPane) {
+                Row(modifier = Modifier.fillMaxSize()) {
+                    // Left supporting pane: Patient summary + live nutrition snapshot
+                    val totals = remember(draft.meals) { ClinicalEngine.sumMeals(draft.meals) }
+                    val bmi = remember(draft.heightCm, draft.weightKg) {
+                        ClinicalEngine.computeAsianIndianBmi(draft.heightCm, draft.weightKg)
                     }
-                    Surface(
-                        onClick = { showDiscardDialog = true },
-                        shape = RoundedCornerShape(8.dp),
-                        color = MaterialTheme.colorScheme.surface,
-                        border = BorderStroke(1.dp, SunkitaColors.semantic.border),
-                        modifier = Modifier.testTag("btn_discard"),
-                    ) {
-                        Text(
-                            text = "Discard",
-                            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
-                            color = SunkitaColors.semantic.error,
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 10.dp),
-                            maxLines = 1,
-                        )
-                    }
-                }
-            }
-
-            // Segmented 3-Tab Toggle
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(SunkitaColors.semantic.surfaceContainer)
-                    .padding(4.dp),
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                val tabs = listOf(
-                    BuilderTab.DETAILS to "Details",
-                    BuilderTab.PLAN to "Diet Plan",
-                    BuilderTab.REVIEW to "Review & Export",
-                )
-                tabs.forEach { (tab, label) ->
-                    val selected = draft.activeTab == tab
-                    Surface(
-                        onClick = { viewModel.updateDraft { it.copy(activeTab = tab) } },
+                    Column(
                         modifier = Modifier
-                            .weight(1f)
-                            .height(44.dp)
-                            .testTag("builder_tab_${tab.name.lowercase()}"),
-                        shape = RoundedCornerShape(10.dp),
-                        color = if (selected) MaterialTheme.colorScheme.surface else Color.Transparent,
-                        border = if (selected) BorderStroke(1.dp, SunkitaColors.semantic.border) else null,
+                            .weight(0.34f)
+                            .fillMaxHeight()
+                            .verticalScroll(rememberScrollState())
+                            .padding(start = 16.dp, end = 12.dp, top = 8.dp, bottom = 16.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
-                        Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 4.dp)) {
-                            Text(
-                                text = label,
-                                style = MaterialTheme.typography.labelMedium.copy(
-                                    fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-                                ),
-                                color = if (selected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
+                        SunkitaCard {
+                            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Text(
+                                    text = draft.patientName.ifBlank { "New Patient" },
+                                    style = MaterialTheme.typography.titleLarge,
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                )
+                                Text(
+                                    text = "${draft.opdId} · ${draft.age} yr · ${draft.sex}",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                                Text(
+                                    text = "BMI ${bmi.value} (${bmi.category}) · ${draft.activityLevel}",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                                if (draft.conditions.isNotEmpty()) {
+                                    Text(
+                                        text = draft.conditions.joinToString(" · "),
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = MaterialTheme.colorScheme.primary,
+                                    )
+                                }
+                            }
+                        }
+
+                        SunkitaCard {
+                            Column(
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(10.dp),
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                Text(
+                                    text = "Live Nutrition Totals",
+                                    style = MaterialTheme.typography.titleLarge,
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                )
+                                MacroDonutRingChart(
+                                    totalKcal = totals.kcal.roundToInt(),
+                                    carbsG = totals.carbsG,
+                                    proteinG = totals.proteinG,
+                                    fatG = totals.fatG,
+                                    fibreG = totals.fibreG,
+                                )
+                                Text(
+                                    text = "Target: %,d kcal · %s".format(draft.targetKcal, draft.equation),
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                                Text(
+                                    text = "Na+ ${totals.sodiumMg.roundToInt()}/${draft.sodiumLimitMg} mg · K+ ${totals.potassiumMg.roundToInt()}/${draft.potassiumLimitMg} mg",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = if (totals.potassiumMg > draft.potassiumLimitMg || totals.sodiumMg > draft.sodiumLimitMg) {
+                                        SunkitaColors.semantic.error
+                                    } else {
+                                        SunkitaColors.semantic.success
+                                    },
+                                )
+                            }
                         }
                     }
+
+                    VerticalDivider(thickness = 1.dp, color = SunkitaColors.semantic.border)
+
+                    // Right active consultation pane
+                    Column(
+                        modifier = Modifier
+                            .weight(0.66f)
+                            .fillMaxHeight()
+                            .verticalScroll(scrollState)
+                            .padding(horizontal = 16.dp, vertical = 8.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        BuilderHeaderAndTabs(
+                            draft = draft,
+                            viewModel = viewModel,
+                            onBackToPlans = onBackToPlans,
+                            onShowDiscard = { showDiscardDialog = true },
+                        )
+                        when (draft.activeTab) {
+                            BuilderTab.DETAILS -> PatientDetailsTab(
+                                draft = draft,
+                                viewModel = viewModel,
+                                onOpenTemplates = onOpenTemplates,
+                            )
+                            BuilderTab.PLAN -> DietBuilderTab(
+                                draft = draft,
+                                foods = foods,
+                                recipes = recipes,
+                                viewModel = viewModel,
+                            )
+                            BuilderTab.REVIEW -> ReviewExportTab(
+                                draft = draft,
+                                viewModel = viewModel,
+                                onSavePlan = {
+                                    viewModel.saveDraftPlan(PlanStatus.ACTIVE) { onBackToPlans() }
+                                },
+                                onSaveAsTemplate = onSaveAsTemplate,
+                                onPreviewPdf = onPreviewPdf,
+                            )
+                        }
+                        Spacer(modifier = Modifier.height(12.dp))
+                    }
+                }
+            } else {
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .verticalScroll(scrollState)
+                        .padding(horizontal = 16.dp, vertical = 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    BuilderHeaderAndTabs(
+                        draft = draft,
+                        viewModel = viewModel,
+                        onBackToPlans = onBackToPlans,
+                        onShowDiscard = { showDiscardDialog = true },
+                    )
+                    when (draft.activeTab) {
+                        BuilderTab.DETAILS -> PatientDetailsTab(
+                            draft = draft,
+                            viewModel = viewModel,
+                            onOpenTemplates = onOpenTemplates,
+                        )
+                        BuilderTab.PLAN -> DietBuilderTab(
+                            draft = draft,
+                            foods = foods,
+                            recipes = recipes,
+                            viewModel = viewModel,
+                        )
+                        BuilderTab.REVIEW -> ReviewExportTab(
+                            draft = draft,
+                            viewModel = viewModel,
+                            onSavePlan = {
+                                viewModel.saveDraftPlan(PlanStatus.ACTIVE) { onBackToPlans() }
+                            },
+                            onSaveAsTemplate = onSaveAsTemplate,
+                            onPreviewPdf = onPreviewPdf,
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(12.dp))
                 }
             }
-
-            when (draft.activeTab) {
-                BuilderTab.DETAILS -> PatientDetailsTab(
-                    draft = draft,
-                    viewModel = viewModel,
-                    onOpenTemplates = onOpenTemplates,
-                )
-                BuilderTab.PLAN -> DietBuilderTab(
-                    draft = draft,
-                    foods = foods,
-                    recipes = recipes,
-                    viewModel = viewModel,
-                )
-                BuilderTab.REVIEW -> ReviewExportTab(
-                    draft = draft,
-                    viewModel = viewModel,
-                    onSavePlan = {
-                        viewModel.saveDraftPlan(PlanStatus.ACTIVE) { onBackToPlans() }
-                    },
-                    onSaveAsTemplate = onSaveAsTemplate,
-                )
-            }
-
-            Spacer(modifier = Modifier.height(12.dp))
         }
 
         // Sticky Bottom Action Bar
@@ -355,5 +385,121 @@ fun NewDietPlanScreen(
                 }
             },
         )
+    }
+}
+
+@Composable
+private fun BuilderHeaderAndTabs(
+    draft: DraftPlanState,
+    viewModel: SunkitaViewModel,
+    onBackToPlans: () -> Unit,
+    onShowDiscard: () -> Unit,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween,
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.weight(1f),
+        ) {
+            Surface(
+                onClick = onBackToPlans,
+                shape = RoundedCornerShape(10.dp),
+                color = MaterialTheme.colorScheme.surface,
+                border = BorderStroke(1.dp, SunkitaColors.semantic.border),
+            ) {
+                Box(modifier = Modifier.padding(10.dp), contentAlignment = Alignment.Center) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                        contentDescription = stringResource(R.string.cd_back),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(20.dp),
+                    )
+                }
+            }
+            Text(
+                text = if (draft.id == 0L) "New Diet Plan" else "Diet Plan",
+                style = MaterialTheme.typography.headlineMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Surface(
+                onClick = { viewModel.saveDraftPlan(PlanStatus.DRAFT) },
+                shape = RoundedCornerShape(8.dp),
+                color = MaterialTheme.colorScheme.primaryContainer,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)),
+                modifier = Modifier.testTag("btn_save_draft"),
+            ) {
+                Text(
+                    text = "Save Draft",
+                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 10.dp),
+                    maxLines = 1,
+                )
+            }
+            Surface(
+                onClick = onShowDiscard,
+                shape = RoundedCornerShape(8.dp),
+                color = MaterialTheme.colorScheme.surface,
+                border = BorderStroke(1.dp, SunkitaColors.semantic.border),
+                modifier = Modifier.testTag("btn_discard"),
+            ) {
+                Text(
+                    text = "Discard",
+                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                    color = SunkitaColors.semantic.error,
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 10.dp),
+                    maxLines = 1,
+                )
+            }
+        }
+    }
+
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(14.dp))
+            .background(SunkitaColors.semantic.surfaceContainer)
+            .padding(4.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        val tabs = listOf(
+            BuilderTab.DETAILS to "Details",
+            BuilderTab.PLAN to "Diet Plan",
+            BuilderTab.REVIEW to "Review & Export",
+        )
+        tabs.forEach { (tab, label) ->
+            val selected = draft.activeTab == tab
+            Surface(
+                onClick = { viewModel.updateDraft { it.copy(activeTab = tab) } },
+                modifier = Modifier
+                    .weight(1f)
+                    .height(44.dp)
+                    .testTag("builder_tab_${tab.name.lowercase()}"),
+                shape = RoundedCornerShape(10.dp),
+                color = if (selected) MaterialTheme.colorScheme.surface else Color.Transparent,
+                border = if (selected) BorderStroke(1.dp, SunkitaColors.semantic.border) else null,
+            ) {
+                Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 4.dp)) {
+                    Text(
+                        text = label,
+                        style = MaterialTheme.typography.labelMedium.copy(
+                            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                        ),
+                        color = if (selected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+        }
     }
 }
