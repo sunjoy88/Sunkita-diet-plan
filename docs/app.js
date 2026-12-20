@@ -209,7 +209,7 @@
       // Keep clean default static content when previewed before CI runs
     });
 
-  // Gracefully swap placeholder slots when real screenshots are uploaded
+  // Gracefully swap stylized mockups when real screenshots are uploaded
   var screenshotImages = document.querySelectorAll(".screenshot-img");
   screenshotImages.forEach(function (img) {
     var screen = img.closest(".device-screen");
@@ -236,4 +236,24 @@
       img.addEventListener("error", markMissing);
     }
   });
+
+  // Gentle scroll reveal animations (respects reduced motion)
+  var revealItems = document.querySelectorAll(".reveal");
+  var reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (reduceMotion || !("IntersectionObserver" in window)) {
+    revealItems.forEach(function (el) { el.classList.add("is-visible"); });
+  } else {
+    var observer = new IntersectionObserver(
+      function (entries) {
+        entries.forEach(function (entry) {
+          if (entry.isIntersecting) {
+            entry.target.classList.add("is-visible");
+            observer.unobserve(entry.target);
+          }
+        });
+      },
+      { threshold: 0.12, rootMargin: "0px 0px -24px 0px" }
+    );
+    revealItems.forEach(function (el) { observer.observe(el); });
+  }
 })();

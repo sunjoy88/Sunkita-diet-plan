@@ -179,7 +179,9 @@ private fun PatientAnthropometricsCard(draft: DraftPlanState, viewModel: Sunkita
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text("Patient", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface)
-                Text(draft.opdId.ifBlank { "OPD-NEW" }, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (draft.opdId.isNotBlank()) {
+                    Text(draft.opdId.trim(), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
             }
 
             ClinicalTextField(
@@ -188,6 +190,13 @@ private fun PatientAnthropometricsCard(draft: DraftPlanState, viewModel: Sunkita
                 placeholder = "Enter full name or patient ID",
                 onValueChange = { name -> viewModel.updateDraft { it.copy(patientName = name) } },
                 errorText = stepErrors["patientName"],
+            )
+
+            ClinicalTextField(
+                label = "OPD Number (optional)",
+                value = draft.opdId,
+                placeholder = "Leave blank if not assigned",
+                onValueChange = { opd -> viewModel.updateDraft { it.copy(opdId = opd) } },
             )
 
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

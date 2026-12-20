@@ -21,11 +21,10 @@
     (function () {
       try {
         var saved = localStorage.getItem("sunkita-theme");
-        var prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
-        var theme = saved === "dark" || saved === "light" ? saved : (prefersDark ? "dark" : "light");
+        var theme = saved === "dark" || saved === "light" ? saved : "light";
         document.documentElement.setAttribute("data-theme", theme);
       } catch (e) {
-        // Leave default light theme
+        document.documentElement.setAttribute("data-theme", "light");
       }
     })();
   </script>
@@ -64,18 +63,18 @@
   </header>
 
   <main id="top">
-    <!-- Hero & Download -->
+    <!-- Hero & Visual Showcase -->
     <section class="hero">
       <div class="container hero-grid">
-        <div class="hero-copy">
+        <div class="hero-copy reveal">
           <div class="status-pill-row">
             <span class="pill pill-accent" id="version-badge">v2.4 · Latest</span>
             <span class="pill pill-neutral">Native Android · Offline-First</span>
           </div>
 
-          <h1>Precision Clinical Diet Plans, Built for Offline Practice.</h1>
+          <h1>Precision Clinical Diet Plans, Crafted for Real Indian Practice.</h1>
           <p class="hero-subtitle">
-            Sunkita helps Indian clinical dietitians build, audit, print, and share accurate patient meal plans during short consultations—with strict RAW vs. COOKED nutrition data and zero cloud lock-in.
+            Build, audit, auto-save, print, and share accurate patient meal plans in minutes—powered by strict <strong>RAW vs. COOKED</strong> nutrition composition data and complete on-device privacy.
           </p>
 
           <div class="cta-row">
@@ -88,143 +87,221 @@
               <span class="btn-icon" aria-hidden="true">↓</span>
               <span id="download-btn-label">Download Latest APK</span>
             </a>
-            <a class="btn btn-secondary" href="#changelog">View Changelog</a>
+            <a class="btn btn-secondary" href="#showcase">Explore App Screens</a>
           </div>
 
           <p class="download-meta" id="build-meta-line">
             Android 7.0+ (API 24) · Universal APK · Built automatically via GitHub Actions
           </p>
+
+          <div class="hero-highlights">
+            <div class="hero-stat">
+              <strong class="tabular">315+</strong>
+              <span>Bundled USDA core foods</span>
+            </div>
+            <div class="hero-stat">
+              <strong class="tabular">67+</strong>
+              <span>Clinical lab parameters</span>
+            </div>
+            <div class="hero-stat">
+              <strong>AES-256</strong>
+              <span>Encrypted local backups</span>
+            </div>
+          </div>
         </div>
 
-        <aside class="hero-card" aria-label="Latest build summary">
-          <div class="hero-card-header">
+        <div class="hero-visual reveal">
+          <div class="hero-photo-frame">
             <img
-              src="./assets/ic_sunkita_mark_clean.png"
-              alt=""
-              class="mark-emblem"
-              width="44"
-              height="44"
+              src="./assets/images/hero-indian-thali.jpg"
+              alt="Overhead editorial view of a balanced Indian clinical nutrition bowl with moong dal, brown rice, spinach paneer, avocado, seeds, and raita"
+              class="hero-photo"
+              loading="eager"
             />
-            <div>
-              <h2 class="card-kicker">Latest Build</h2>
-              <p class="card-title" id="card-version-title">Sunkita v2.4</p>
-            </div>
-            <span class="pill pill-success">Offline Ready</span>
           </div>
 
-          <dl class="meta-list">
-            <div class="meta-row">
-              <dt>Build Date</dt>
-              <dd class="tabular" id="meta-build-date">Pending CI publish</dd>
+          <aside class="hero-card hero-card-floating" aria-label="Latest build summary">
+            <div class="hero-card-header">
+              <img
+                src="./assets/ic_sunkita_mark_clean.png"
+                alt=""
+                class="mark-emblem"
+                width="38"
+                height="38"
+              />
+              <div>
+                <h2 class="card-kicker">Latest Build</h2>
+                <p class="card-title" id="card-version-title">Sunkita v2.4</p>
+              </div>
+              <span class="pill pill-success">Offline Ready</span>
             </div>
-            <div class="meta-row">
-              <dt>Package Size</dt>
-              <dd class="tabular" id="meta-apk-size">—</dd>
-            </div>
-            <div class="meta-row">
-              <dt>Commit</dt>
-              <dd class="tabular mono" id="meta-commit-sha">—</dd>
-            </div>
-            <div class="meta-row">
-              <dt>Databases</dt>
-              <dd>IFCT 2017 · Anuvaad INDB · USDA · CoFID</dd>
-            </div>
-          </dl>
 
-          <div class="checksum-box">
-            <div class="checksum-header">
-              <span class="checksum-label">APK SHA-256 Checksum</span>
-              <button
-                id="copy-checksum-btn"
-                class="btn-copy"
-                type="button"
-                aria-label="Copy APK SHA-256 checksum"
-              >
-                Copy
-              </button>
+            <dl class="meta-list meta-list-compact">
+              <div class="meta-row">
+                <dt>Build Date</dt>
+                <dd class="tabular" id="meta-build-date">Pending CI publish</dd>
+              </div>
+              <div class="meta-row">
+                <dt>Package</dt>
+                <dd class="tabular" id="meta-apk-size">—</dd>
+              </div>
+              <div class="meta-row">
+                <dt>Commit</dt>
+                <dd class="tabular mono" id="meta-commit-sha">—</dd>
+              </div>
+            </dl>
+
+            <div class="checksum-box">
+              <div class="checksum-header">
+                <span class="checksum-label">APK SHA-256</span>
+                <button
+                  id="copy-checksum-btn"
+                  class="btn-copy"
+                  type="button"
+                  aria-label="Copy APK SHA-256 checksum"
+                >
+                  Copy
+                </button>
+              </div>
+              <code class="checksum-value mono" id="meta-sha256">Generated on next GitHub Actions build</code>
             </div>
-            <code class="checksum-value mono" id="meta-sha256">Generated on next GitHub Actions build</code>
+          </aside>
+        </div>
+      </div>
+    </section>
+
+    <!-- Editorial Raw Ingredients Story Banner -->
+    <section class="story-band">
+      <div class="container">
+        <div class="ingredients-banner reveal">
+          <img
+            src="./assets/images/raw-ingredients-flatlay.jpg"
+            alt="Overhead sunlit flatlay of raw Indian whole grains, red lentils, green moong, rolled oats, quinoa, spinach, almonds, chia seeds, lemon, and fresh herbs"
+            class="ingredients-bg"
+            loading="lazy"
+          />
+          <div class="ingredients-scrim" aria-hidden="true"></div>
+          <div class="ingredients-copy">
+            <span class="section-eyebrow">Verified Composition Science</span>
+            <h2>Every gram grounded in real Indian &amp; global food tables.</h2>
+            <p>
+              Separate raw ingredients from cooked dishes automatically—eliminating yield conversion guesswork across dals, grains, vegetables, and home-cooked recipes.
+            </p>
+            <div class="source-pill-row">
+              <span class="pill pill-surface">IFCT 2017</span>
+              <span class="pill pill-surface">Anuvaad INDB</span>
+              <span class="pill pill-surface">USDA Baseline</span>
+              <span class="pill pill-surface">UK CoFID 2021</span>
+            </div>
           </div>
-        </aside>
+        </div>
       </div>
     </section>
 
     <!-- Core Features -->
     <section id="features" class="section">
       <div class="container">
-        <div class="section-heading">
+        <div class="section-heading reveal">
           <span class="section-eyebrow">Clinical Workspace</span>
           <h2>Everything needed for fast outpatient nutrition rounds</h2>
           <p>
-            Designed natively with Kotlin, Jetpack Compose, Material Design 3, and local Room storage for instant responsiveness on phones, foldables, and tablets.
+            Built natively with Kotlin, Jetpack Compose, Material Design 3, and local Room storage for instant responsiveness across phones, foldables, and tablets.
           </p>
         </div>
 
         <div class="feature-grid">
-          <article class="feature-card">
+          <article class="feature-card reveal">
             <div class="feature-icon" aria-hidden="true">◉</div>
             <h3>Indian &amp; Global Food Engine</h3>
             <p>
-              Combines IFCT 2017, Anuvaad INDB, USDA, and UK CoFID references with strict <strong>RAW</strong> vs. <strong>COOKED</strong> separation and realistic household measure scaling.
+              Ships with a curated offline USDA baseline plus one-tap sync for IFCT 2017, Anuvaad INDB, and UK CoFID with strict <strong>RAW</strong> vs. <strong>COOKED</strong> tagging.
             </p>
           </article>
 
-          <article class="feature-card">
+          <article class="feature-card reveal">
             <div class="feature-icon" aria-hidden="true">⚖</div>
             <h3>Asian Indian Guardrails</h3>
             <p>
-              Computes Asian Indian BMI cutoffs and supports ICMR-NIN 2020, Mifflin-St Jeor, and Adjusted Body Weight targets with composable sodium/potassium ceilings.
+              Computes Asian Indian BMI cutoffs and supports ICMR-NIN 2020, Mifflin-St Jeor, and Adjusted Body Weight targets with sodium and potassium ceilings.
             </p>
           </article>
 
-          <article class="feature-card">
-            <div class="feature-icon" aria-hidden="true">▤</div>
-            <h3>Templates &amp; Cooked Recipes</h3>
+          <article class="feature-card reveal">
+            <div class="feature-icon" aria-hidden="true">↺</div>
+            <h3>Instant Auto-Save Drafts</h3>
             <p>
-              Build reusable condition-tagged diet templates, compute yield-adjusted recipes from raw ingredients, and schedule flexible multi-slot daily menus.
+              Switch apps, take a call, or step back mid-consultation—Sunkita automatically saves your active diet plan as a Draft so nothing is ever lost.
             </p>
           </article>
 
-          <article class="feature-card">
+          <article class="feature-card reveal">
             <div class="feature-icon" aria-hidden="true">⎙</div>
             <h3>PDF Preview &amp; Native Print</h3>
             <p>
-              Preview generated multi-page patient charts with pinch-to-zoom right inside the app, print via Android Print Spooler, or share with optional lab redaction.
+              Preview multi-page patient charts with pinch-to-zoom inside the app, redact labs when sharing, or print directly through Android Print Spooler.
             </p>
           </article>
 
-          <article class="feature-card">
+          <article class="feature-card reveal">
             <div class="feature-icon" aria-hidden="true">◫</div>
             <h3>Phone &amp; Tablet List-Detail</h3>
             <p>
-              Switches smoothly from a phone-first bottom navigation bar to a side navigation rail, patient list-detail split view, and dual-pane consultation workspace on tablets.
+              Adapts smoothly from a thumb-friendly phone layout to a side navigation rail, patient list-detail split view, and dual-pane consultation builder on tablets.
             </p>
           </article>
 
-          <article class="feature-card">
-            <div class="feature-icon" aria-hidden="true">◷</div>
-            <h3>Widget &amp; Adaptive Theme</h3>
+          <article class="feature-card reveal">
+            <div class="feature-icon" aria-hidden="true">⚗</div>
+            <h3>Lab Catalog &amp; Dynamic Alerts</h3>
             <p>
-              Includes a resizable home screen widget with deep links to recent patient plans, WorkManager Wi-Fi maintenance, system dark mode, and Material You colors.
+              Pick from 67+ clinical lab tests across 9 panels with auto-filled units and reference ranges, or add custom clinic parameters with live conflict checks.
             </p>
           </article>
+        </div>
+
+        <!-- Editorial In-Practice Imagery Duo -->
+        <div class="lifestyle-duo">
+          <figure class="lifestyle-card reveal">
+            <img
+              src="./assets/images/phone-mockup-duo.jpg"
+              alt="Two minimalist Android smartphones resting on warm linen beside olive leaves showing bright sage-green nutrition dashboards"
+              loading="lazy"
+            />
+            <figcaption>
+              <span class="lifestyle-tag">Mobile-First Consultation</span>
+              <h3>Thumb-friendly bottom search &amp; instant macro rings</h3>
+            </figcaption>
+          </figure>
+
+          <figure class="lifestyle-card reveal">
+            <img
+              src="./assets/images/tablet-workspace-scene.jpg"
+              alt="Bright sunlit dietitian desk with a sleek tablet showing a split-pane sage-green macro ring layout beside tea, almonds, and blueberries"
+              loading="lazy"
+            />
+            <figcaption>
+              <span class="lifestyle-tag">Tablet &amp; Foldable Ready</span>
+              <h3>Dual-pane workspace with live patient &amp; nutrient sidebar</h3>
+            </figcaption>
+          </figure>
         </div>
       </div>
     </section>
 
-    <!-- Feature Showcase -->
+    <!-- Feature Showcase: Stylized Olive-Sage Mockups (Auto-Swaps With Real PNG Screenshots) -->
     <section id="showcase" class="section section-tinted">
       <div class="container">
-        <div class="section-heading">
+        <div class="section-heading reveal">
           <span class="section-eyebrow">App Showcase</span>
-          <h2>Explore Sunkita across phone and tablet screens</h2>
+          <h2>See Sunkita across phone and tablet screens</h2>
           <p>
-            Drop PNG screenshots into <code>docs/assets/screenshots/</code> to populate each device frame automatically on the next GitHub Pages publish.
+            Styled previews modeled directly on Sunkita's light olive-sage interface. Drop real PNG captures into <code>docs/assets/screenshots/</code> anytime to swap any frame automatically.
           </p>
         </div>
 
         <div class="showcase-grid">
-          <figure class="showcase-card">
+          <!-- 1. Home & Dashboard -->
+          <figure class="showcase-card reveal">
             <div class="device-frame device-frame-phone">
               <div class="device-notch" aria-hidden="true"></div>
               <div class="device-screen">
@@ -234,21 +311,56 @@
                   loading="lazy"
                   class="screenshot-img"
                 />
-                <div class="screenshot-fallback">
-                  <span class="fallback-icon" aria-hidden="true">⌂</span>
-                  <span class="fallback-title">Home &amp; Dashboard</span>
-                  <span class="fallback-file mono">home.png</span>
-                  <span class="fallback-hint">9:19.5 phone portrait</span>
+                <div class="ui-mockup">
+                  <div class="mk-topbar">
+                    <span class="mk-brand">sunkita</span>
+                    <span class="mk-pill-ok">● Synced</span>
+                  </div>
+                  <div class="mk-hero-block">
+                    <div class="mk-title-lg">Precision Clinical Diet Plans</div>
+                    <div class="mk-sub">Build, audit, and share offline-first Indian meal plans.</div>
+                    <div class="mk-btn-row">
+                      <span class="mk-btn-primary">+ New Plan</span>
+                      <span class="mk-btn-outline">Library</span>
+                    </div>
+                  </div>
+                  <div class="mk-card">
+                    <div class="mk-kicker">RECENT PLAN</div>
+                    <div class="mk-row-between">
+                      <div>
+                        <div class="mk-card-title">Ananya Sharma</div>
+                        <div class="mk-sub">1,650 kcal · DM + HTN</div>
+                      </div>
+                      <span class="mk-chip">Resume</span>
+                    </div>
+                  </div>
+                  <div class="mk-stat-row">
+                    <div class="mk-mini-card">
+                      <strong>315</strong>
+                      <span>USDA Core</span>
+                    </div>
+                    <div class="mk-mini-card">
+                      <strong>Offline</strong>
+                      <span>Room Ready</span>
+                    </div>
+                  </div>
+                  <div class="mk-bottom-nav">
+                    <span class="mk-nav-active">Home</span>
+                    <span>Plans</span>
+                    <span>Library</span>
+                    <span>Settings</span>
+                  </div>
                 </div>
               </div>
             </div>
             <figcaption class="showcase-caption">
               <h3>Home &amp; Dashboard</h3>
-              <p>Quick-launch recent patient plans, monitor dataset sync health, and jump straight into consultation workflows.</p>
+              <p>Quick-launch recent patient plans, monitor food database status, and jump straight into consultation workflows.</p>
             </figcaption>
           </figure>
 
-          <figure class="showcase-card">
+          <!-- 2. Diet Plan Builder & 24h Macro Donut -->
+          <figure class="showcase-card reveal">
             <div class="device-frame device-frame-phone">
               <div class="device-notch" aria-hidden="true"></div>
               <div class="device-screen">
@@ -258,21 +370,65 @@
                   loading="lazy"
                   class="screenshot-img"
                 />
-                <div class="screenshot-fallback">
-                  <span class="fallback-icon" aria-hidden="true">◔</span>
-                  <span class="fallback-title">Diet Plan Builder</span>
-                  <span class="fallback-file mono">diet-builder.png</span>
-                  <span class="fallback-hint">9:19.5 phone portrait</span>
+                <div class="ui-mockup">
+                  <div class="mk-topbar">
+                    <span class="mk-back">← New Plan</span>
+                    <span class="mk-chip-soft">Draft Saved</span>
+                  </div>
+                  <div class="mk-seg-tabs">
+                    <span>Details</span>
+                    <span class="active">Diet Plan</span>
+                    <span>Review</span>
+                  </div>
+                  <div class="mk-card mk-donut-card">
+                    <svg viewBox="0 0 80 80" class="mk-donut-svg" aria-hidden="true">
+                      <circle cx="40" cy="40" r="30" fill="none" stroke="#e6eadf" stroke-width="9"></circle>
+                      <circle cx="40" cy="40" r="30" fill="none" stroke="#5d7227" stroke-width="9" stroke-dasharray="104 188.5" stroke-dashoffset="0" transform="rotate(-90 40 40)"></circle>
+                      <circle cx="40" cy="40" r="30" fill="none" stroke="#2f6f6d" stroke-width="9" stroke-dasharray="42 188.5" stroke-dashoffset="-104" transform="rotate(-90 40 40)"></circle>
+                      <circle cx="40" cy="40" r="30" fill="none" stroke="#c27803" stroke-width="9" stroke-dasharray="32 188.5" stroke-dashoffset="-146" transform="rotate(-90 40 40)"></circle>
+                      <text x="40" y="38" text-anchor="middle" font-size="13" font-weight="700" fill="#181c14">1,580</text>
+                      <text x="40" y="49" text-anchor="middle" font-size="7" fill="#4e5647">kcal</text>
+                    </svg>
+                    <div class="mk-macro-grid">
+                      <div><i class="dot dot-c"></i><strong>198g</strong> Carbs</div>
+                      <div><i class="dot dot-p"></i><strong>74g</strong> Prot</div>
+                      <div><i class="dot dot-f"></i><strong>51g</strong> Fat</div>
+                      <div><i class="dot dot-fib"></i><strong>31g</strong> Fibre</div>
+                      <span class="mk-elec">Na⁺ 1,640mg</span>
+                      <span class="mk-elec">K⁺ 2,420mg</span>
+                    </div>
+                  </div>
+                  <div class="mk-slot-pills">
+                    <span>Breakfast</span>
+                    <span class="active">Lunch</span>
+                    <span>Dinner</span>
+                  </div>
+                  <div class="mk-meal-item">
+                    <div>
+                      <strong>Moong Dal, cooked</strong>
+                      <div class="mk-sub">1 katori · 150 g · 162 kcal</div>
+                    </div>
+                    <span class="mk-tag-cooked">COOKED</span>
+                  </div>
+                  <div class="mk-meal-item">
+                    <div>
+                      <strong>Phulka Roti, wheat</strong>
+                      <div class="mk-sub">2 pieces · 80 g · 238 kcal</div>
+                    </div>
+                    <span class="mk-tag-cooked">COOKED</span>
+                  </div>
+                  <div class="mk-bottom-cta">+ Add Food / Recipe</div>
                 </div>
               </div>
             </div>
             <figcaption class="showcase-caption">
               <h3>Diet Plan Builder &amp; Macro Donut</h3>
-              <p>Compact 24h calorie donut paired with color-coded Carbs, Protein, Fat, Fibre, Na⁺, and K⁺ targets above flexible meal slots.</p>
+              <p>Compact 24h calorie donut paired with color-coded Carbs, Protein, Fat, Fibre, Na⁺, and K⁺ targets above meal slots.</p>
             </figcaption>
           </figure>
 
-          <figure class="showcase-card">
+          <!-- 3. Add Food Bottom Sheet -->
+          <figure class="showcase-card reveal">
             <div class="device-frame device-frame-phone">
               <div class="device-notch" aria-hidden="true"></div>
               <div class="device-screen">
@@ -282,21 +438,60 @@
                   loading="lazy"
                   class="screenshot-img"
                 />
-                <div class="screenshot-fallback">
-                  <span class="fallback-icon" aria-hidden="true">⌕</span>
-                  <span class="fallback-title">Add Food Sheet</span>
-                  <span class="fallback-file mono">add-food.png</span>
-                  <span class="fallback-hint">9:19.5 phone portrait</span>
+                <div class="ui-mockup mk-sheet-bg">
+                  <div class="mk-sheet">
+                    <div class="mk-grabber"></div>
+                    <div class="mk-row-between">
+                      <strong>Add Food to Lunch</strong>
+                      <span class="mk-sub">✕</span>
+                    </div>
+                    <div class="mk-result-mini">
+                      <span>Spinach, raw</span>
+                      <span class="mk-tag-raw">RAW</span>
+                    </div>
+                    <div class="mk-card mk-detail-card">
+                      <div class="mk-row-between">
+                        <div>
+                          <div class="mk-card-title">Brown Rice, cooked</div>
+                          <div class="mk-sub">USDA · 1 bowl (150 g)</div>
+                        </div>
+                        <span class="mk-tag-cooked">COOKED</span>
+                      </div>
+                      <div class="mk-energy-bar">
+                        <span class="bar-c" style="width:76%"></span>
+                        <span class="bar-p" style="width:10%"></span>
+                        <span class="bar-f" style="width:10%"></span>
+                        <span class="bar-fib" style="width:4%"></span>
+                      </div>
+                      <div class="mk-chip-row">
+                        <span>C 35g</span>
+                        <span>P 4.2g</span>
+                        <span>F 1.4g</span>
+                        <span>Fib 2.7g</span>
+                      </div>
+                      <div class="mk-stepper-row">
+                        <span class="mk-step">−</span>
+                        <strong>150 g</strong>
+                        <span class="mk-step">+</span>
+                        <span class="mk-btn-primary">Add</span>
+                      </div>
+                    </div>
+                    <div class="mk-search-dock">
+                      <span>⌕ brown rice</span>
+                      <span class="mk-chip-soft">USDA</span>
+                    </div>
+                  </div>
                 </div>
               </div>
             </div>
             <figcaption class="showcase-caption">
               <h3>Add Food &amp; Visual Detail Card</h3>
-              <p>Thumb-friendly bottom search bar with an expand-on-select nutrition card featuring donut chart, energy split bar, and portion stepper.</p>
+              <p>Thumb-friendly bottom search bar with an expand-on-select nutrition card, energy split bar, and portion stepper.</p>
             </figcaption>
           </figure>
 
-          <figure class="showcase-card">
+          <!-- 4. Lab Master Catalog & Alerts -->
+          <figure class="showcase-card reveal">
             <div class="device-frame device-frame-phone">
               <div class="device-notch" aria-hidden="true"></div>
               <div class="device-screen">
@@ -306,21 +501,46 @@
                   loading="lazy"
                   class="screenshot-img"
                 />
-                <div class="screenshot-fallback">
-                  <span class="fallback-icon" aria-hidden="true">⚗</span>
-                  <span class="fallback-title">Labs &amp; Alerts</span>
-                  <span class="fallback-file mono">labs-alerts.png</span>
-                  <span class="fallback-hint">9:19.5 phone portrait</span>
+                <div class="ui-mockup">
+                  <div class="mk-topbar">
+                    <span class="mk-back">← Add Lab</span>
+                    <span class="mk-chip-soft">67 Tests</span>
+                  </div>
+                  <div class="mk-card">
+                    <div class="mk-kicker">SEARCHABLE CATALOG</div>
+                    <div class="mk-input-focus">HbA1c ▾</div>
+                    <div class="mk-dropdown">
+                      <div class="mk-dd-item active">
+                        <strong>HbA1c</strong>
+                        <span>Glycemic · % · 4.0–5.6</span>
+                      </div>
+                      <div class="mk-dd-item">
+                        <strong>Potassium (K⁺)</strong>
+                        <span>Electrolytes · mmol/L · 3.5–5.1</span>
+                      </div>
+                      <div class="mk-dd-item">
+                        <strong>Creatinine, Serum</strong>
+                        <span>Renal · mg/dL · 0.6–1.2</span>
+                      </div>
+                      <div class="mk-dd-custom">+ Custom Test (not in list)</div>
+                    </div>
+                  </div>
+                  <div class="mk-alert-card">
+                    <strong>⚠ Clinical Conflict Alert</strong>
+                    <span>K⁺ 5.4 mmol/L (High) — meal potassium exceeds 2,000 mg renal ceiling.</span>
+                  </div>
+                  <div class="mk-btn-primary mk-btn-block">Save Lab Parameter</div>
                 </div>
               </div>
             </div>
             <figcaption class="showcase-caption">
               <h3>Lab Master Catalog &amp; Alerts</h3>
-              <p>Search 67+ clinical lab parameters with auto-filled units and reference ranges, plus custom test entry and dynamic meal alerts.</p>
+              <p>Search 67+ clinical lab parameters with auto-filled units and reference ranges, plus custom tests and dynamic alerts.</p>
             </figcaption>
           </figure>
 
-          <figure class="showcase-card">
+          <!-- 5. PDF Preview & Android Print -->
+          <figure class="showcase-card reveal">
             <div class="device-frame device-frame-phone">
               <div class="device-notch" aria-hidden="true"></div>
               <div class="device-screen">
@@ -330,21 +550,42 @@
                   loading="lazy"
                   class="screenshot-img"
                 />
-                <div class="screenshot-fallback">
-                  <span class="fallback-icon" aria-hidden="true">⎙</span>
-                  <span class="fallback-title">PDF Preview &amp; Print</span>
-                  <span class="fallback-file mono">pdf-preview.png</span>
-                  <span class="fallback-hint">9:19.5 phone portrait</span>
+                <div class="ui-mockup">
+                  <div class="mk-topbar">
+                    <span class="mk-back">← PDF Preview</span>
+                    <span class="mk-sub">1 / 2</span>
+                  </div>
+                  <div class="mk-pdf-page">
+                    <div class="mk-pdf-hdr">
+                      <strong>sunkita</strong>
+                      <span>Clinical Diet Chart</span>
+                    </div>
+                    <div class="mk-pdf-line bold"></div>
+                    <div class="mk-pdf-line short"></div>
+                    <div class="mk-pdf-box">
+                      <div>1,650 kcal</div>
+                      <div>C 52% · P 20% · F 28%</div>
+                    </div>
+                    <div class="mk-pdf-rows">
+                      <span></span><span></span><span></span><span></span><span></span>
+                    </div>
+                    <div class="mk-pdf-redact">Labs hidden on patient PDF</div>
+                  </div>
+                  <div class="mk-btn-row">
+                    <span class="mk-btn-outline">Share</span>
+                    <span class="mk-btn-primary">Print PDF</span>
+                  </div>
                 </div>
               </div>
             </div>
             <figcaption class="showcase-caption">
               <h3>PDF Preview &amp; Android Print</h3>
-              <p>Inspect multi-page patient charts with pinch-to-zoom, toggle lab redaction, share via FileProvider, or print directly.</p>
+              <p>Inspect multi-page patient charts with pinch-to-zoom, optional lab redaction, FileProvider sharing, and direct printing.</p>
             </figcaption>
           </figure>
 
-          <figure class="showcase-card showcase-card-wide">
+          <!-- 6. Tablet Dual-Pane Workspace -->
+          <figure class="showcase-card showcase-card-wide reveal">
             <div class="device-frame device-frame-tablet">
               <div class="device-screen">
                 <img
@@ -353,17 +594,75 @@
                   loading="lazy"
                   class="screenshot-img"
                 />
-                <div class="screenshot-fallback">
-                  <span class="fallback-icon" aria-hidden="true">◫</span>
-                  <span class="fallback-title">Tablet Dual-Pane Workspace</span>
-                  <span class="fallback-file mono">tablet-layout.png</span>
-                  <span class="fallback-hint">16:10 tablet landscape</span>
+                <div class="ui-mockup mk-tablet">
+                  <div class="mk-rail">
+                    <span class="mk-rail-dot active">⌂</span>
+                    <span class="mk-rail-dot">☰</span>
+                    <span class="mk-rail-dot">◫</span>
+                    <span class="mk-rail-dot">⚙</span>
+                  </div>
+                  <div class="mk-pane-left">
+                    <div class="mk-card">
+                      <div class="mk-kicker">PATIENT SNAPSHOT</div>
+                      <div class="mk-card-title">Ananya Sharma</div>
+                      <div class="mk-sub">42 yr · Female · BMI 24.1</div>
+                      <div class="mk-chip-row">
+                        <span class="mk-chip-soft">Diabetes</span>
+                        <span class="mk-chip-soft">HTN</span>
+                      </div>
+                    </div>
+                    <div class="mk-card mk-donut-center">
+                      <svg viewBox="0 0 80 80" class="mk-donut-svg" aria-hidden="true">
+                        <circle cx="40" cy="40" r="30" fill="none" stroke="#e6eadf" stroke-width="9"></circle>
+                        <circle cx="40" cy="40" r="30" fill="none" stroke="#5d7227" stroke-width="9" stroke-dasharray="98 188.5" stroke-dashoffset="0" transform="rotate(-90 40 40)"></circle>
+                        <circle cx="40" cy="40" r="30" fill="none" stroke="#2f6f6d" stroke-width="9" stroke-dasharray="45 188.5" stroke-dashoffset="-98" transform="rotate(-90 40 40)"></circle>
+                        <circle cx="40" cy="40" r="30" fill="none" stroke="#c27803" stroke-width="9" stroke-dasharray="36 188.5" stroke-dashoffset="-143" transform="rotate(-90 40 40)"></circle>
+                        <text x="40" y="38" text-anchor="middle" font-size="13" font-weight="700" fill="#181c14">1,650</text>
+                        <text x="40" y="49" text-anchor="middle" font-size="7" fill="#4e5647">kcal</text>
+                      </svg>
+                      <div class="mk-sub">Na⁺ 1,640 / 2,000 mg · K⁺ Safe</div>
+                    </div>
+                  </div>
+                  <div class="mk-pane-right">
+                    <div class="mk-topbar">
+                      <strong>Lunch · 4 Items</strong>
+                      <span class="mk-btn-primary">+ Add Food</span>
+                    </div>
+                    <div class="mk-meal-item">
+                      <div>
+                        <strong>Yellow Moong Dal, cooked</strong>
+                        <div class="mk-sub">1.5 katori · 225 g · 243 kcal · P 15.8 g</div>
+                      </div>
+                      <span class="mk-tag-cooked">COOKED</span>
+                    </div>
+                    <div class="mk-meal-item">
+                      <div>
+                        <strong>Steamed Brown Rice</strong>
+                        <div class="mk-sub">1 bowl · 150 g · 184 kcal · C 38.4 g</div>
+                      </div>
+                      <span class="mk-tag-cooked">COOKED</span>
+                    </div>
+                    <div class="mk-meal-item">
+                      <div>
+                        <strong>Palak Paneer, light tadka</strong>
+                        <div class="mk-sub">1 bowl · 140 g · 212 kcal · P 12.1 g</div>
+                      </div>
+                      <span class="mk-tag-cooked">COOKED</span>
+                    </div>
+                    <div class="mk-meal-item">
+                      <div>
+                        <strong>Cucumber &amp; Pomegranate Raita</strong>
+                        <div class="mk-sub">1 small cup · 100 g · 68 kcal</div>
+                      </div>
+                      <span class="mk-tag-raw">RAW</span>
+                    </div>
+                  </div>
                 </div>
               </div>
             </div>
             <figcaption class="showcase-caption">
               <h3>Tablet Dual-Pane Workspace</h3>
-              <p>Adaptive side navigation rail, patient list-detail split view, and spacious multi-column builder tuned for clinics on tablets and foldables.</p>
+              <p>Adaptive side navigation rail, patient summary sidebar, live macro donut, and multi-column meal builder tuned for clinic tablets and foldables.</p>
             </figcaption>
           </figure>
         </div>
@@ -373,38 +672,54 @@
     <!-- Offline Privacy & Security -->
     <section id="privacy" class="section">
       <div class="container">
-        <div class="section-heading">
-          <span class="section-eyebrow">Privacy &amp; Security</span>
-          <h2>Patient records stay strictly on the clinician's device</h2>
-          <p>
-            No mandatory cloud accounts, no broad storage permissions, and verifiable encryption whenever you export backups.
-          </p>
-        </div>
+        <div class="privacy-split">
+          <div class="privacy-photo-card reveal">
+            <img
+              src="./assets/images/balanced-meal-prep.jpg"
+              alt="Three neatly portioned healthy Indian meal bowls with millet roti, roasted vegetables, sprouted moong salad, curd raita, and lemon-mint water"
+              loading="lazy"
+            />
+            <div class="privacy-photo-caption">
+              <span class="pill pill-surface">Private By Design</span>
+              <p>Zero cloud lock-in. Every patient record lives strictly on the clinician's device.</p>
+            </div>
+          </div>
 
-        <div class="privacy-grid">
-          <div class="privacy-item">
-            <h3>Local Room Database</h3>
-            <p>
-              All patient plans, lab parameters, templates, and custom recipes live offline in on-device storage with instant cold-start access even in zero-signal clinics.
-            </p>
-          </div>
-          <div class="privacy-item">
-            <h3>Biometric &amp; Screen Lock Gate</h3>
-            <p>
-              Optional AndroidX <code>BiometricPrompt</code> lock protects records and home screen widget deep links using fingerprint, face, or device credential fallback.
-            </p>
-          </div>
-          <div class="privacy-item">
-            <h3>AES-256-GCM Encrypted Backups</h3>
-            <p>
-              Export and restore full snapshots via Android's Storage Access Framework using passphrase-derived PBKDF2 keys and authenticated encryption—with strict validation before restore.
-            </p>
-          </div>
-          <div class="privacy-item">
-            <h3>Zero Broad Permissions</h3>
-            <p>
-              PDF sharing runs through scoped <code>FileProvider</code> URIs, backups use system file pickers, and patient-facing PDFs honor the <em>Hide Labs on PDF</em> privacy toggle.
-            </p>
+          <div class="privacy-content">
+            <div class="section-heading section-heading-left reveal">
+              <span class="section-eyebrow">Privacy &amp; Security</span>
+              <h2>Built to safeguard clinical records between every consultation</h2>
+              <p>
+                No mandatory accounts, no broad storage permissions, and automatic screen protection every time you step away.
+              </p>
+            </div>
+
+            <div class="privacy-grid">
+              <div class="privacy-item reveal">
+                <h3>Local Room Database</h3>
+                <p>
+                  All patient plans, labs, templates, and custom recipes live offline with instant cold-start access even in zero-signal clinics.
+                </p>
+              </div>
+              <div class="privacy-item reveal">
+                <h3>Always-On Resume Lock</h3>
+                <p>
+                  Optional Android biometric / screen-lock gate re-authenticates every time you leave and return, and hides previews in recent apps.
+                </p>
+              </div>
+              <div class="privacy-item reveal">
+                <h3>AES-256-GCM Backups</h3>
+                <p>
+                  Export and restore full snapshots via system file pickers using PBKDF2-derived keys and integrity validation before restore.
+                </p>
+              </div>
+              <div class="privacy-item reveal">
+                <h3>Honest Optional OPD IDs</h3>
+                <p>
+                  Patient identifiers stay blank unless you enter them—no synthetic OPD codes invented on plans, exports, or widgets.
+                </p>
+              </div>
+            </div>
           </div>
         </div>
       </div>
@@ -413,7 +728,7 @@
     <!-- Changelog -->
     <section id="changelog" class="section section-tinted">
       <div class="container">
-        <div class="section-heading">
+        <div class="section-heading reveal">
           <span class="section-eyebrow">Release History</span>
           <h2>Recent Changes</h2>
           <p id="changelog-caption">
@@ -421,19 +736,19 @@
           </p>
         </div>
 
-        <ol class="changelog-list" id="changelog-list">
+        <ol class="changelog-list reveal" id="changelog-list">
           <li class="changelog-item">
             <div class="changelog-meta">
               <span class="pill pill-accent">v2.4</span>
               <span class="tabular muted">Latest build</span>
             </div>
             <p class="changelog-message">
-              Native Android upgrade with encrypted JSON backups, biometric privacy lock, PDF preview &amp; Android Print, Material You dark mode, recent plans widget, WorkManager Wi-Fi sync, and tablet list-detail layout.
+              Native Android upgrade with immediate biometric/screen-lock re-authentication, auto-saved drafts, optional OPD numbers, bright light-theme defaults, 315 bundled USDA baseline foods, 67+ clinical lab tests, visual macro donuts, PDF preview &amp; print, and encrypted backups.
             </p>
           </li>
         </ol>
 
-        <div class="install-note">
+        <div class="install-note reveal">
           <strong>Installing on Android:</strong>
           Download the APK above, tap the file from your notification shade or Downloads folder, and allow installation from your browser if prompted by Android. To verify file integrity, compare its SHA-256 hash against the checksum shown in the hero card.
         </div>

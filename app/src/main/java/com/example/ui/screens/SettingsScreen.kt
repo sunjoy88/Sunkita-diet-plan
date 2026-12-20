@@ -94,6 +94,7 @@ fun SettingsScreen(
     onThemeModeSelected: (ThemeMode) -> Unit,
     onToggleDynamicColor: (Boolean) -> Unit,
     onToggleBiometricLock: (Boolean) -> Unit,
+    onRequestEnableLock: (onVerified: () -> Unit) -> Unit = { onVerified -> onVerified() },
     onExportBackup: (Uri, String) -> Unit,
     onDecryptBackup: (Uri, String, (Result<BackupSnapshot>) -> Unit) -> Unit,
     onConfirmRestore: (BackupSnapshot) -> Unit,
@@ -105,7 +106,7 @@ fun SettingsScreen(
 ) {
     val context = LocalContext.current
     val supportsDynamic = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
-    val canUseBiometric = remember(context) { BiometricAuthHelper.canAuthenticate(context) }
+    var showEnrollLockDialog by remember { mutableStateOf(false) }
 
     var showExportDialog by remember { mutableStateOf(false) }
     var exportPassphrase by remember { mutableStateOf("") }
@@ -252,16 +253,28 @@ fun SettingsScreen(
                         }
 
                         TogglePreferenceRow(
-                            label = "Biometric / Screen Lock",
+                            label = "Biometric / Screen Lock (re-lock every time)",
                             checked = settings.biometricLockEnabled,
                             enabled = true,
                             onCheckedChange = { enable ->
-                                if (enable && !canUseBiometric) {
-                                    onShowMessage("Enroll a screen lock or fingerprint in Android Settings first.")
+                                if (enable) {
+                                    if (!BiometricAuthHelper.canAuthenticate(context)) {
+                                        showEnrollLockDialog = true
+                                    } else {
+                                        onRequestEnableLock {
+                                            onToggleBiometricLock(true)
+                                        }
+                                    }
                                 } else {
-                                    onToggleBiometricLock(enable)
+                                    onToggleBiometricLock(false)
                                 }
                             },
+                        )
+
+                        Text(
+                            text = "Uses your Android fingerprint, face, or device PIN/pattern. Locks automatically every time you leave Sunkita and hides previews in recent apps.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
 
                         Text(
@@ -589,6 +602,43 @@ fun SettingsScreen(
                     modifier = Modifier.testTag("confirm_restore_apply_button"),
                 ) {
                     Text("Restore Now")
+                }
+            },
+        )
+    }
+
+    if (showEnrollLockDialog) {
+        AlertDialog(
+            onDismissRequest = { showEnrollLockDialog = false },
+            containerColor = MaterialTheme.colorScheme.surface,
+            title = {
+                Text("Set Up Device Screen Lock", style = MaterialTheme.typography.titleLarge)
+            },
+            text = {
+                Text(
+                    text = "Sunkita protects patient plans with your Android screen lock or biometrics (fingerprint, face, PIN, pattern, or password). Set one up in Android Security Settings, then return here to turn on App Lock.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            },
+            dismissButton = {
+                OutlinedButton(
+                    onClick = { showEnrollLockDialog = false },
+                    shape = RoundedCornerShape(10.dp),
+                ) {
+                    Text(stringResource(R.string.action_cancel))
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        showEnrollLockDialog = false
+                        BiometricAuthHelper.openSecuritySettings(context)
+                    },
+                    shape = RoundedCornerShape(10.dp),
+                    modifier = Modifier.testTag("btn_open_security_settings"),
+                ) {
+                    Text("Open Security Settings")
                 }
             },
         )

@@ -47,6 +47,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.example.R
+import com.example.data.ClinicalEngine
 import com.example.data.model.DietPlanEntity
 import com.example.ui.components.SunkitaTopHeader
 import com.example.ui.theme.SunkitaColors
@@ -342,7 +343,7 @@ fun LandingScreen(
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                             Text(
-                                text = "${recentPlan.patientName.ifBlank { "Untitled Draft" }} · ${recentPlan.opdId}",
+                                text = ClinicalEngine.formatPatientTitle(recentPlan.patientName, recentPlan.opdId),
                                 style = MaterialTheme.typography.labelLarge,
                                 color = MaterialTheme.colorScheme.onSurface,
                             )

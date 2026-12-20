@@ -1,6 +1,9 @@
 package com.example.ui.screens
 
 import android.content.Context
+import android.content.Intent
+import android.os.Build
+import android.provider.Settings
 import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricPrompt
 import androidx.compose.foundation.BorderStroke
@@ -52,20 +55,46 @@ object BiometricAuthHelper {
         return manager.canAuthenticate(AUTHENTICATORS) == BiometricManager.BIOMETRIC_SUCCESS
     }
 
+    fun openSecuritySettings(context: Context) {
+        val enrollIntent = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            Intent(Settings.ACTION_BIOMETRIC_ENROLL).apply {
+                putExtra(Settings.EXTRA_BIOMETRIC_AUTHENTICATORS_ALLOWED, AUTHENTICATORS)
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+        } else null
+        val fallbackIntent = Intent(Settings.ACTION_SECURITY_SETTINGS).apply {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        runCatching {
+            if (enrollIntent != null) {
+                context.startActivity(enrollIntent)
+            } else {
+                context.startActivity(fallbackIntent)
+            }
+        }.onFailure {
+            runCatching { context.startActivity(fallbackIntent) }
+        }
+    }
+
     fun showPrompt(
         activity: FragmentActivity,
+        title: String = "Unlock Sunkita",
+        subtitle: String = "Verify your identity to access patient diet plans",
         onSuccess: () -> Unit,
         onError: (String) -> Unit,
+        onFinished: () -> Unit = {},
     ) {
         val executor = ContextCompat.getMainExecutor(activity)
         val callback = object : BiometricPrompt.AuthenticationCallback() {
             override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
                 super.onAuthenticationSucceeded(result)
+                onFinished()
                 onSuccess()
             }
 
             override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
                 super.onAuthenticationError(errorCode, errString)
+                onFinished()
                 if (errorCode != BiometricPrompt.ERROR_USER_CANCELED &&
                     errorCode != BiometricPrompt.ERROR_NEGATIVE_BUTTON &&
                     errorCode != BiometricPrompt.ERROR_CANCELED
@@ -75,12 +104,17 @@ object BiometricAuthHelper {
             }
         }
         val promptInfo = BiometricPrompt.PromptInfo.Builder()
-            .setTitle("Unlock Sunkita")
-            .setSubtitle("Verify your identity to access patient diet plans")
+            .setTitle(title)
+            .setSubtitle(subtitle)
             .setAllowedAuthenticators(AUTHENTICATORS)
             .build()
 
-        BiometricPrompt(activity, executor, callback).authenticate(promptInfo)
+        runCatching {
+            BiometricPrompt(activity, executor, callback).authenticate(promptInfo)
+        }.onFailure { err ->
+            onFinished()
+            onError(err.message ?: "Unable to start system authentication.")
+        }
     }
 }
 

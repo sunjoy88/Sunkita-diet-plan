@@ -10,6 +10,7 @@ import android.view.View
 import android.widget.RemoteViews
 import com.example.MainActivity
 import com.example.R
+import com.example.data.ClinicalEngine
 import com.example.data.db.SunkitaDatabase
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -118,7 +119,7 @@ class RecentPlansWidgetProvider : AppWidgetProvider() {
                             views.setViewVisibility(rowId, View.GONE)
                         } else {
                             views.setViewVisibility(rowId, View.VISIBLE)
-                            views.setTextViewText(nameId, "${plan.patientName} · ${plan.opdId}")
+                            views.setTextViewText(nameId, ClinicalEngine.formatPatientTitle(plan.patientName, plan.opdId))
                             views.setTextViewText(metaStatus.first, "%,d kcal · %s".format(plan.targetKcal, plan.timestampLabel))
                             views.setTextViewText(metaStatus.second, plan.status)
 

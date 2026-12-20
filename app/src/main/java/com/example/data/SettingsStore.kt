@@ -23,7 +23,7 @@ data class ClinicalSettings(
     val hideLabsOnPdf: Boolean = true,
     val defaultEquation: String = "ICMR-NIN 2020",
     val lastSyncLabel: String = "Not synced yet",
-    val themeMode: ThemeMode = ThemeMode.SYSTEM,
+    val themeMode: ThemeMode = ThemeMode.LIGHT,
     val useDynamicColor: Boolean = false,
     val biometricLockEnabled: Boolean = false,
     val lastBackupLabel: String = "Never",
@@ -46,8 +46,8 @@ class SettingsStore(private val context: Context) {
     }
 
     val settings: Flow<ClinicalSettings> = context.settingsDataStore.data.map { prefs ->
-        val rawTheme = prefs[Keys.THEME_MODE] ?: ThemeMode.SYSTEM.name
-        val theme = ThemeMode.entries.firstOrNull { it.name == rawTheme } ?: ThemeMode.SYSTEM
+        val rawTheme = prefs[Keys.THEME_MODE] ?: ThemeMode.LIGHT.name
+        val theme = ThemeMode.entries.firstOrNull { it.name == rawTheme } ?: ThemeMode.LIGHT
         ClinicalSettings(
             autoSyncOnWifi = prefs[Keys.AUTO_SYNC] ?: true,
             hideLabsOnPdf = prefs[Keys.HIDE_LABS] ?: true,

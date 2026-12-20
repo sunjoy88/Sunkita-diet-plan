@@ -179,7 +179,7 @@ fun PdfPreviewScreen(
                                 overflow = TextOverflow.Ellipsis,
                             )
                             Text(
-                                text = "$patientName · $opdId",
+                                text = if (opdId.isNotBlank()) "$patientName · ${opdId.trim()}" else patientName.ifBlank { "Untitled Draft" },
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 maxLines = 1,

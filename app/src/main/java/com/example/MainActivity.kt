@@ -2,7 +2,7 @@ package com.example
 
 import android.content.Intent
 import android.os.Bundle
-import android.os.SystemClock
+import android.view.WindowManager
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.animation.Crossfade
@@ -21,7 +21,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -104,8 +103,6 @@ class MainActivity : FragmentActivity() {
     }
 }
 
-private const val LOCK_GRACE_MS = 60_000L
-
 @Composable
 private fun SunkitaAppRoot(
     activity: FragmentActivity,
@@ -118,8 +115,22 @@ private fun SunkitaAppRoot(
 
     var isUnlocked by remember { mutableStateOf(false) }
     var initializedLock by remember { mutableStateOf(false) }
-    var backgroundedAtElapsed by remember { mutableLongStateOf(0L) }
+    var isAuthPromptInFlight by remember { mutableStateOf(false) }
+    var promptCycle by remember { mutableStateOf(0) }
     var lockError by remember { mutableStateOf<String?>(null) }
+
+    // Hide patient content in Android Recents & screenshots while privacy lock is enabled
+    DisposableEffect(activity, settings.biometricLockEnabled) {
+        if (settings.biometricLockEnabled) {
+            activity.window.setFlags(
+                WindowManager.LayoutParams.FLAG_SECURE,
+                WindowManager.LayoutParams.FLAG_SECURE,
+            )
+        } else {
+            activity.window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        }
+        onDispose { }
+    }
 
     // Decide initial lock state once DataStore emits real settings
     LaunchedEffect(settings.biometricLockEnabled) {
@@ -131,20 +142,20 @@ private fun SunkitaAppRoot(
         }
     }
 
-    // Re-lock after returning from background past the 60s grace period
+    // Auto-save active draft and re-lock IMMEDIATELY every time the user leaves the app
     DisposableEffect(lifecycleOwner, settings.biometricLockEnabled) {
         val observer = LifecycleEventObserver { _, event ->
             when (event) {
                 Lifecycle.Event.ON_STOP -> {
-                    backgroundedAtElapsed = SystemClock.elapsedRealtime()
+                    viewModel.autoSaveDraftIfActive(silent = true)
+                    if (settings.biometricLockEnabled && !isAuthPromptInFlight) {
+                        isUnlocked = false
+                        lockError = null
+                    }
                 }
                 Lifecycle.Event.ON_START -> {
-                    if (settings.biometricLockEnabled && backgroundedAtElapsed > 0L) {
-                        val elapsed = SystemClock.elapsedRealtime() - backgroundedAtElapsed
-                        if (elapsed >= LOCK_GRACE_MS) {
-                            isUnlocked = false
-                            lockError = null
-                        }
+                    if (settings.biometricLockEnabled && !isUnlocked && !isAuthPromptInFlight) {
+                        promptCycle += 1
                     }
                 }
                 else -> Unit
@@ -154,36 +165,45 @@ private fun SunkitaAppRoot(
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
+    val launchPrompt: (String, String, () -> Unit) -> Unit = { title, subtitle, onSuccess ->
+        if (!isAuthPromptInFlight) {
+            isAuthPromptInFlight = true
+            lockError = null
+            BiometricAuthHelper.showPrompt(
+                activity = activity,
+                title = title,
+                subtitle = subtitle,
+                onSuccess = {
+                    lockError = null
+                    onSuccess()
+                },
+                onError = { err -> lockError = err },
+                onFinished = { isAuthPromptInFlight = false },
+            )
+        }
+    }
+
     val shouldShowLock = settings.biometricLockEnabled && !isUnlocked
-    val canAuth = remember(shouldShowLock) { BiometricAuthHelper.canAuthenticate(activity) }
+    val canAuth = remember(shouldShowLock, promptCycle) { BiometricAuthHelper.canAuthenticate(activity) }
 
     Crossfade(targetState = shouldShowLock, label = "lock_gate_fade") { locked ->
         if (locked) {
-            LaunchedEffect(canAuth) {
-                if (canAuth) {
-                    BiometricAuthHelper.showPrompt(
-                        activity = activity,
-                        onSuccess = {
-                            lockError = null
-                            isUnlocked = true
-                        },
-                        onError = { err -> lockError = err },
-                    )
+            LaunchedEffect(promptCycle, canAuth) {
+                if (canAuth && !isAuthPromptInFlight) {
+                    launchPrompt(
+                        "Unlock Sunkita",
+                        "Verify your identity to access patient diet plans",
+                    ) { isUnlocked = true }
                 }
             }
             BiometricLockScreen(
                 canAuthenticate = canAuth,
                 errorMessage = lockError,
                 onUnlockClick = {
-                    lockError = null
-                    BiometricAuthHelper.showPrompt(
-                        activity = activity,
-                        onSuccess = {
-                            lockError = null
-                            isUnlocked = true
-                        },
-                        onError = { err -> lockError = err },
-                    )
+                    launchPrompt(
+                        "Unlock Sunkita",
+                        "Verify your identity to access patient diet plans",
+                    ) { isUnlocked = true }
                 },
                 onDisableAndContinue = {
                     viewModel.setBiometricLockEnabled(false)
@@ -195,6 +215,15 @@ private fun SunkitaAppRoot(
                 viewModel = viewModel,
                 deepLinkPlanId = deepLinkPlanId,
                 onConsumeDeepLink = onConsumeDeepLink,
+                onRequestEnableLock = { onVerified ->
+                    launchPrompt(
+                        "Enable Privacy Lock",
+                        "Confirm your device screen lock or biometric to protect Sunkita",
+                    ) {
+                        isUnlocked = true
+                        onVerified()
+                    }
+                },
             )
         }
     }
@@ -205,6 +234,7 @@ private fun SunkitaApp(
     viewModel: SunkitaViewModel,
     deepLinkPlanId: Long?,
     onConsumeDeepLink: () -> Unit,
+    onRequestEnableLock: (onVerified: () -> Unit) -> Unit,
 ) {
     val navController = rememberNavController()
     val snackbarHostState = remember { SnackbarHostState() }
@@ -416,6 +446,7 @@ private fun SunkitaApp(
                                 onThemeModeSelected = { viewModel.setThemeMode(it) },
                                 onToggleDynamicColor = { viewModel.setUseDynamicColor(it) },
                                 onToggleBiometricLock = { viewModel.setBiometricLockEnabled(it) },
+                                onRequestEnableLock = onRequestEnableLock,
                                 onExportBackup = { uri, passphrase ->
                                     viewModel.exportEncryptedBackup(context, uri, passphrase)
                                 },

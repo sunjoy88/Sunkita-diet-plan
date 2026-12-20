@@ -314,4 +314,21 @@ object ClinicalEngine {
     }
 
     fun formatNumber(value: Int): String = "%,d".format(value)
+
+    /**
+     * Formats patient display label without fabricating or showing a dangling separator when OPD is blank.
+     */
+    fun formatPatientTitle(patientName: String, opdId: String): String {
+        val name = patientName.trim().ifBlank { "Untitled Draft" }
+        val opd = opdId.trim()
+        return if (opd.isNotEmpty()) "$name · $opd" else name
+    }
+
+    /**
+     * Generates a safe filename segment from OPD number, else patient name, else plan ID.
+     */
+    fun safePdfFileSlug(patientName: String, opdId: String, planId: Long): String {
+        val raw = opdId.trim().ifBlank { patientName.trim() }.ifBlank { "plan_$planId" }
+        return raw.replace(Regex("[^A-Za-z0-9_-]"), "_").trim('_').ifBlank { "plan_$planId" }
+    }
 }

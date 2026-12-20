@@ -336,7 +336,7 @@ object EncryptedBackupManager {
             DietPlanEntity(
                 id = id,
                 patientName = p.optString("patientName").trim(),
-                opdId = p.optString("opdId", "OPD"),
+                opdId = p.optString("opdId", "").trim(),
                 age = p.optInt("age", 0).coerceIn(0, 130),
                 sex = p.optString("sex", "Male"),
                 activityLevel = p.optString("activityLevel", "Sedentary"),
@@ -464,8 +464,8 @@ object EncryptedBackupManager {
         }
 
         val sObj = obj.optJSONObject("settings")
-        val rawTheme = sObj?.optString("themeMode") ?: ThemeMode.SYSTEM.name
-        val theme = ThemeMode.entries.firstOrNull { it.name == rawTheme } ?: ThemeMode.SYSTEM
+        val rawTheme = sObj?.optString("themeMode") ?: ThemeMode.LIGHT.name
+        val theme = ThemeMode.entries.firstOrNull { it.name == rawTheme } ?: ThemeMode.LIGHT
 
         return BackupSnapshot(
             exportedAt = obj.optString("exportedAt", "Unknown"),

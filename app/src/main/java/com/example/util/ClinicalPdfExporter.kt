@@ -37,7 +37,7 @@ object ClinicalPdfExporter {
         labs: List<LabParameterEntity>,
     ): Result<File> = runCatching {
         val dir = File(context.cacheDir, "exports").apply { mkdirs() }
-        val safeId = plan.opdId.replace(Regex("[^A-Za-z0-9_-]"), "_")
+        val safeId = ClinicalEngine.safePdfFileSlug(plan.patientName, plan.opdId, plan.id)
         val safeVer = plan.versionTag.replace(Regex("[^A-Za-z0-9_.-]"), "_")
         val file = File(dir, "Sunkita_${safeId}_${safeVer}.pdf")
 
@@ -94,7 +94,7 @@ object ClinicalPdfExporter {
         var y = 112f
 
         // Patient Summary
-        canvas.drawText("${plan.patientName} · ${plan.opdId}", 40f, y, inkPaint)
+        canvas.drawText(ClinicalEngine.formatPatientTitle(plan.patientName, plan.opdId), 40f, y, inkPaint)
         y += 18f
         val bmi = ClinicalEngine.computeAsianIndianBmi(plan.heightCm, plan.weightKg)
         canvas.drawText(
@@ -204,7 +204,8 @@ object ClinicalPdfExporter {
         val shareIntent = Intent(Intent.ACTION_SEND).apply {
             type = "application/pdf"
             putExtra(Intent.EXTRA_STREAM, uri)
-            putExtra(Intent.EXTRA_SUBJECT, "Sunkita Diet Plan — $patientName ($opdId)")
+            val subjectName = if (opdId.isNotBlank()) "$patientName (${opdId.trim()})" else patientName.ifBlank { "Untitled Draft" }
+            putExtra(Intent.EXTRA_SUBJECT, "Sunkita Diet Plan — $subjectName")
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
         val chooser = Intent.createChooser(shareIntent, "Share Clinical Diet Plan PDF").apply {

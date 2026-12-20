@@ -42,7 +42,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -87,6 +89,19 @@ fun NewDietPlanScreen(
     var showDiscardDialog by remember { mutableStateOf(false) }
     val scrollState = rememberScrollState()
 
+    // Auto-save whenever the user navigates away via system Back
+    BackHandler {
+        viewModel.autoSaveDraftIfActive(silent = false, closeSessionAfter = true)
+        onBackToPlans()
+    }
+
+    // Ensure leaving the builder route for any reason persists the draft unless discarded
+    DisposableEffect(Unit) {
+        onDispose {
+            viewModel.autoSaveDraftIfActive(silent = true)
+        }
+    }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -94,8 +109,14 @@ fun NewDietPlanScreen(
     ) {
         SunkitaTopHeader(
             isSyncing = isSyncing,
-            onLogoClick = onLogoClick,
-            onSyncClick = onSyncClick,
+            onLogoClick = {
+                viewModel.autoSaveDraftIfActive(silent = true, closeSessionAfter = true)
+                onLogoClick()
+            },
+            onSyncClick = {
+                viewModel.autoSaveDraftIfActive(silent = true, closeSessionAfter = true)
+                onSyncClick()
+            },
         )
 
         BoxWithConstraints(modifier = Modifier.weight(1f).fillMaxWidth()) {
@@ -206,7 +227,10 @@ fun NewDietPlanScreen(
                         BuilderHeaderAndTabs(
                             draft = draft,
                             viewModel = viewModel,
-                            onBackToPlans = onBackToPlans,
+                            onBackToPlans = {
+                                viewModel.autoSaveDraftIfActive(silent = false, closeSessionAfter = true)
+                                onBackToPlans()
+                            },
                             onShowDiscard = { showDiscardDialog = true },
                         )
                         when (draft.activeTab) {
@@ -246,7 +270,10 @@ fun NewDietPlanScreen(
                     BuilderHeaderAndTabs(
                         draft = draft,
                         viewModel = viewModel,
-                        onBackToPlans = onBackToPlans,
+                        onBackToPlans = {
+                            viewModel.autoSaveDraftIfActive(silent = false, closeSessionAfter = true)
+                            onBackToPlans()
+                        },
                         onShowDiscard = { showDiscardDialog = true },
                     )
                     when (draft.activeTab) {
@@ -441,6 +468,7 @@ fun NewDietPlanScreen(
                 Button(
                     onClick = {
                         showDiscardDialog = false
+                        viewModel.markDraftDiscarded()
                         onBackToPlans()
                     },
                     shape = RoundedCornerShape(10.dp),

@@ -399,7 +399,7 @@ private fun DietPlanDetailPane(
         ) {
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(
-                    text = "${plan.patientName.ifBlank { "Untitled Draft" }} · ${plan.opdId}",
+                    text = ClinicalEngine.formatPatientTitle(plan.patientName, plan.opdId),
                     style = MaterialTheme.typography.headlineMedium,
                     color = MaterialTheme.colorScheme.onSurface,
                 )
@@ -667,7 +667,7 @@ private fun DietPlanRowCard(
             }
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
-                    text = "${plan.patientName.ifBlank { "Untitled Draft" }} · ${plan.opdId}",
+                    text = ClinicalEngine.formatPatientTitle(plan.patientName, plan.opdId),
                     style = MaterialTheme.typography.titleLarge,
                     color = MaterialTheme.colorScheme.onSurface,
                 )

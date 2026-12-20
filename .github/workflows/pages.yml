@@ -144,6 +144,10 @@ jobs:
           cp docs/index.html docs/styles.css docs/app.js _site/
           cp app/src/main/res/drawable/sunkita_logo.png _site/assets/sunkita_logo.png
           cp app/src/main/res/drawable/ic_sunkita_mark_clean.png _site/assets/ic_sunkita_mark_clean.png
+          if [ -d docs/assets/images ]; then
+            mkdir -p _site/assets/images
+            cp -r docs/assets/images/. _site/assets/images/
+          fi
           if [ -d docs/assets/screenshots ]; then
             mkdir -p _site/assets/screenshots
             cp -r docs/assets/screenshots/. _site/assets/screenshots/

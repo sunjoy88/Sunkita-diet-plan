@@ -41,6 +41,8 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.text.SimpleDateFormat
@@ -95,7 +97,7 @@ data class DraftPlanState(
     fun toEntity(statusOverride: String = status): DietPlanEntity = DietPlanEntity(
         id = id,
         patientName = patientName.trim(),
-        opdId = opdId.trim().ifBlank { "OPD-NEW" },
+        opdId = opdId.trim(),
         age = age,
         sex = sex,
         activityLevel = activityLevel,
@@ -181,6 +183,12 @@ class SunkitaViewModel(application: Application) : AndroidViewModel(application)
     private var tempLocalIdCounter = -1L
     private fun nextTempId(): Long = tempLocalIdCounter--
 
+    private val autoSaveMutex = Mutex()
+    @Volatile
+    private var draftSessionActive = false
+    @Volatile
+    private var draftDiscarded = false
+
     init {
         viewModelScope.launch {
             repository.ensureInitialized(getApplication())
@@ -233,13 +241,14 @@ class SunkitaViewModel(application: Application) : AndroidViewModel(application)
     }
 
     fun startNewPlan(initialTab: BuilderTab = BuilderTab.DETAILS) {
+        draftSessionActive = true
+        draftDiscarded = false
         viewModelScope.launch {
             val prefs = repository.settings.first()
-            val stamp = SimpleDateFormat("ddHHmm", Locale.US).format(Date())
             _draft.value = DraftPlanState(
                 id = 0L,
                 patientName = "",
-                opdId = "OPD-$stamp",
+                opdId = "",
                 age = 0,
                 sex = "Male",
                 activityLevel = "Sedentary",
@@ -268,6 +277,8 @@ class SunkitaViewModel(application: Application) : AndroidViewModel(application)
     }
 
     fun loadExistingPlan(planId: Long, initialTab: BuilderTab = BuilderTab.PLAN) {
+        draftSessionActive = true
+        draftDiscarded = false
         viewModelScope.launch {
             val entity = repository.getPlanById(planId) ?: return@launch
             val meals = repository.getMealsForPlan(planId)
@@ -542,6 +553,55 @@ class SunkitaViewModel(application: Application) : AndroidViewModel(application)
         return null
     }
 
+    fun markDraftDiscarded() {
+        draftDiscarded = true
+        draftSessionActive = false
+    }
+
+    fun endDraftSession() {
+        draftSessionActive = false
+        draftDiscarded = false
+    }
+
+    /**
+     * Immediately persists the active in-progress diet plan as a Draft (or preserves its
+     * existing non-draft status if editing a saved plan) unless the user explicitly discarded it.
+     * Protected by a Mutex so rapid ON_STOP and navigation dispose events never create duplicates.
+     */
+    fun autoSaveDraftIfActive(silent: Boolean = false, closeSessionAfter: Boolean = false) {
+        if (!draftSessionActive || draftDiscarded) return
+        val snapshot = _draft.value
+        val targetStatus = if (snapshot.id == 0L || snapshot.status == PlanStatus.DRAFT) {
+            PlanStatus.DRAFT
+        } else {
+            snapshot.status
+        }
+        viewModelScope.launch {
+            autoSaveMutex.withLock {
+                if (!draftSessionActive || draftDiscarded) return@withLock
+                val currentState = _draft.value
+                val stamped = currentState.copy(
+                    timestampLabel = currentTimestampLabel(),
+                    status = targetStatus,
+                )
+                val savedId = repository.saveFullPlan(
+                    stamped.toEntity(targetStatus),
+                    stamped.meals,
+                    stamped.labs,
+                )
+                _draft.update { it.copy(id = savedId, status = targetStatus, timestampLabel = stamped.timestampLabel) }
+                if (closeSessionAfter) {
+                    draftSessionActive = false
+                    draftDiscarded = false
+                }
+                RecentPlansWidgetProvider.refreshAllWidgets(getApplication())
+                if (!silent) {
+                    _statusMessage.value = "Draft auto-saved"
+                }
+            }
+        }
+    }
+
     fun saveDraftPlan(status: String = PlanStatus.DRAFT, onSaved: ((Long) -> Unit)? = null) {
         if (status != PlanStatus.DRAFT) {
             val error = validateForActiveOrExport(requireMeals = false)
@@ -551,24 +611,30 @@ class SunkitaViewModel(application: Application) : AndroidViewModel(application)
             }
         }
         viewModelScope.launch {
-            val s = _draft.value
-            val isIncomplete = ClinicalValidator.validatePatientStep1(
-                s.patientName, s.age, s.heightCm, s.weightKg, s.waistCm, s.bodyFatPct,
-            ).isNotEmpty() || ClinicalValidator.validateTargets(
-                s.targetKcal, s.targetCarbsG, s.targetProteinG, s.targetFatG, s.targetFibreG,
-                s.sodiumLimitMg, s.potassiumLimitMg,
-            ).isNotEmpty()
+            autoSaveMutex.withLock {
+                val s = _draft.value
+                val isIncomplete = ClinicalValidator.validatePatientStep1(
+                    s.patientName, s.age, s.heightCm, s.weightKg, s.waistCm, s.bodyFatPct,
+                ).isNotEmpty() || ClinicalValidator.validateTargets(
+                    s.targetKcal, s.targetCarbsG, s.targetProteinG, s.targetFatG, s.targetFibreG,
+                    s.sodiumLimitMg, s.potassiumLimitMg,
+                ).isNotEmpty()
 
-            val current = s.copy(timestampLabel = currentTimestampLabel(), status = status)
-            val savedId = repository.saveFullPlan(current.toEntity(status), current.meals, current.labs)
-            _draft.update { it.copy(id = savedId, status = status, timestampLabel = current.timestampLabel) }
-            RecentPlansWidgetProvider.refreshAllWidgets(getApplication())
-            _statusMessage.value = when {
-                status == PlanStatus.DRAFT && isIncomplete -> "Incomplete draft saved"
-                status == PlanStatus.DRAFT -> "Draft saved"
-                else -> "Plan saved"
+                val current = s.copy(timestampLabel = currentTimestampLabel(), status = status)
+                val savedId = repository.saveFullPlan(current.toEntity(status), current.meals, current.labs)
+                _draft.update { it.copy(id = savedId, status = status, timestampLabel = current.timestampLabel) }
+                if (status != PlanStatus.DRAFT) {
+                    draftSessionActive = false
+                    draftDiscarded = false
+                }
+                RecentPlansWidgetProvider.refreshAllWidgets(getApplication())
+                _statusMessage.value = when {
+                    status == PlanStatus.DRAFT && isIncomplete -> "Incomplete draft saved"
+                    status == PlanStatus.DRAFT -> "Draft saved"
+                    else -> "Plan saved"
+                }
+                onSaved?.invoke(savedId)
             }
-            onSaved?.invoke(savedId)
         }
     }
 
