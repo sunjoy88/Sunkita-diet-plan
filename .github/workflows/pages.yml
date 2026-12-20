@@ -144,6 +144,10 @@ jobs:
           cp docs/index.html docs/styles.css docs/app.js _site/
           cp app/src/main/res/drawable/sunkita_logo.png _site/assets/sunkita_logo.png
           cp app/src/main/res/drawable/ic_sunkita_mark_clean.png _site/assets/ic_sunkita_mark_clean.png
+          if [ -d docs/assets/screenshots ]; then
+            mkdir -p _site/assets/screenshots
+            cp -r docs/assets/screenshots/. _site/assets/screenshots/
+          fi
 
           python3 -m pip install --quiet openpyxl || true
           python3 scripts/build_food_datasets.py --out _site/datasets --fallback-pages-url "$PAGES_BASE_URL" || true

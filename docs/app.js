@@ -208,4 +208,32 @@
     .catch(function () {
       // Keep clean default static content when previewed before CI runs
     });
+
+  // Gracefully swap placeholder slots when real screenshots are uploaded
+  var screenshotImages = document.querySelectorAll(".screenshot-img");
+  screenshotImages.forEach(function (img) {
+    var screen = img.closest(".device-screen");
+    if (!screen) return;
+
+    function markLoaded() {
+      screen.classList.add("has-image");
+      screen.classList.remove("image-missing");
+    }
+
+    function markMissing() {
+      screen.classList.remove("has-image");
+      screen.classList.add("image-missing");
+    }
+
+    if (img.complete) {
+      if (img.naturalWidth > 0) {
+        markLoaded();
+      } else {
+        markMissing();
+      }
+    } else {
+      img.addEventListener("load", markLoaded);
+      img.addEventListener("error", markMissing);
+    }
+  });
 })();

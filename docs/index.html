@@ -45,6 +45,7 @@
 
       <nav class="header-nav" aria-label="Primary navigation">
         <a href="#features">Features</a>
+        <a href="#showcase">Showcase</a>
         <a href="#privacy">Privacy</a>
         <a href="#changelog">Changelog</a>
         <a id="header-releases-link" href="#changelog">Releases</a>
@@ -211,8 +212,166 @@
       </div>
     </section>
 
+    <!-- Feature Showcase -->
+    <section id="showcase" class="section section-tinted">
+      <div class="container">
+        <div class="section-heading">
+          <span class="section-eyebrow">App Showcase</span>
+          <h2>Explore Sunkita across phone and tablet screens</h2>
+          <p>
+            Drop PNG screenshots into <code>docs/assets/screenshots/</code> to populate each device frame automatically on the next GitHub Pages publish.
+          </p>
+        </div>
+
+        <div class="showcase-grid">
+          <figure class="showcase-card">
+            <div class="device-frame device-frame-phone">
+              <div class="device-notch" aria-hidden="true"></div>
+              <div class="device-screen">
+                <img
+                  src="./assets/screenshots/home.png"
+                  alt="Sunkita Home and Dashboard screen showing recent patient plans and quick actions"
+                  loading="lazy"
+                  class="screenshot-img"
+                />
+                <div class="screenshot-fallback">
+                  <span class="fallback-icon" aria-hidden="true">⌂</span>
+                  <span class="fallback-title">Home &amp; Dashboard</span>
+                  <span class="fallback-file mono">home.png</span>
+                  <span class="fallback-hint">9:19.5 phone portrait</span>
+                </div>
+              </div>
+            </div>
+            <figcaption class="showcase-caption">
+              <h3>Home &amp; Dashboard</h3>
+              <p>Quick-launch recent patient plans, monitor dataset sync health, and jump straight into consultation workflows.</p>
+            </figcaption>
+          </figure>
+
+          <figure class="showcase-card">
+            <div class="device-frame device-frame-phone">
+              <div class="device-notch" aria-hidden="true"></div>
+              <div class="device-screen">
+                <img
+                  src="./assets/screenshots/diet-builder.png"
+                  alt="Sunkita Diet Plan Builder with compact 24h macro donut chart and meal slots"
+                  loading="lazy"
+                  class="screenshot-img"
+                />
+                <div class="screenshot-fallback">
+                  <span class="fallback-icon" aria-hidden="true">◔</span>
+                  <span class="fallback-title">Diet Plan Builder</span>
+                  <span class="fallback-file mono">diet-builder.png</span>
+                  <span class="fallback-hint">9:19.5 phone portrait</span>
+                </div>
+              </div>
+            </div>
+            <figcaption class="showcase-caption">
+              <h3>Diet Plan Builder &amp; Macro Donut</h3>
+              <p>Compact 24h calorie donut paired with color-coded Carbs, Protein, Fat, Fibre, Na⁺, and K⁺ targets above flexible meal slots.</p>
+            </figcaption>
+          </figure>
+
+          <figure class="showcase-card">
+            <div class="device-frame device-frame-phone">
+              <div class="device-notch" aria-hidden="true"></div>
+              <div class="device-screen">
+                <img
+                  src="./assets/screenshots/add-food.png"
+                  alt="Sunkita Add Food bottom sheet with bottom search input and visual macro detail card"
+                  loading="lazy"
+                  class="screenshot-img"
+                />
+                <div class="screenshot-fallback">
+                  <span class="fallback-icon" aria-hidden="true">⌕</span>
+                  <span class="fallback-title">Add Food Sheet</span>
+                  <span class="fallback-file mono">add-food.png</span>
+                  <span class="fallback-hint">9:19.5 phone portrait</span>
+                </div>
+              </div>
+            </div>
+            <figcaption class="showcase-caption">
+              <h3>Add Food &amp; Visual Detail Card</h3>
+              <p>Thumb-friendly bottom search bar with an expand-on-select nutrition card featuring donut chart, energy split bar, and portion stepper.</p>
+            </figcaption>
+          </figure>
+
+          <figure class="showcase-card">
+            <div class="device-frame device-frame-phone">
+              <div class="device-notch" aria-hidden="true"></div>
+              <div class="device-screen">
+                <img
+                  src="./assets/screenshots/labs-alerts.png"
+                  alt="Sunkita Lab Master Catalog searchable dropdown and dynamic clinical conflict alerts"
+                  loading="lazy"
+                  class="screenshot-img"
+                />
+                <div class="screenshot-fallback">
+                  <span class="fallback-icon" aria-hidden="true">⚗</span>
+                  <span class="fallback-title">Labs &amp; Alerts</span>
+                  <span class="fallback-file mono">labs-alerts.png</span>
+                  <span class="fallback-hint">9:19.5 phone portrait</span>
+                </div>
+              </div>
+            </div>
+            <figcaption class="showcase-caption">
+              <h3>Lab Master Catalog &amp; Alerts</h3>
+              <p>Search 67+ clinical lab parameters with auto-filled units and reference ranges, plus custom test entry and dynamic meal alerts.</p>
+            </figcaption>
+          </figure>
+
+          <figure class="showcase-card">
+            <div class="device-frame device-frame-phone">
+              <div class="device-notch" aria-hidden="true"></div>
+              <div class="device-screen">
+                <img
+                  src="./assets/screenshots/pdf-preview.png"
+                  alt="Sunkita in-app PDF preview with pinch-to-zoom and Android Print Spooler actions"
+                  loading="lazy"
+                  class="screenshot-img"
+                />
+                <div class="screenshot-fallback">
+                  <span class="fallback-icon" aria-hidden="true">⎙</span>
+                  <span class="fallback-title">PDF Preview &amp; Print</span>
+                  <span class="fallback-file mono">pdf-preview.png</span>
+                  <span class="fallback-hint">9:19.5 phone portrait</span>
+                </div>
+              </div>
+            </div>
+            <figcaption class="showcase-caption">
+              <h3>PDF Preview &amp; Android Print</h3>
+              <p>Inspect multi-page patient charts with pinch-to-zoom, toggle lab redaction, share via FileProvider, or print directly.</p>
+            </figcaption>
+          </figure>
+
+          <figure class="showcase-card showcase-card-wide">
+            <div class="device-frame device-frame-tablet">
+              <div class="device-screen">
+                <img
+                  src="./assets/screenshots/tablet-layout.png"
+                  alt="Sunkita adaptive tablet dual-pane workspace with navigation rail"
+                  loading="lazy"
+                  class="screenshot-img"
+                />
+                <div class="screenshot-fallback">
+                  <span class="fallback-icon" aria-hidden="true">◫</span>
+                  <span class="fallback-title">Tablet Dual-Pane Workspace</span>
+                  <span class="fallback-file mono">tablet-layout.png</span>
+                  <span class="fallback-hint">16:10 tablet landscape</span>
+                </div>
+              </div>
+            </div>
+            <figcaption class="showcase-caption">
+              <h3>Tablet Dual-Pane Workspace</h3>
+              <p>Adaptive side navigation rail, patient list-detail split view, and spacious multi-column builder tuned for clinics on tablets and foldables.</p>
+            </figcaption>
+          </figure>
+        </div>
+      </div>
+    </section>
+
     <!-- Offline Privacy & Security -->
-    <section id="privacy" class="section section-tinted">
+    <section id="privacy" class="section">
       <div class="container">
         <div class="section-heading">
           <span class="section-eyebrow">Privacy &amp; Security</span>
@@ -252,7 +411,7 @@
     </section>
 
     <!-- Changelog -->
-    <section id="changelog" class="section">
+    <section id="changelog" class="section section-tinted">
       <div class="container">
         <div class="section-heading">
           <span class="section-eyebrow">Release History</span>
@@ -296,6 +455,7 @@
       </div>
       <div class="footer-links">
         <a href="#features">Features</a>
+        <a href="#showcase">Showcase</a>
         <a href="#privacy">Privacy</a>
         <a href="#changelog">Changelog</a>
         <a id="footer-releases-link" href="#changelog">Releases</a>

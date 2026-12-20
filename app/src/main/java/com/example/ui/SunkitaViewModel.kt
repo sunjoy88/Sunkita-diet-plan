@@ -183,7 +183,7 @@ class SunkitaViewModel(application: Application) : AndroidViewModel(application)
 
     init {
         viewModelScope.launch {
-            repository.ensureInitialized()
+            repository.ensureInitialized(getApplication())
             val prefs = repository.settings.first()
             SunkitaSyncWorker.schedulePeriodicWifiSync(getApplication(), prefs.autoSyncOnWifi)
             RecentPlansWidgetProvider.refreshAllWidgets(getApplication())

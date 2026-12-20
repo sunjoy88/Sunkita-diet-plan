@@ -217,28 +217,98 @@ object ClinicalEngine {
      */
     fun convertLabValue(name: String, value: Double, fromUnit: String, toUnit: String): Double {
         if (fromUnit == toUnit) return value
+        val n = name.lowercase()
+        fun r1(v: Double): Double = (v * 10.0).roundToInt() / 10.0
+        fun r2(v: Double): Double = (v * 100.0).roundToInt() / 100.0
         return when {
-            name.contains("Potassium", ignoreCase = true) || name.contains("K+", ignoreCase = true) -> {
-                if (fromUnit == "mmol/L" && toUnit == "mg/dL") {
-                    ((value * 3.91) * 10.0).roundToInt() / 10.0
-                } else if (fromUnit == "mg/dL" && toUnit == "mmol/L") {
-                    ((value / 3.91) * 10.0).roundToInt() / 10.0
-                } else value
+            // Identity SI <-> mEq/L for monovalent electrolytes & TSH uIU/mL <-> mIU/L
+            (fromUnit == "mmol/L" && toUnit == "mEq/L") || (fromUnit == "mEq/L" && toUnit == "mmol/L") -> r1(value)
+            (fromUnit == "mIU/L" && toUnit == "µIU/mL") || (fromUnit == "µIU/mL" && toUnit == "mIU/L") -> r2(value)
+            (fromUnit == "ng/mL" && toUnit == "µg/L") || (fromUnit == "µg/L" && toUnit == "ng/mL") -> r1(value)
+
+            n.contains("potassium") || n.contains("k+") -> {
+                if (fromUnit == "mmol/L" && toUnit == "mg/dL") r1(value * 3.91)
+                else if (fromUnit == "mg/dL" && toUnit == "mmol/L") r2(value / 3.91)
+                else value
             }
-            name.contains("Glucose", ignoreCase = true) || name.contains("Sugar", ignoreCase = true) -> {
-                if (fromUnit == "mg/dL" && toUnit == "mmol/L") {
-                    ((value / 18.0) * 10.0).roundToInt() / 10.0
-                } else if (fromUnit == "mmol/L" && toUnit == "mg/dL") {
-                    (value * 18.0).roundToInt().toDouble()
-                } else value
+            n.contains("glucose") || n.contains("sugar") -> {
+                if (fromUnit == "mg/dL" && toUnit == "mmol/L") r1(value / 18.0)
+                else if (fromUnit == "mmol/L" && toUnit == "mg/dL") (value * 18.0).roundToInt().toDouble()
+                else value
             }
-            name.contains("HbA1c", ignoreCase = true) -> {
-                if (fromUnit == "%" && toUnit == "mmol/mol") {
-                    ((value - 2.15) * 10.929).roundToInt().toDouble()
-                } else if (fromUnit == "mmol/mol" && toUnit == "%") {
-                    (((value / 10.929) + 2.15) * 10.0).roundToInt() / 10.0
-                } else value
+            n.contains("hba1c") -> {
+                if (fromUnit == "%" && toUnit == "mmol/mol") ((value - 2.15) * 10.929).roundToInt().toDouble()
+                else if (fromUnit == "mmol/mol" && toUnit == "%") r1((value / 10.929) + 2.15)
+                else value
             }
+            n.contains("creatinine") -> {
+                if (fromUnit == "mg/dL" && toUnit == "µmol/L") r1(value * 88.4)
+                else if (fromUnit == "µmol/L" && toUnit == "mg/dL") r2(value / 88.4)
+                else value
+            }
+            n.contains("uric acid") -> {
+                if (fromUnit == "mg/dL" && toUnit == "µmol/L") r1(value * 59.48)
+                else if (fromUnit == "µmol/L" && toUnit == "mg/dL") r1(value / 59.48)
+                else value
+            }
+            n.contains("bilirubin") -> {
+                if (fromUnit == "mg/dL" && toUnit == "µmol/L") r1(value * 17.1)
+                else if (fromUnit == "µmol/L" && toUnit == "mg/dL") r2(value / 17.1)
+                else value
+            }
+            n.contains("bun") || n.contains("urea nitrogen") -> {
+                if (fromUnit == "mg/dL" && toUnit == "mmol/L") r1(value * 0.357)
+                else if (fromUnit == "mmol/L" && toUnit == "mg/dL") r1(value / 0.357)
+                else value
+            }
+            n.contains("urea") -> {
+                if (fromUnit == "mg/dL" && toUnit == "mmol/L") r1(value * 0.166)
+                else if (fromUnit == "mmol/L" && toUnit == "mg/dL") r1(value / 0.166)
+                else value
+            }
+            n.contains("cholesterol") || n.contains("hdl") || n.contains("ldl") || n.contains("vldl") -> {
+                if (fromUnit == "mg/dL" && toUnit == "mmol/L") r2(value * 0.02586)
+                else if (fromUnit == "mmol/L" && toUnit == "mg/dL") (value / 0.02586).roundToInt().toDouble()
+                else value
+            }
+            n.contains("triglyceride") -> {
+                if (fromUnit == "mg/dL" && toUnit == "mmol/L") r2(value * 0.01129)
+                else if (fromUnit == "mmol/L" && toUnit == "mg/dL") (value / 0.01129).roundToInt().toDouble()
+                else value
+            }
+            n.contains("calcium") -> {
+                if (fromUnit == "mg/dL" && toUnit == "mmol/L") r2(value * 0.25)
+                else if (fromUnit == "mmol/L" && toUnit == "mg/dL") r1(value / 0.25)
+                else value
+            }
+            n.contains("phosphorus") -> {
+                if (fromUnit == "mg/dL" && toUnit == "mmol/L") r2(value * 0.323)
+                else if (fromUnit == "mmol/L" && toUnit == "mg/dL") r1(value / 0.323)
+                else value
+            }
+            n.contains("magnesium") -> {
+                if (fromUnit == "mg/dL" && toUnit == "mmol/L") r2(value * 0.411)
+                else if (fromUnit == "mmol/L" && toUnit == "mg/dL") r1(value / 0.411)
+                else value
+            }
+            n.contains("vitamin d") -> {
+                if (fromUnit == "ng/mL" && toUnit == "nmol/L") r1(value * 2.496)
+                else if (fromUnit == "nmol/L" && toUnit == "ng/mL") r1(value / 2.496)
+                else value
+            }
+            n.contains("b12") -> {
+                if (fromUnit == "pg/mL" && toUnit == "pmol/L") r1(value * 0.738)
+                else if (fromUnit == "pmol/L" && toUnit == "pg/mL") r1(value / 0.738)
+                else value
+            }
+            n.contains("iron") -> {
+                if (fromUnit == "µg/dL" && toUnit == "µmol/L") r1(value * 0.179)
+                else if (fromUnit == "µmol/L" && toUnit == "µg/dL") r1(value / 0.179)
+                else value
+            }
+            // g/dL <-> g/L (Hemoglobin, Albumin, Protein, MCHC)
+            fromUnit == "g/dL" && toUnit == "g/L" -> r1(value * 10.0)
+            fromUnit == "g/L" && toUnit == "g/dL" -> r1(value / 10.0)
             else -> value
         }
     }

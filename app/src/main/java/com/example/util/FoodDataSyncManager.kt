@@ -397,6 +397,10 @@ object FoodDataSyncManager {
                     }
                 }
 
+                if (kcal == 0.0) {
+                    val est = carbs * 4.0 + protein * 4.0 + fat * 9.0
+                    if (est > 0.0) kcal = est
+                }
                 if (kcal > 950.0) continue
                 val inferredState = inferFoodState(desc)
                 val category = obj.optString("foodCategory").trim()

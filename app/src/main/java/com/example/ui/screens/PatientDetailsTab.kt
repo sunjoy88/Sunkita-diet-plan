@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -51,9 +52,12 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.data.ClinicalEngine
 import com.example.data.ClinicalValidator
+import com.example.data.LabTestCatalog
+import com.example.data.LabTestSpec
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material3.IconButton
 import com.example.ui.BuilderTab
@@ -550,6 +554,7 @@ private fun MetricTile(label: String, value: String, modifier: Modifier = Modifi
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun LabParametersCard(draft: DraftPlanState, viewModel: SunkitaViewModel) {
     var labQuery by remember { mutableStateOf("") }
@@ -742,44 +747,200 @@ private fun LabParametersCard(draft: DraftPlanState, viewModel: SunkitaViewModel
     }
 
     if (showAddLabDialog) {
+        var dropdownExpanded by remember { mutableStateOf(false) }
+        var isCustomMode by remember { mutableStateOf(false) }
+        var selectedSpec by remember { mutableStateOf<LabTestSpec?>(null) }
         var name by remember { mutableStateOf("") }
         var valueStr by remember { mutableStateOf("") }
         var unit by remember { mutableStateOf("") }
+        var altUnit by remember { mutableStateOf("") }
         var ref by remember { mutableStateOf("") }
         var labErrors by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
+
+        val matches = remember(name) { LabTestCatalog.search(name).take(10) }
+
         AlertDialog(
             onDismissRequest = { showAddLabDialog = false },
             containerColor = MaterialTheme.colorScheme.surface,
             title = { Text("Add Lab Parameter", style = MaterialTheme.typography.titleLarge) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    ClinicalTextField("Parameter *", name, "e.g., Fasting Sugar, K+, HbA1c", { name = it }, errorText = labErrors["name"])
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        ClinicalNumberField("Value *", valueStr, { valueStr = it }, errorText = labErrors["value"], modifier = Modifier.weight(1f))
-                        ClinicalTextField("Unit *", unit, "mmol/L", { unit = it }, errorText = labErrors["unit"], modifier = Modifier.weight(1f))
+                    if (!isCustomMode) {
+                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text(
+                                text = "Parameter *",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            ExposedDropdownMenuBox(
+                                expanded = dropdownExpanded,
+                                onExpandedChange = { dropdownExpanded = it },
+                            ) {
+                                OutlinedTextField(
+                                    value = name,
+                                    onValueChange = {
+                                        name = it
+                                        selectedSpec = null
+                                        dropdownExpanded = true
+                                        labErrors = labErrors - "name"
+                                    },
+                                    placeholder = {
+                                        Text(
+                                            text = "Search test (HbA1c, K+, Renal, Lipid...)",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                        )
+                                    },
+                                    trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = dropdownExpanded) },
+                                    singleLine = true,
+                                    isError = !labErrors["name"].isNullOrBlank(),
+                                    supportingText = if (!labErrors["name"].isNullOrBlank()) {
+                                        { Text(labErrors["name"]!!, color = SunkitaColors.semantic.error, style = MaterialTheme.typography.labelSmall) }
+                                    } else null,
+                                    shape = RoundedCornerShape(10.dp),
+                                    colors = OutlinedTextFieldDefaults.colors(
+                                        focusedContainerColor = MaterialTheme.colorScheme.surface,
+                                        unfocusedContainerColor = MaterialTheme.colorScheme.surface,
+                                        focusedBorderColor = MaterialTheme.colorScheme.primary,
+                                        unfocusedBorderColor = SunkitaColors.semantic.border,
+                                    ),
+                                    modifier = Modifier
+                                        .menuAnchor(MenuAnchorType.PrimaryEditable)
+                                        .fillMaxWidth()
+                                        .testTag("lab_parameter_dropdown_input"),
+                                )
+                                ExposedDropdownMenu(
+                                    expanded = dropdownExpanded,
+                                    onDismissRequest = { dropdownExpanded = false },
+                                    modifier = Modifier.heightIn(max = 260.dp),
+                                ) {
+                                    matches.forEach { spec ->
+                                        DropdownMenuItem(
+                                            text = {
+                                                Column {
+                                                    Text(
+                                                        text = spec.name,
+                                                        style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium),
+                                                        color = MaterialTheme.colorScheme.onSurface,
+                                                    )
+                                                    Text(
+                                                        text = "${spec.panel} · ${spec.defaultRefRange} ${spec.primaryUnit}",
+                                                        style = MaterialTheme.typography.labelSmall,
+                                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                    )
+                                                }
+                                            },
+                                            onClick = {
+                                                selectedSpec = spec
+                                                name = spec.name
+                                                unit = spec.primaryUnit
+                                                altUnit = spec.altUnit
+                                                ref = spec.defaultRefRange
+                                                labErrors = emptyMap()
+                                                dropdownExpanded = false
+                                            },
+                                        )
+                                    }
+                                    HorizontalDivider(color = SunkitaColors.semantic.borderSubtle)
+                                    DropdownMenuItem(
+                                        text = {
+                                            Text(
+                                                text = "+ Custom Test (not in list)",
+                                                style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
+                                                color = MaterialTheme.colorScheme.primary,
+                                            )
+                                        },
+                                        onClick = {
+                                            isCustomMode = true
+                                            selectedSpec = null
+                                            altUnit = ""
+                                            dropdownExpanded = false
+                                        },
+                                    )
+                                }
+                            }
+                        }
+                        selectedSpec?.note?.takeIf { it.isNotBlank() }?.let { note ->
+                            Text(
+                                text = "Clinical note: $note",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.primary,
+                            )
+                        }
+                    } else {
+                        ClinicalTextField(
+                            label = "Custom Parameter *",
+                            value = name,
+                            placeholder = "Enter lab test name",
+                            onValueChange = {
+                                name = it
+                                labErrors = labErrors - "name"
+                            },
+                            errorText = labErrors["name"],
+                        )
+                        Surface(
+                            onClick = { isCustomMode = false },
+                            shape = RoundedCornerShape(8.dp),
+                            color = SunkitaColors.semantic.surfaceDim,
+                        ) {
+                            Text(
+                                text = "← Pick from master catalog",
+                                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Medium),
+                                color = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+                            )
+                        }
                     }
-                    ClinicalTextField("Reference Range", ref, "e.g., 3.5–5.1 mmol/L", { ref = it }, errorText = labErrors["refRange"])
+
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        ClinicalNumberField("Value *", valueStr, {
+                            valueStr = it
+                            labErrors = labErrors - "value"
+                        }, errorText = labErrors["value"], modifier = Modifier.weight(1f))
+                        ClinicalTextField("Unit *", unit, "mmol/L", {
+                            unit = it
+                            labErrors = labErrors - "unit"
+                        }, errorText = labErrors["unit"], modifier = Modifier.weight(1f))
+                    }
+                    ClinicalTextField(
+                        label = "Reference Range",
+                        value = ref,
+                        placeholder = "e.g., 3.5–5.1 or <100",
+                        onValueChange = {
+                            ref = it
+                            labErrors = labErrors - "refRange"
+                        },
+                        errorText = labErrors["refRange"],
+                    )
                 }
             },
             dismissButton = { OutlinedButton(onClick = { showAddLabDialog = false }) { Text("Cancel") } },
             confirmButton = {
-                Button(onClick = {
-                    val errs = ClinicalValidator.validateLabEntry(name, valueStr, unit, ref)
-                    if (errs.isNotEmpty()) {
-                        labErrors = errs
-                    } else {
-                        val v = valueStr.toDouble()
-                        val alt = when (unit.trim()) {
-                            "mg/dL" -> "mmol/L"
-                            "mmol/L" -> "mg/dL"
-                            "%" -> if (name.contains("HbA1c", true)) "mmol/mol" else ""
-                            "mmol/mol" -> if (name.contains("HbA1c", true)) "%" else ""
-                            else -> ""
+                Button(
+                    onClick = {
+                        val errs = ClinicalValidator.validateLabEntry(name, valueStr, unit, ref)
+                        if (errs.isNotEmpty()) {
+                            labErrors = errs
+                        } else {
+                            val v = valueStr.toDouble()
+                            val matchedAlt = altUnit.ifBlank {
+                                LabTestCatalog.findByName(name)?.altUnit.orEmpty()
+                            }.ifBlank {
+                                when (unit.trim()) {
+                                    "mg/dL" -> "mmol/L"
+                                    "mmol/L" -> "mg/dL"
+                                    "%" -> if (name.contains("HbA1c", true)) "mmol/mol" else ""
+                                    "mmol/mol" -> if (name.contains("HbA1c", true)) "%" else ""
+                                    else -> ""
+                                }
+                            }
+                            viewModel.addLabParameter(name, ref, v, unit, matchedAlt)
+                            showAddLabDialog = false
                         }
-                        viewModel.addLabParameter(name, ref, v, unit, alt)
-                        showAddLabDialog = false
-                    }
-                }) { Text("Add") }
+                    },
+                    modifier = Modifier.testTag("btn_confirm_add_lab"),
+                ) { Text("Add") }
             },
         )
     }

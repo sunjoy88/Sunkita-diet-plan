@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
@@ -421,6 +422,10 @@ fun MacroDonutRingChart(
     fatG: Double,
     fibreG: Double,
     modifier: Modifier = Modifier,
+    size: Dp = 112.dp,
+    strokeWidth: Dp = 12.dp,
+    compact: Boolean = false,
+    centerLabel: String = "kcal",
 ) {
     val trackColor = SunkitaColors.semantic.surfaceContainer
     val carbsColor = MaterialTheme.colorScheme.primary
@@ -434,11 +439,11 @@ fun MacroDonutRingChart(
     val fibKcal = (fibreG * 2.0).toFloat()
     val sum = (cKcal + pKcal + fKcal + fibKcal).coerceAtLeast(1f)
 
-    Box(modifier = modifier.size(112.dp), contentAlignment = Alignment.Center) {
-        Canvas(modifier = Modifier.size(112.dp)) {
-            val stroke = 12.dp.toPx()
+    Box(modifier = modifier.size(size), contentAlignment = Alignment.Center) {
+        Canvas(modifier = Modifier.size(size)) {
+            val stroke = strokeWidth.toPx()
             val inset = stroke / 2f
-            val arcSize = Size(size.width - stroke, size.height - stroke)
+            val arcSize = Size(this.size.width - stroke, this.size.height - stroke)
             val topLeft = Offset(inset, inset)
             drawArc(
                 color = trackColor,
@@ -475,14 +480,55 @@ fun MacroDonutRingChart(
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Text(
                 text = "%,d".format(totalKcal),
-                style = MaterialTheme.typography.titleLarge,
+                style = if (compact) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleLarge,
                 color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
             )
             Text(
-                text = "kcal",
-                style = MaterialTheme.typography.labelMedium,
+                text = centerLabel,
+                style = if (compact) MaterialTheme.typography.labelSmall else MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
             )
+        }
+    }
+}
+
+@Composable
+fun MacroEnergySplitBar(
+    carbsG: Double,
+    proteinG: Double,
+    fatG: Double,
+    fibreG: Double,
+    modifier: Modifier = Modifier,
+    height: Dp = 8.dp,
+) {
+    val carbsColor = MaterialTheme.colorScheme.primary
+    val proteinColor = SunkitaColors.semantic.accent
+    val fatColor = SunkitaColors.semantic.warning
+    val fibreColor = MaterialTheme.colorScheme.outline
+    val trackColor = SunkitaColors.semantic.surfaceContainer
+
+    val cKcal = (carbsG * 4.0).toFloat().coerceAtLeast(0f)
+    val pKcal = (proteinG * 4.0).toFloat().coerceAtLeast(0f)
+    val fKcal = (fatG * 9.0).toFloat().coerceAtLeast(0f)
+    val fibKcal = (fibreG * 2.0).toFloat().coerceAtLeast(0f)
+    val total = cKcal + pKcal + fKcal + fibKcal
+
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(height)
+            .clip(RoundedCornerShape(999.dp))
+            .background(trackColor),
+    ) {
+        if (total <= 0f) {
+            Box(modifier = Modifier.fillMaxSize())
+        } else {
+            if (cKcal > 0f) Box(modifier = Modifier.weight(cKcal).fillMaxHeight().background(carbsColor))
+            if (pKcal > 0f) Box(modifier = Modifier.weight(pKcal).fillMaxHeight().background(proteinColor))
+            if (fKcal > 0f) Box(modifier = Modifier.weight(fKcal).fillMaxHeight().background(fatColor))
+            if (fibKcal > 0f) Box(modifier = Modifier.weight(fibKcal).fillMaxHeight().background(fibreColor))
         }
     }
 }

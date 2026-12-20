@@ -1,5 +1,11 @@
 package com.example.ui.screens
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -15,6 +21,8 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -30,6 +38,7 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.outlined.CloudDownload
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.KeyboardArrowDown
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -73,6 +82,8 @@ import com.example.data.model.RecipeEntity
 import com.example.ui.DraftPlanState
 import com.example.ui.SunkitaViewModel
 import com.example.ui.components.FoodStateBadge
+import com.example.ui.components.MacroDonutRingChart
+import com.example.ui.components.MacroEnergySplitBar
 import com.example.ui.components.StatusPill
 import com.example.ui.components.SunkitaCard
 import com.example.ui.theme.SunkitaColors
@@ -110,69 +121,99 @@ fun DietBuilderTab(
     val potassiumHigh = draft.potassiumLimitMg > 0 && totals.potassiumMg > draft.potassiumLimitMg
 
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        // 24h Nutrient Progress Summary Card
+        // Space-optimized 24h Nutrient Progress Card with reusable MacroDonutRingChart
         SunkitaCard {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
-                    Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    MacroDonutRingChart(
+                        totalKcal = totals.kcal.roundToInt(),
+                        carbsG = totals.carbsG,
+                        proteinG = totals.proteinG,
+                        fatG = totals.fatG,
+                        fibreG = totals.fibreG,
+                        size = 86.dp,
+                        strokeWidth = 10.dp,
+                        compact = true,
+                        centerLabel = "kcal",
+                    )
+                    Text(
+                        text = if (draft.targetKcal > 0) "/ %,d".format(draft.targetKcal) else "Target TBD",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                    )
+                }
+
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
                         Text(
-                            text = "%,d".format(totals.kcal.roundToInt()),
-                            style = MaterialTheme.typography.titleLarge,
+                            text = "24h Macros",
+                            style = MaterialTheme.typography.labelLarge,
                             color = MaterialTheme.colorScheme.onSurface,
                         )
-                        Text(
-                            text = if (draft.targetKcal > 0) "/ %,d kcal".format(draft.targetKcal) else "kcal · target pending",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        StatusPill(
+                            text = kcalStatus.first,
+                            containerColor = kcalStatus.second.first,
+                            contentColor = kcalStatus.second.second,
                         )
                     }
-                    StatusPill(
-                        text = kcalStatus.first,
-                        containerColor = kcalStatus.second.first,
-                        contentColor = kcalStatus.second.second,
-                    )
-                }
 
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    MacroMiniTile(
-                        "Carbs",
-                        if (draft.targetCarbsG > 0) "${totals.carbsG.roundToInt()}/${draft.targetCarbsG}g" else "${totals.carbsG.roundToInt()}g",
-                        Modifier.weight(1f),
-                    )
-                    MacroMiniTile(
-                        "Protein",
-                        if (draft.targetProteinG > 0) "${totals.proteinG.roundToInt()}/${draft.targetProteinG}g" else "${totals.proteinG.roundToInt()}g",
-                        Modifier.weight(1f),
-                    )
-                    MacroMiniTile(
-                        "Fat",
-                        if (draft.targetFatG > 0) "${totals.fatG.roundToInt()}/${draft.targetFatG}g" else "${totals.fatG.roundToInt()}g",
-                        Modifier.weight(1f),
-                    )
-                    MacroMiniTile(
-                        "Fibre",
-                        if (draft.targetFibreG > 0) "${totals.fibreG.roundToInt()}/${draft.targetFibreG}g" else "${totals.fibreG.roundToInt()}g",
-                        Modifier.weight(1f),
-                    )
-                }
-
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    ElectrolyteTile(
-                        label = "Na",
-                        value = "%,d / %,d mg".format(totals.sodiumMg.roundToInt(), draft.sodiumLimitMg),
-                        isAlert = sodiumHigh,
-                        modifier = Modifier.weight(1f),
-                    )
-                    ElectrolyteTile(
-                        label = "K+",
-                        value = "%,d / %,d mg".format(totals.potassiumMg.roundToInt(), draft.potassiumLimitMg),
-                        isAlert = potassiumHigh,
-                        modifier = Modifier.weight(1f),
-                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        MacroMiniTile(
+                            label = "Carbs",
+                            value = if (draft.targetCarbsG > 0) "${totals.carbsG.roundToInt()}/${draft.targetCarbsG}g" else "${totals.carbsG.roundToInt()}g",
+                            dotColor = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.weight(1f),
+                        )
+                        MacroMiniTile(
+                            label = "Protein",
+                            value = if (draft.targetProteinG > 0) "${totals.proteinG.roundToInt()}/${draft.targetProteinG}g" else "${totals.proteinG.roundToInt()}g",
+                            dotColor = SunkitaColors.semantic.accent,
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        MacroMiniTile(
+                            label = "Fat",
+                            value = if (draft.targetFatG > 0) "${totals.fatG.roundToInt()}/${draft.targetFatG}g" else "${totals.fatG.roundToInt()}g",
+                            dotColor = SunkitaColors.semantic.warning,
+                            modifier = Modifier.weight(1f),
+                        )
+                        MacroMiniTile(
+                            label = "Fibre",
+                            value = if (draft.targetFibreG > 0) "${totals.fibreG.roundToInt()}/${draft.targetFibreG}g" else "${totals.fibreG.roundToInt()}g",
+                            dotColor = MaterialTheme.colorScheme.outline,
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        ElectrolyteTile(
+                            label = "Na",
+                            value = "%,d/%,d".format(totals.sodiumMg.roundToInt(), draft.sodiumLimitMg),
+                            isAlert = sodiumHigh,
+                            modifier = Modifier.weight(1f),
+                        )
+                        ElectrolyteTile(
+                            label = "K+",
+                            value = "%,d/%,d".format(totals.potassiumMg.roundToInt(), draft.potassiumLimitMg),
+                            isAlert = potassiumHigh,
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
                 }
             }
         }
@@ -475,15 +516,43 @@ fun DietBuilderTab(
 }
 
 @Composable
-private fun MacroMiniTile(label: String, value: String, modifier: Modifier = Modifier) {
+private fun MacroMiniTile(
+    label: String,
+    value: String,
+    dotColor: Color,
+    modifier: Modifier = Modifier,
+) {
     Surface(
         modifier = modifier,
         shape = RoundedCornerShape(8.dp),
         color = SunkitaColors.semantic.surfaceDim,
     ) {
-        Column(modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp)) {
-            Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
-            Text(value, style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold), color = MaterialTheme.colorScheme.onSurface, maxLines = 1)
+        Row(
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(7.dp)
+                    .clip(CircleShape)
+                    .background(dotColor),
+            )
+            Column {
+                Text(
+                    text = label,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                )
+                Text(
+                    text = value,
+                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
         }
     }
 }
@@ -494,12 +563,12 @@ private fun ElectrolyteTile(label: String, value: String, isAlert: Boolean, modi
     val fg = if (isAlert) SunkitaColors.semantic.error else SunkitaColors.semantic.success
     Surface(modifier = modifier, shape = RoundedCornerShape(8.dp), color = bg) {
         Row(
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(label, style = MaterialTheme.typography.labelMedium, color = if (isAlert) fg else MaterialTheme.colorScheme.onSurfaceVariant)
-            Text(value, style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold), color = fg, maxLines = 1)
+            Text(label, style = MaterialTheme.typography.labelSmall, color = if (isAlert) fg else MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(value, style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold), color = fg, maxLines = 1)
         }
     }
 }
@@ -566,6 +635,50 @@ private fun MealLedgerItemRow(
     }
 }
 
+@Composable
+private fun MacroDetailStatChip(
+    label: String,
+    grams: Double,
+    energyPct: Int,
+    dotColor: Color,
+    modifier: Modifier = Modifier,
+) {
+    Surface(
+        modifier = modifier,
+        shape = RoundedCornerShape(8.dp),
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, SunkitaColors.semantic.borderSubtle),
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(5.dp),
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(7.dp)
+                    .clip(CircleShape)
+                    .background(dotColor),
+            )
+            Column {
+                Text(
+                    text = label,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                )
+                Text(
+                    text = "${"%.1f".format(grams)} g · $energyPct%",
+                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+    }
+}
+
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 private fun AddFoodBottomSheet(
@@ -582,28 +695,23 @@ private fun AddFoodBottomSheet(
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var query by remember { mutableStateOf("") }
-    val filteredFoods = remember(foods, query) {
-        val q = query.trim().lowercase()
-        if (q.isEmpty()) foods.take(12)
-        else foods.filter {
-            it.name.lowercase().contains(q) || it.aliases.lowercase().contains(q) || it.source.lowercase().contains(q)
-        }
-    }
+    // Detail card stays collapsed until the user explicitly taps a search result.
     var selectedFood by remember { mutableStateOf<FoodItemEntity?>(null) }
     var selectedFromUsda by remember { mutableStateOf(false) }
 
-    val activeSelection = selectedFood ?: filteredFoods.firstOrNull() ?: usdaResults.firstOrNull()
-    val activeIsUsda = if (selectedFood != null) {
-        selectedFromUsda
-    } else {
-        filteredFoods.isEmpty() && usdaResults.isNotEmpty()
+    val filteredFoods = remember(foods, query) {
+        val q = query.trim().lowercase()
+        if (q.isEmpty()) foods.take(20)
+        else foods.filter {
+            it.name.lowercase().contains(q) || it.aliases.lowercase().contains(q) || it.source.lowercase().contains(q)
+        }.take(25)
     }
 
-    var grams by remember(activeSelection?.externalId, activeSelection?.id) {
-        mutableDoubleStateOf(activeSelection?.defaultMeasureGrams ?: 100.0)
+    var grams by remember(selectedFood?.externalId, selectedFood?.id) {
+        mutableDoubleStateOf(selectedFood?.defaultMeasureGrams ?: 100.0)
     }
-    var measureLabel by remember(activeSelection?.externalId, activeSelection?.id) {
-        mutableStateOf(activeSelection?.defaultMeasureLabel ?: "100 g")
+    var measureLabel by remember(selectedFood?.externalId, selectedFood?.id) {
+        mutableStateOf(selectedFood?.defaultMeasureLabel ?: "100 g")
     }
 
     ModalBottomSheet(
@@ -614,12 +722,15 @@ private fun AddFoodBottomSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp)
-                .padding(bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+                .imePadding()
+                .navigationBarsPadding(),
         ) {
+            // Sheet Header
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp)
+                    .padding(bottom = 8.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -629,66 +740,15 @@ private fun AddFoodBottomSheet(
                 }
             }
 
-            OutlinedTextField(
-                value = query,
-                onValueChange = { query = it },
-                placeholder = { Text("Search food (rice, dal, spinach, apple...)", style = MaterialTheme.typography.bodySmall) },
-                leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = stringResource(R.string.cd_search)) },
-                singleLine = true,
-                shape = RoundedCornerShape(10.dp),
-                colors = OutlinedTextFieldDefaults.colors(
-                    focusedContainerColor = SunkitaColors.semantic.surfaceDim,
-                    unfocusedContainerColor = SunkitaColors.semantic.surfaceDim,
-                    focusedBorderColor = MaterialTheme.colorScheme.primary,
-                    unfocusedBorderColor = SunkitaColors.semantic.border,
-                ),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .testTag("add_food_search_input"),
-            )
-
-            // Live USDA FoodData Central search trigger
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    text = if (foods.isNotEmpty()) "${foods.size} local foods indexed" else "0 local foods synced",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                OutlinedButton(
-                    onClick = { onSearchUsda(query) },
-                    enabled = query.trim().length >= 2 && !isSearchingUsda,
-                    shape = RoundedCornerShape(10.dp),
-                    modifier = Modifier.height(48.dp).testTag("btn_search_usda_live"),
-                ) {
-                    if (isSearchingUsda) {
-                        CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
-                        Spacer(modifier = Modifier.width(6.dp))
-                    } else {
-                        Icon(Icons.Outlined.CloudDownload, contentDescription = null, modifier = Modifier.size(16.dp))
-                        Spacer(modifier = Modifier.width(6.dp))
-                    }
-                    Text("Search USDA Live", style = MaterialTheme.typography.labelMedium)
-                }
-            }
-
-            if (!usdaError.isNullOrBlank()) {
-                Text(
-                    text = usdaError,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = SunkitaColors.semantic.error,
-                )
-            }
-
+            // Scrollable Results Area (above bottom search bar)
             if (foods.isEmpty() && usdaResults.isEmpty() && recipes.isEmpty() && query.isBlank()) {
                 Surface(
                     shape = RoundedCornerShape(12.dp),
                     color = SunkitaColors.semantic.surfaceDim,
                     border = BorderStroke(1.dp, SunkitaColors.semantic.border),
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 8.dp),
                 ) {
                     Column(
                         modifier = Modifier.padding(14.dp),
@@ -700,7 +760,7 @@ private fun AddFoodBottomSheet(
                             color = MaterialTheme.colorScheme.onSurface,
                         )
                         Text(
-                            text = "Sync IFCT 2017, Anuvaad INDB, or CoFID in Settings (or import CSV/JSON offline). You can also type a food above and tap Search USDA Live.",
+                            text = "Sync IFCT 2017, Anuvaad INDB, or CoFID in Settings (or import CSV/JSON offline). You can also type a food below and tap USDA Live.",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -713,260 +773,454 @@ private fun AddFoodBottomSheet(
                         }
                     }
                 }
-            }
-
-            // Selected Food Live Portioning Card
-            activeSelection?.let { food ->
-                val scaled = ClinicalEngine.scaleFood(food, grams)
-                Surface(
-                    shape = RoundedCornerShape(14.dp),
-                    color = MaterialTheme.colorScheme.primaryContainer,
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary),
-                    modifier = Modifier.fillMaxWidth(),
+            } else {
+                LazyColumn(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 120.dp, max = if (selectedFood != null) 180.dp else 360.dp)
+                        .padding(horizontal = 16.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                    contentPadding = PaddingValues(bottom = 8.dp),
                 ) {
-                    Column(
-                        modifier = Modifier.padding(12.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp),
-                    ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.Top,
-                        ) {
-                            Column(modifier = Modifier.weight(1f).padding(end = 6.dp)) {
-                                Text(food.name, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurface)
-                                Text(
-                                    text = "Per 100 g: ${food.kcalPer100g.roundToInt()} kcal · C ${"%.1f".format(food.carbsPer100g)} · P ${"%.1f".format(food.proteinPer100g)} · F ${"%.1f".format(food.fatPer100g)}",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                            }
-                            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                                Box(
-                                    modifier = Modifier
-                                        .clip(RoundedCornerShape(4.dp))
-                                        .background(MaterialTheme.colorScheme.surface)
-                                        .border(1.dp, SunkitaColors.semantic.border, RoundedCornerShape(4.dp))
-                                        .padding(horizontal = 6.dp, vertical = 2.dp),
+                    if (filteredFoods.isEmpty() && usdaResults.isEmpty() && query.isNotBlank()) {
+                        item(key = "no_local_matches") {
+                            Text(
+                                text = "No local matches for \"$query\". Tap USDA Live below to search FoodData Central.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(vertical = 12.dp),
+                            )
+                        }
+                    }
+                    if (filteredFoods.isNotEmpty()) {
+                        items(filteredFoods, key = { "food_${it.id}" }) { food ->
+                            val isSel = !selectedFromUsda && selectedFood?.id == food.id
+                            Surface(
+                                onClick = {
+                                    selectedFood = food
+                                    selectedFromUsda = false
+                                },
+                                shape = RoundedCornerShape(10.dp),
+                                color = if (isSel) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface,
+                                border = BorderStroke(
+                                    1.dp,
+                                    if (isSel) MaterialTheme.colorScheme.primary else SunkitaColors.semantic.border,
+                                ),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .testTag("food_result_${food.id}"),
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically,
                                 ) {
-                                    Text(
-                                        text = if (activeIsUsda) "USDA Live" else food.source,
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    )
+                                    Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
+                                        Text(food.name, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                        Text(
+                                            text = "${food.source} · ${food.kcalPer100g.roundToInt()} kcal/100g · C ${"%.0f".format(food.carbsPer100g)} · P ${"%.0f".format(food.proteinPer100g)} · F ${"%.0f".format(food.fatPer100g)}",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                        )
+                                    }
+                                    FoodStateBadge(food.state)
                                 }
-                                FoodStateBadge(food.state)
                             }
                         }
-
-                        // Stepper Controls
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            listOf(-10, -5).forEach { delta ->
-                                Surface(
-                                    onClick = {
-                                        grams = (grams + delta).coerceAtLeast(1.0)
-                                        measureLabel = "${ClinicalValidator.formatClinicalNumber(grams)} g ${food.state.lowercase()}"
-                                    },
-                                    shape = RoundedCornerShape(8.dp),
-                                    color = MaterialTheme.colorScheme.surface,
-                                    border = BorderStroke(1.dp, SunkitaColors.semantic.border),
-                                    modifier = Modifier.minimumInteractiveComponentSize(),
+                    }
+                    if (usdaResults.isNotEmpty()) {
+                        item(key = "usda_header") {
+                            Text(
+                                text = "USDA FoodData Central (live — tap to preview & cache)",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.padding(top = 6.dp, bottom = 2.dp),
+                            )
+                        }
+                        items(usdaResults, key = { "usda_${it.externalId}" }) { food ->
+                            val isSel = selectedFromUsda && selectedFood?.externalId == food.externalId
+                            Surface(
+                                onClick = {
+                                    selectedFood = food
+                                    selectedFromUsda = true
+                                },
+                                shape = RoundedCornerShape(10.dp),
+                                color = if (isSel) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface,
+                                border = BorderStroke(
+                                    1.dp,
+                                    if (isSel) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.primary.copy(alpha = 0.35f),
+                                ),
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically,
                                 ) {
-                                    Text(
-                                        text = "${delta}g",
-                                        style = MaterialTheme.typography.labelMedium,
-                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 10.dp),
-                                    )
+                                    Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
+                                        Text(food.name, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                        Text(
+                                            text = "USDA Live · ${food.kcalPer100g.roundToInt()} kcal/100g · Na ${food.sodiumMgPer100g.roundToInt()} · K ${food.potassiumMgPer100g.roundToInt()} mg",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                        )
+                                    }
+                                    FoodStateBadge(food.state)
                                 }
                             }
+                        }
+                    }
+                    if (recipes.isNotEmpty() && query.isBlank()) {
+                        item(key = "recipes_header") {
+                            Text(
+                                text = "Saved Recipes",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(top = 6.dp, bottom = 2.dp),
+                            )
+                        }
+                        items(recipes, key = { "rec_${it.id}" }) { recipe ->
                             Surface(
-                                modifier = Modifier.weight(1f),
-                                shape = RoundedCornerShape(8.dp),
-                                color = MaterialTheme.colorScheme.surface,
+                                onClick = { onAddRecipe(recipe, recipe.portionGrams.toDouble()) },
+                                shape = RoundedCornerShape(10.dp),
+                                color = SunkitaColors.semantic.surfaceDim,
                                 border = BorderStroke(1.dp, SunkitaColors.semantic.border),
+                                modifier = Modifier.fillMaxWidth(),
                             ) {
-                                Box(
-                                    modifier = Modifier.padding(vertical = 10.dp),
-                                    contentAlignment = Alignment.Center,
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically,
                                 ) {
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(recipe.name, style = MaterialTheme.typography.labelLarge)
+                                        Text("${recipe.portionGrams} g · ${recipe.kcalPer100g.roundToInt()} kcal/100g", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    }
+                                    FoodStateBadge("COOKED")
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Expand-on-Select Visual Food Item Detail Card
+            AnimatedVisibility(
+                visible = selectedFood != null,
+                enter = expandVertically(spring()) + fadeIn(),
+                exit = shrinkVertically(spring()) + fadeOut(),
+            ) {
+                selectedFood?.let { food ->
+                    val scaled = ClinicalEngine.scaleFood(food, grams)
+                    val cKcal = scaled.carbsG * 4.0
+                    val pKcal = scaled.proteinG * 4.0
+                    val fKcal = scaled.fatG * 9.0
+                    val fibKcal = scaled.fibreG * 2.0
+                    val macroSum = (cKcal + pKcal + fKcal + fibKcal).coerceAtLeast(1.0)
+                    val cPct = ((cKcal / macroSum) * 100.0).roundToInt()
+                    val pPct = ((pKcal / macroSum) * 100.0).roundToInt()
+                    val fPct = ((fKcal / macroSum) * 100.0).roundToInt()
+                    val fibPct = ((fibKcal / macroSum) * 100.0).roundToInt()
+
+                    Surface(
+                        shape = RoundedCornerShape(16.dp),
+                        color = MaterialTheme.colorScheme.primaryContainer,
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 6.dp)
+                            .testTag("expanded_food_detail_card"),
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(12.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            // Top row: Name + Badges + Collapse button
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.Top,
+                            ) {
+                                Column(modifier = Modifier.weight(1f).padding(end = 6.dp)) {
                                     Text(
-                                        text = "${ClinicalValidator.formatClinicalNumber(grams)} g",
+                                        text = food.name,
                                         style = MaterialTheme.typography.labelLarge,
                                         color = MaterialTheme.colorScheme.onSurface,
+                                        maxLines = 2,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                    Row(
+                                        modifier = Modifier.padding(top = 4.dp),
+                                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                    ) {
+                                        Box(
+                                            modifier = Modifier
+                                                .clip(RoundedCornerShape(4.dp))
+                                                .background(MaterialTheme.colorScheme.surface)
+                                                .border(1.dp, SunkitaColors.semantic.border, RoundedCornerShape(4.dp))
+                                                .padding(horizontal = 6.dp, vertical = 2.dp),
+                                        ) {
+                                            Text(
+                                                text = if (selectedFromUsda) "USDA Live" else food.source,
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            )
+                                        }
+                                        FoodStateBadge(food.state)
+                                        Text(
+                                            text = "Na ${scaled.sodiumMg.roundToInt()} · K ${scaled.potassiumMg.roundToInt()} mg",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                        )
+                                    }
+                                }
+                                IconButton(
+                                    onClick = { selectedFood = null },
+                                    modifier = Modifier.testTag("btn_collapse_food_detail"),
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Outlined.KeyboardArrowDown,
+                                        contentDescription = "Collapse food details",
+                                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
                                     )
                                 }
                             }
-                            listOf(5, 10).forEach { delta ->
+
+                            // Visual Macro Breakdown: Mini Donut + Stacked Energy Bar + C/P/F/Fibre Chips
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                MacroDonutRingChart(
+                                    totalKcal = scaled.kcal.roundToInt(),
+                                    carbsG = scaled.carbsG,
+                                    proteinG = scaled.proteinG,
+                                    fatG = scaled.fatG,
+                                    fibreG = scaled.fibreG,
+                                    size = 74.dp,
+                                    strokeWidth = 9.dp,
+                                    compact = true,
+                                    centerLabel = "kcal",
+                                )
+                                Column(
+                                    modifier = Modifier.weight(1f),
+                                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                                ) {
+                                    MacroEnergySplitBar(
+                                        carbsG = scaled.carbsG,
+                                        proteinG = scaled.proteinG,
+                                        fatG = scaled.fatG,
+                                        fibreG = scaled.fibreG,
+                                        height = 7.dp,
+                                    )
+                                    Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                                        MacroDetailStatChip("Carbs", scaled.carbsG, cPct, MaterialTheme.colorScheme.primary, Modifier.weight(1f))
+                                        MacroDetailStatChip("Protein", scaled.proteinG, pPct, SunkitaColors.semantic.accent, Modifier.weight(1f))
+                                    }
+                                    Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                                        MacroDetailStatChip("Fat", scaled.fatG, fPct, SunkitaColors.semantic.warning, Modifier.weight(1f))
+                                        MacroDetailStatChip("Fibre", scaled.fibreG, fibPct, MaterialTheme.colorScheme.outline, Modifier.weight(1f))
+                                    }
+                                }
+                            }
+
+                            // Portion Stepper Controls
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                listOf(-10, -5).forEach { delta ->
+                                    Surface(
+                                        onClick = {
+                                            grams = (grams + delta).coerceAtLeast(1.0)
+                                            measureLabel = "${ClinicalValidator.formatClinicalNumber(grams)} g ${food.state.lowercase()}"
+                                        },
+                                        shape = RoundedCornerShape(8.dp),
+                                        color = MaterialTheme.colorScheme.surface,
+                                        border = BorderStroke(1.dp, SunkitaColors.semantic.border),
+                                        modifier = Modifier.minimumInteractiveComponentSize(),
+                                    ) {
+                                        Text(
+                                            text = "${delta}g",
+                                            style = MaterialTheme.typography.labelMedium,
+                                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 10.dp),
+                                        )
+                                    }
+                                }
                                 Surface(
-                                    onClick = {
-                                        grams = (grams + delta).coerceAtLeast(1.0)
-                                        measureLabel = "${ClinicalValidator.formatClinicalNumber(grams)} g ${food.state.lowercase()}"
-                                    },
+                                    modifier = Modifier.weight(1f),
                                     shape = RoundedCornerShape(8.dp),
                                     color = MaterialTheme.colorScheme.surface,
                                     border = BorderStroke(1.dp, SunkitaColors.semantic.border),
-                                    modifier = Modifier.minimumInteractiveComponentSize(),
                                 ) {
-                                    Text(
-                                        text = "+${delta}g",
-                                        style = MaterialTheme.typography.labelMedium,
-                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 10.dp),
-                                    )
+                                    Box(
+                                        modifier = Modifier.padding(vertical = 10.dp),
+                                        contentAlignment = Alignment.Center,
+                                    ) {
+                                        Text(
+                                            text = "${ClinicalValidator.formatClinicalNumber(grams)} g",
+                                            style = MaterialTheme.typography.labelLarge,
+                                            color = MaterialTheme.colorScheme.onSurface,
+                                        )
+                                    }
+                                }
+                                listOf(5, 10).forEach { delta ->
+                                    Surface(
+                                        onClick = {
+                                            grams = (grams + delta).coerceAtLeast(1.0)
+                                            measureLabel = "${ClinicalValidator.formatClinicalNumber(grams)} g ${food.state.lowercase()}"
+                                        },
+                                        shape = RoundedCornerShape(8.dp),
+                                        color = MaterialTheme.colorScheme.surface,
+                                        border = BorderStroke(1.dp, SunkitaColors.semantic.border),
+                                        modifier = Modifier.minimumInteractiveComponentSize(),
+                                    ) {
+                                        Text(
+                                            text = "+${delta}g",
+                                            style = MaterialTheme.typography.labelMedium,
+                                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 10.dp),
+                                        )
+                                    }
                                 }
                             }
-                        }
 
-                        // Household Measure Chips
-                        val measures = listOf(
-                            "30 g raw" to 30.0,
-                            "1 katori" to 150.0,
-                            "1 phulka" to 30.0,
-                            "1 tsp" to 5.0,
-                        )
-                        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            measures.forEach { (label, gVal) ->
-                                val active = measureLabel == label
-                                Surface(
-                                    onClick = {
-                                        grams = gVal
-                                        measureLabel = label
-                                    },
-                                    shape = RoundedCornerShape(999.dp),
-                                    color = MaterialTheme.colorScheme.surface,
-                                    border = BorderStroke(1.dp, if (active) MaterialTheme.colorScheme.primary else SunkitaColors.semantic.border),
-                                    modifier = Modifier.minimumInteractiveComponentSize(),
-                                ) {
-                                    Text(
-                                        text = label,
-                                        style = MaterialTheme.typography.labelMedium,
-                                        color = if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-                                    )
-                                }
-                            }
-                        }
-
-                        HorizontalDivider(color = SunkitaColors.semantic.border)
-
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Text(
-                                text = "+ ${scaled.kcal.roundToInt()} kcal · C ${"%.1f".format(scaled.carbsG)} · P ${"%.1f".format(scaled.proteinG)} · F ${"%.1f".format(scaled.fatG)}",
-                                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
-                                color = MaterialTheme.colorScheme.onPrimaryContainer,
-                                modifier = Modifier.weight(1f).padding(end = 8.dp),
-                            )
-                            Button(
-                                onClick = { onAddFood(food, grams, measureLabel, activeIsUsda) },
-                                shape = RoundedCornerShape(10.dp),
-                                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
-                                contentPadding = PaddingValues(horizontal = 18.dp, vertical = 10.dp),
-                                modifier = Modifier.height(48.dp).testTag("btn_confirm_add_food"),
+                            // Household Measure Chips + Confirm Add Button
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalAlignment = Alignment.CenterVertically,
                             ) {
-                                Text("Add", style = MaterialTheme.typography.labelLarge)
+                                val measures = listOf(
+                                    "30 g raw" to 30.0,
+                                    "1 katori" to 150.0,
+                                    "1 phulka" to 30.0,
+                                    "1 tsp" to 5.0,
+                                )
+                                FlowRow(
+                                    modifier = Modifier.weight(1f),
+                                    horizontalArrangement = Arrangement.spacedBy(5.dp),
+                                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                                ) {
+                                    measures.forEach { (label, gVal) ->
+                                        val active = measureLabel == label
+                                        Surface(
+                                            onClick = {
+                                                grams = gVal
+                                                measureLabel = label
+                                            },
+                                            shape = RoundedCornerShape(999.dp),
+                                            color = MaterialTheme.colorScheme.surface,
+                                            border = BorderStroke(1.dp, if (active) MaterialTheme.colorScheme.primary else SunkitaColors.semantic.border),
+                                            modifier = Modifier.minimumInteractiveComponentSize(),
+                                        ) {
+                                            Text(
+                                                text = label,
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
+                                            )
+                                        }
+                                    }
+                                }
+                                Button(
+                                    onClick = { onAddFood(food, grams, measureLabel, selectedFromUsda) },
+                                    shape = RoundedCornerShape(10.dp),
+                                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
+                                    contentPadding = PaddingValues(horizontal = 18.dp, vertical = 10.dp),
+                                    modifier = Modifier.height(48.dp).testTag("btn_confirm_add_food"),
+                                ) {
+                                    Text("Add", style = MaterialTheme.typography.labelLarge)
+                                }
                             }
                         }
                     }
                 }
             }
 
-            // Matching local foods, live USDA results & saved recipes
-            LazyColumn(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(max = 220.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp),
+            // Bottom-Docked Search Bar (thumb-friendly, floats above keyboard & nav bar)
+            Surface(
+                color = MaterialTheme.colorScheme.surface,
+                modifier = Modifier.fillMaxWidth(),
             ) {
-                if (filteredFoods.isNotEmpty()) {
-                    items(filteredFoods.take(10), key = { "food_${it.id}" }) { food ->
-                        val isSel = !activeIsUsda && activeSelection?.id == food.id
-                        Surface(
-                            onClick = {
-                                selectedFood = food
-                                selectedFromUsda = false
-                            },
-                            shape = RoundedCornerShape(10.dp),
-                            color = if (isSel) SunkitaColors.semantic.surfaceContainer else MaterialTheme.colorScheme.surface,
-                            border = BorderStroke(1.dp, SunkitaColors.semantic.border),
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    HorizontalDivider(color = SunkitaColors.semantic.border)
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 10.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        if (!usdaError.isNullOrBlank()) {
+                            Text(
+                                text = usdaError,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = SunkitaColors.semantic.error,
+                            )
+                        }
+                        Row(
                             modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            Row(
-                                modifier = Modifier.padding(10.dp),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically,
+                            OutlinedTextField(
+                                value = query,
+                                onValueChange = {
+                                    query = it
+                                    if (it.isBlank()) {
+                                        selectedFood = null
+                                    }
+                                },
+                                placeholder = { Text("Search food (rice, dal, spinach...)", style = MaterialTheme.typography.bodySmall, maxLines = 1) },
+                                leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = stringResource(R.string.cd_search)) },
+                                trailingIcon = if (query.isNotEmpty()) {
+                                    {
+                                        IconButton(onClick = { query = "" }) {
+                                            Icon(Icons.Filled.Close, contentDescription = "Clear search", modifier = Modifier.size(18.dp))
+                                        }
+                                    }
+                                } else null,
+                                singleLine = true,
+                                shape = RoundedCornerShape(12.dp),
+                                colors = OutlinedTextFieldDefaults.colors(
+                                    focusedContainerColor = SunkitaColors.semantic.surfaceDim,
+                                    unfocusedContainerColor = SunkitaColors.semantic.surfaceDim,
+                                    focusedBorderColor = MaterialTheme.colorScheme.primary,
+                                    unfocusedBorderColor = SunkitaColors.semantic.border,
+                                ),
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .testTag("add_food_search_input"),
+                            )
+                            OutlinedButton(
+                                onClick = { onSearchUsda(query) },
+                                enabled = query.trim().length >= 2 && !isSearchingUsda,
+                                shape = RoundedCornerShape(12.dp),
+                                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp),
+                                modifier = Modifier.height(52.dp).testTag("btn_search_usda_live"),
                             ) {
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(food.name, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                    Text("${food.source} · ${food.kcalPer100g.roundToInt()} kcal/100g", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                if (isSearchingUsda) {
+                                    CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
+                                } else {
+                                    Icon(Icons.Outlined.CloudDownload, contentDescription = "Search USDA Live", modifier = Modifier.size(18.dp))
                                 }
-                                FoodStateBadge(food.state)
+                                Spacer(modifier = Modifier.width(4.dp))
+                                Text("USDA", style = MaterialTheme.typography.labelMedium)
                             }
                         }
-                    }
-                }
-                if (usdaResults.isNotEmpty()) {
-                    item(key = "usda_header") {
                         Text(
-                            text = "USDA FoodData Central (live — tap Add to cache offline)",
+                            text = "${foods.size} local foods indexed · tap any result to expand details",
                             style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.padding(top = 4.dp, bottom = 2.dp),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
-                    }
-                    items(usdaResults, key = { "usda_${it.externalId}" }) { food ->
-                        val isSel = activeIsUsda && activeSelection?.externalId == food.externalId
-                        Surface(
-                            onClick = {
-                                selectedFood = food
-                                selectedFromUsda = true
-                            },
-                            shape = RoundedCornerShape(10.dp),
-                            color = if (isSel) SunkitaColors.semantic.surfaceContainer else MaterialTheme.colorScheme.surface,
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)),
-                            modifier = Modifier.fillMaxWidth(),
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(10.dp),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(food.name, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                    Text("USDA · ${food.kcalPer100g.roundToInt()} kcal/100g · Na ${food.sodiumMgPer100g.roundToInt()} · K ${food.potassiumMgPer100g.roundToInt()} mg", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                }
-                                FoodStateBadge(food.state)
-                            }
-                        }
-                    }
-                }
-                if (recipes.isNotEmpty() && query.isBlank()) {
-                    items(recipes, key = { "rec_${it.id}" }) { recipe ->
-                        Surface(
-                            onClick = { onAddRecipe(recipe, recipe.portionGrams.toDouble()) },
-                            shape = RoundedCornerShape(10.dp),
-                            color = SunkitaColors.semantic.surfaceDim,
-                            border = BorderStroke(1.dp, SunkitaColors.semantic.border),
-                            modifier = Modifier.fillMaxWidth(),
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(10.dp),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text("${recipe.name} (Saved Recipe)", style = MaterialTheme.typography.labelLarge)
-                                    Text("${recipe.portionGrams} g · ${recipe.kcalPer100g.roundToInt()} kcal/100g", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                }
-                                FoodStateBadge("COOKED")
-                            }
-                        }
                     }
                 }
             }

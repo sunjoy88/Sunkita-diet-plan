@@ -45,7 +45,8 @@ Get the latest signed Android APK from either location:
 - **Templates & Yield-Adjusted Recipes** — Create reusable condition-tagged diet templates and save home-cooked recipes with persisted raw ingredients and inline gram-weight editing.
 
 ### Honest First Launch & Persistence
-- **Zero Dummy Data** — Starts completely empty on first launch with clear empty states and guided sync prompts.
+- **Auto-Loaded USDA Baseline, Empty Patient Records** — Starts with ~315 curated clinical whole-food reference items from USDA FoodData Central loaded automatically offline, while patient plans, templates, and recipes start completely empty.
+- **Searchable Lab Master Catalog** — Includes 67+ clinical lab tests across 9 panels with auto-filled units and reference ranges, plus a **Custom Test** option for clinic-specific parameters.
 - **Local-Only Room v2 Database** — Instant offline access with unique `(source, externalId)` indexing, dataset sync status metadata, and persisted recipe ingredients.
 
 ### Charts, PDF Export & Adaptive UI
@@ -99,7 +100,7 @@ python3 -m pip install openpyxl
 python3 scripts/build_food_datasets.py --out _site/datasets
 ```
 
-> **Note on USDA API key:** No key is required to build or run the app. Live USDA search defaults to `DEMO_KEY`; to avoid rate limits, enter a free personal FoodData Central API key inside **Settings → Food Sources** (stored locally in DataStore).
+> **Note on USDA API key:** No key is required to build or run the app—a curated USDA baseline is bundled offline. Live USDA search defaults to `DEMO_KEY`; to avoid rate limits, enter a free personal FoodData Central API key inside **Settings → Food Sources** (stored locally in DataStore). Never commit personal API keys to git.
 
 ---
 
@@ -125,6 +126,19 @@ To let the workflow publish both **GitHub Releases** and **GitHub Pages**:
 1. Open the **Actions** tab and select **Build APK & Deploy GitHub Pages**.
 2. Click **Run workflow**.
 3. Enter the **Release version number** (for example `2.5` or `2.5.1`) and click **Run workflow**.
+
+### Uploading Feature Screenshots
+
+Upload PNG captures into `docs/assets/screenshots/` using the exact filenames below—the GitHub Pages showcase section swaps styled placeholders for your screenshots automatically on the next deploy:
+
+| Filename | Screen | Frame Ratio |
+| --- | --- | --- |
+| `home.png` | Home & Dashboard | Phone portrait (9:19.5) |
+| `diet-builder.png` | Diet Plan Builder & 24h Macro Donut | Phone portrait (9:19.5) |
+| `add-food.png` | Add Food Sheet & Visual Detail Card | Phone portrait (9:19.5) |
+| `labs-alerts.png` | Lab Master Catalog & Conflict Alerts | Phone portrait (9:19.5) |
+| `pdf-preview.png` | PDF Preview & Android Print | Phone portrait (9:19.5) |
+| `tablet-layout.png` | Tablet Dual-Pane Workspace | Tablet landscape (16:10) |
 
 ---
 

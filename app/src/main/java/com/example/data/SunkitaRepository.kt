@@ -1,5 +1,6 @@
 package com.example.data
 
+import android.content.Context
 import androidx.room.withTransaction
 import com.example.data.db.SunkitaDao
 import com.example.data.db.SunkitaDatabase
@@ -15,8 +16,13 @@ import com.example.data.model.RecipeEntity
 import com.example.data.model.RecipeIngredientEntity
 import com.example.util.BackupSnapshot
 import com.example.util.EncryptedBackupManager
+import com.example.util.FoodDataSyncManager
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withContext
+import org.json.JSONObject
+import java.nio.charset.StandardCharsets
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -34,8 +40,53 @@ class SunkitaRepository(
     val allRecipes: Flow<List<RecipeEntity>> = dao.observeAllRecipes()
     val settings: Flow<ClinicalSettings> = settingsStore.settings
 
-    suspend fun ensureInitialized() {
+    suspend fun ensureInitialized(context: Context? = null) {
         SunkitaDatabase.ensureInitialized(db)
+        if (context != null) {
+            ensureUsdaBaselineLoaded(context)
+        }
+    }
+
+    private suspend fun ensureUsdaBaselineLoaded(context: Context) = withContext(Dispatchers.IO) {
+        val usdaMeta = dao.getFoodSource(FoodSourceIds.USDA)
+        val existingCount = dao.getFoodCountBySource(FoodSourceIds.USDA)
+        // Only auto-load once when USDA has not yet been seeded or synced.
+        if (existingCount > 0 || (usdaMeta != null && usdaMeta.sha256.isNotEmpty())) {
+            return@withContext
+        }
+        runCatching {
+            val rawBytes = context.assets.open("usda_baseline.json").use { it.readBytes() }
+            val sha = FoodDataSyncManager.sha256Hex(rawBytes)
+            val text = String(rawBytes, StandardCharsets.UTF_8)
+            val version = JSONObject(text).optString("version", "FDC Baseline 2026")
+            val parsed = FoodDataSyncManager.parseJsonDataset(text, FoodSourceIds.USDA)
+            if (parsed.items.isNotEmpty()) {
+                val now = System.currentTimeMillis()
+                db.withTransaction {
+                    for (item in parsed.items) {
+                        val existing = dao.getFoodBySourceAndExternalId(FoodSourceIds.USDA, item.externalId)
+                        if (existing == null) {
+                            dao.insertFood(item.copy(id = 0, source = FoodSourceIds.USDA))
+                        }
+                    }
+                    val count = dao.getFoodCountBySource(FoodSourceIds.USDA)
+                    dao.upsertFoodSource(
+                        FoodSourceEntity(
+                            sourceId = FoodSourceIds.USDA,
+                            displayName = "USDA FoodData Central",
+                            version = version,
+                            itemCount = count,
+                            lastSyncedAtMillis = now,
+                            lastSyncedLabel = "Bundled baseline",
+                            sha256 = sha,
+                            status = FoodSourceStatus.SYNCED,
+                            errorMessage = "",
+                            attributionUrl = "https://fdc.nal.usda.gov/",
+                        ),
+                    )
+                }
+            }
+        }
     }
 
     suspend fun getPlanById(planId: Long): DietPlanEntity? = dao.getPlanById(planId)
