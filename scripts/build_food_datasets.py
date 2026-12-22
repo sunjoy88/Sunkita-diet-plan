@@ -24,6 +24,8 @@ import re
 import sys
 import urllib.parse
 import urllib.request
+import xml.etree.ElementTree as ET
+import zipfile
 from typing import Any, Dict, List, Optional, Tuple
 
 USER_AGENT = "Sunkita-Dataset-Builder/1.0 (+https://github.com)"
@@ -130,7 +132,14 @@ def build_ifct2017() -> Tuple[List[Dict[str, Any]], str]:
     seen = set()
 
     for idx, row in enumerate(reader):
-        norm = {str(k).strip().lower(): v for k, v in row.items() if k is not None}
+        norm = {}
+        for k, v in row.items():
+            if k is None:
+                continue
+            raw_k = str(k).strip().lower()
+            norm[raw_k] = v
+            if ";" in raw_k:
+                norm[raw_k.split(";")[-1].strip()] = v
         code = str(norm.get("code") or norm.get("food_code") or f"ifct_{idx + 1}").strip()
         name = str(norm.get("name") or norm.get("food_name") or "").strip()
         if not name or code in seen:
@@ -143,9 +152,17 @@ def build_ifct2017() -> Tuple[List[Dict[str, Any]], str]:
         if kcal > 960.0 and raw_enerc > 960.0:
             kcal = raw_enerc / 4.184
 
-        # Check if na/k are in mg (typical IFCT values are 0–5000 mg).
-        na = parse_num(norm.get("na") or norm.get("sodium_mg"))
-        k = parse_num(norm.get("k") or norm.get("potassium_mg"))
+        # @ifct2017/compositions reports na and k in grams per 100g edible portion.
+        na_raw = parse_num(norm.get("na"))
+        k_raw = parse_num(norm.get("k"))
+        if norm.get("na") is not None:
+            na = na_raw * 1000.0
+        else:
+            na = parse_num(norm.get("sodium_mg"))
+        if norm.get("k") is not None:
+            k = k_raw * 1000.0
+        else:
+            k = parse_num(norm.get("potassium_mg"))
         aliases = " ".join(
             str(norm.get(col) or "").strip()
             for col in ("scie", "lang", "grup", "regn")
@@ -190,17 +207,108 @@ def find_col(headers: List[str], *candidates: str) -> Optional[int]:
     return None
 
 
-def build_indb2024() -> Tuple[List[Dict[str, Any]], str]:
-    import openpyxl
+def _col_letters_to_index(ref: str) -> int:
+    col = 0
+    for ch in ref:
+        if "A" <= ch <= "Z":
+            col = col * 26 + (ord(ch) - ord("A") + 1)
+        elif "a" <= ch <= "z":
+            col = col * 26 + (ord(ch) - ord("a") + 1)
+        else:
+            break
+    return max(0, col - 1)
 
+
+def _read_xlsx_stdlib(xlsx_bytes: bytes) -> Dict[str, List[Tuple[Any, ...]]]:
+    ns_main = "{http://schemas.openxmlformats.org/spreadsheetml/2006/main}"
+    ns_rel = "{http://schemas.openxmlformats.org/officeDocument/2006/relationships}"
+    result: Dict[str, List[Tuple[Any, ...]]] = {}
+
+    with zipfile.ZipFile(io.BytesIO(xlsx_bytes)) as zf:
+        shared_strings: List[str] = []
+        if "xl/sharedStrings.xml" in zf.namelist():
+            root = ET.fromstring(zf.read("xl/sharedStrings.xml"))
+            for si in root.iter(f"{ns_main}si"):
+                parts = [t.text or "" for t in si.iter(f"{ns_main}t")]
+                shared_strings.append("".join(parts))
+
+        rels_map: Dict[str, str] = {}
+        if "xl/_rels/workbook.xml.rels" in zf.namelist():
+            r_root = ET.fromstring(zf.read("xl/_rels/workbook.xml.rels"))
+            for rel in r_root:
+                rid = rel.attrib.get("Id", "")
+                target = rel.attrib.get("Target", "").lstrip("/")
+                if not target.startswith("xl/"):
+                    target = f"xl/{target}"
+                rels_map[rid] = target
+
+        wb_root = ET.fromstring(zf.read("xl/workbook.xml"))
+        sheet_entries: List[Tuple[str, str]] = []
+        for sheet in wb_root.iter(f"{ns_main}sheet"):
+            name = sheet.attrib.get("name", "")
+            rid = sheet.attrib.get(f"{ns_rel}id", "")
+            target = rels_map.get(rid, "")
+            if name and target in zf.namelist():
+                sheet_entries.append((name, target))
+
+        for sheet_name, target in sheet_entries:
+            rows: List[Tuple[Any, ...]] = []
+            with zf.open(target) as sf:
+                for event, elem in ET.iterparse(sf, events=("end",)):
+                    if elem.tag == f"{ns_main}row":
+                        row_map: Dict[int, Any] = {}
+                        max_col = -1
+                        for c in elem.findall(f"{ns_main}c"):
+                            ref = c.attrib.get("r", "")
+                            col_idx = _col_letters_to_index(ref) if ref else max_col + 1
+                            if col_idx > max_col:
+                                max_col = col_idx
+                            ctype = c.attrib.get("t", "")
+                            v_el = c.find(f"{ns_main}v")
+                            if ctype == "s" and v_el is not None and v_el.text is not None:
+                                s_idx = int(v_el.text)
+                                val: Any = shared_strings[s_idx] if 0 <= s_idx < len(shared_strings) else ""
+                            elif ctype == "inlineStr":
+                                is_el = c.find(f"{ns_main}is")
+                                val = "".join(t.text or "" for t in is_el.iter(f"{ns_main}t")) if is_el is not None else ""
+                            elif ctype == "b" and v_el is not None:
+                                val = v_el.text == "1"
+                            elif v_el is not None and v_el.text is not None:
+                                raw_t = v_el.text
+                                try:
+                                    val = float(raw_t)
+                                except ValueError:
+                                    val = raw_t
+                            else:
+                                val = None
+                            row_map[col_idx] = val
+                        if max_col >= 0:
+                            rows.append(tuple(row_map.get(i) for i in range(max_col + 1)))
+                        else:
+                            rows.append(())
+                        elem.clear()
+            result[sheet_name] = rows
+    return result
+
+
+def read_xlsx_workbook(xlsx_bytes: bytes) -> Dict[str, List[Tuple[Any, ...]]]:
+    try:
+        import openpyxl
+        wb = openpyxl.load_workbook(io.BytesIO(xlsx_bytes), read_only=True, data_only=True)
+        return {name: list(wb[name].iter_rows(values_only=True)) for name in wb.sheetnames}
+    except ImportError:
+        return _read_xlsx_stdlib(xlsx_bytes)
+
+
+def build_indb2024() -> Tuple[List[Dict[str, Any]], str]:
     url = "https://www.anuvaad.org.in/wp-content/uploads/2020/07/ANUVAAD_INDB_2024.xlsx"
-    xlsx_bytes = fetch_bytes(url, timeout=40)
-    wb = openpyxl.load_workbook(io.BytesIO(xlsx_bytes), read_only=True, data_only=True)
-    ws = wb.active
-    rows_iter = ws.iter_rows(values_only=True)
-    header_row = next(rows_iter, None)
-    if not header_row:
+    xlsx_bytes = fetch_bytes(url, timeout=45)
+    sheets = read_xlsx_workbook(xlsx_bytes)
+    first_rows = next(iter(sheets.values()), [])
+    if not first_rows:
         raise RuntimeError("Anuvaad INDB workbook is empty")
+    header_row = first_rows[0]
+    rows_iter = iter(first_rows[1:])
     headers = [str(h or "") for h in header_row]
 
     code_idx = find_col(headers, "food_code", "code")
@@ -268,8 +376,6 @@ def build_indb2024() -> Tuple[List[Dict[str, Any]], str]:
 
 
 def build_cofid2021() -> Tuple[List[Dict[str, Any]], str]:
-    import openpyxl
-
     gov_page = "https://www.gov.uk/government/publications/composition-of-foods-integrated-dataset-cofid"
     html = fetch_bytes(gov_page, timeout=30).decode("utf-8", errors="replace")
     matches = re.findall(r'href="([^"]+\.xlsx)"', html, flags=re.IGNORECASE)
@@ -278,16 +384,15 @@ def build_cofid2021() -> Tuple[List[Dict[str, Any]], str]:
     xlsx_url = urllib.parse.urljoin(gov_page, matches[0])
     xlsx_bytes = fetch_bytes(xlsx_url, timeout=45)
 
-    wb = openpyxl.load_workbook(io.BytesIO(xlsx_bytes), read_only=True, data_only=True)
-    sheet_names = wb.sheetnames
+    sheets = read_xlsx_workbook(xlsx_bytes)
+    sheet_names = list(sheets.keys())
     prox_name = next((s for s in sheet_names if "proximate" in s.lower()), None)
     inorg_name = next((s for s in sheet_names if "inorganic" in s.lower()), None)
     if not prox_name:
         raise RuntimeError("CoFID workbook missing Proximates sheet")
 
     def read_sheet_map(sheet_name: str) -> Tuple[List[str], List[Tuple[Any, ...]]]:
-        ws = wb[sheet_name]
-        rows = list(ws.iter_rows(values_only=True))
+        rows = sheets[sheet_name]
         header_idx = 0
         for idx, r in enumerate(rows[:10]):
             joined = " ".join(str(c or "").lower() for c in r)
@@ -302,19 +407,22 @@ def build_cofid2021() -> Tuple[List[Dict[str, Any]], str]:
     if inorg_name:
         i_headers, i_rows = read_sheet_map(inorg_name)
         ic_code = find_col(i_headers, "food code")
+        if ic_code is None:
+            ic_code = 0
         ic_na = find_col(i_headers, "sodium (mg)", "sodium")
         ic_k = find_col(i_headers, "potassium (mg)", "potassium")
-        if ic_code is not None:
-            for r in i_rows:
-                code = str(r[ic_code] or "").strip() if ic_code < len(r) else ""
-                if not code or code.lower() == "food code":
-                    continue
-                na = parse_num(r[ic_na]) if ic_na is not None and ic_na < len(r) else 0.0
-                k = parse_num(r[ic_k]) if ic_k is not None and ic_k < len(r) else 0.0
-                inorg_map[code] = (na, k)
+        for r in i_rows:
+            code = str(r[ic_code] or "").strip() if ic_code < len(r) else ""
+            if not code or code.lower() == "food code" or code.lower() == "na":
+                continue
+            na = parse_num(r[ic_na]) if ic_na is not None and ic_na < len(r) else 0.0
+            k = parse_num(r[ic_k]) if ic_k is not None and ic_k < len(r) else 0.0
+            inorg_map[code] = (na, k)
 
     p_headers, p_rows = read_sheet_map(prox_name)
     pc_code = find_col(p_headers, "food code")
+    if pc_code is None:
+        pc_code = 0
     pc_name = find_col(p_headers, "food name")
     pc_group = find_col(p_headers, "group")
     pc_kcal = find_col(p_headers, "energy (kcal)")

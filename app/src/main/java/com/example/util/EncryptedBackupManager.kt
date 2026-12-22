@@ -3,6 +3,7 @@ package com.example.util
 import android.os.Build
 import android.util.Base64
 import com.example.data.ClinicalSettings
+import com.example.data.MeasurementSystem
 import com.example.data.ThemeMode
 import com.example.data.model.DietPlanEntity
 import com.example.data.model.DietTemplateEntity
@@ -39,13 +40,15 @@ data class BackupSnapshot(
     val autoSyncOnWifi: Boolean,
     val themeMode: ThemeMode,
     val useDynamicColor: Boolean,
+    val measurementSystem: MeasurementSystem = MeasurementSystem.METRIC,
+    val biometricLockEnabled: Boolean = false,
 ) {
     val summaryLabel: String
         get() = "${plans.size} plans · ${templates.size} templates · ${recipes.size} recipes · ${foods.size} foods"
 }
 
 object EncryptedBackupManager {
-    private const val FORMAT_VERSION = 2
+    private const val FORMAT_VERSION = 3
     private const val KDF_ITERATIONS = 120_000
     private const val MIN_ITERATIONS = 50_000
     private const val MAX_ITERATIONS = 600_000
@@ -108,7 +111,7 @@ object EncryptedBackupManager {
 
         val envelope = JSONObject(rawEnvelope)
         val version = envelope.optInt("formatVersion", -1)
-        require(version == 1 || version == FORMAT_VERSION) { "Unsupported backup format version." }
+        require(version in 1..FORMAT_VERSION) { "Unsupported backup format version." }
 
         val cipherName = envelope.optString("cipher")
         require(cipherName == "AES/GCM/NoPadding") { "Unsupported backup cipher." }
@@ -179,10 +182,12 @@ object EncryptedBackupManager {
             autoSyncOnWifi = settings.autoSyncOnWifi,
             themeMode = settings.themeMode,
             useDynamicColor = settings.useDynamicColor,
+            measurementSystem = settings.measurementSystem,
+            biometricLockEnabled = settings.biometricLockEnabled,
         )
     }
 
-    private fun encodeSnapshot(s: BackupSnapshot): JSONObject = JSONObject().apply {
+    internal fun encodeSnapshot(s: BackupSnapshot): JSONObject = JSONObject().apply {
         put("exportedAt", s.exportedAt)
         put("settings", JSONObject().apply {
             put("defaultEquation", s.defaultEquation)
@@ -190,6 +195,8 @@ object EncryptedBackupManager {
             put("autoSyncOnWifi", s.autoSyncOnWifi)
             put("themeMode", s.themeMode.name)
             put("useDynamicColor", s.useDynamicColor)
+            put("measurementSystem", s.measurementSystem.name)
+            put("biometricLockEnabled", s.biometricLockEnabled)
         })
         put("foods", JSONArray().apply {
             s.foods.forEach { f ->
@@ -222,6 +229,14 @@ object EncryptedBackupManager {
                     put("hideLabsOnPdf", p.hideLabsOnPdf); put("passwordProtectPdf", p.passwordProtectPdf)
                     put("timestampLabel", p.timestampLabel); put("createdAtMillis", p.createdAtMillis)
                     put("versionTag", p.versionTag)
+                    put("totalDays", p.totalDays)
+                    put("activeDay", p.activeDay)
+                    put("activeSlot", p.activeSlot)
+                    put("activeTab", p.activeTab)
+                    put("activePatientStep", p.activePatientStep)
+                    put("recommendedOil", p.recommendedOil)
+                    put("recommendedWater", p.recommendedWater)
+                    put("nutritionistAdvice", p.nutritionistAdvice)
                 })
             }
         })
@@ -234,7 +249,7 @@ object EncryptedBackupManager {
                     put("kcal", m.kcal); put("carbsG", m.carbsG); put("proteinG", m.proteinG)
                     put("fatG", m.fatG); put("fibreG", m.fibreG)
                     put("sodiumMg", m.sodiumMg); put("potassiumMg", m.potassiumMg)
-                    put("sortOrder", m.sortOrder)
+                    put("sortOrder", m.sortOrder); put("dayNumber", m.dayNumber)
                 })
             }
         })
@@ -291,7 +306,7 @@ object EncryptedBackupManager {
         })
     }
 
-    private fun decodeAndValidateSnapshot(obj: JSONObject): BackupSnapshot {
+    internal fun decodeAndValidateSnapshot(obj: JSONObject): BackupSnapshot {
         val foodsArr = obj.getJSONArray("foods")
         val plansArr = obj.getJSONArray("plans")
         val mealsArr = obj.getJSONArray("meals")
@@ -360,6 +375,14 @@ object EncryptedBackupManager {
                 timestampLabel = p.optString("timestampLabel", "Restored"),
                 createdAtMillis = p.optLong("createdAtMillis", System.currentTimeMillis()),
                 versionTag = p.optString("versionTag", "v1.0"),
+                totalDays = p.optInt("totalDays", 1).coerceIn(1, 7),
+                activeDay = p.optInt("activeDay", 1).coerceIn(1, 7),
+                activeSlot = p.optString("activeSlot", "Early").ifBlank { "Early" },
+                activeTab = p.optString("activeTab", "DETAILS").ifBlank { "DETAILS" },
+                activePatientStep = p.optInt("activePatientStep", 1).coerceIn(1, 3),
+                recommendedOil = p.optString("recommendedOil", ""),
+                recommendedWater = p.optString("recommendedWater", ""),
+                nutritionistAdvice = p.optString("nutritionistAdvice", ""),
             )
         }
         val validPlanIds = plans.map { it.id }.toSet()
@@ -371,7 +394,7 @@ object EncryptedBackupManager {
             MealItemEntity(
                 id = m.optLong("id", 0L).coerceAtLeast(0L),
                 planId = planId,
-                slotName = m.optString("slotName", "Lunch"),
+                slotName = m.optString("slotName", "Early"),
                 foodName = m.getString("foodName"),
                 source = m.optString("source", "IFCT"),
                 state = m.optString("state", "COOKED"),
@@ -385,6 +408,7 @@ object EncryptedBackupManager {
                 sodiumMg = m.getDouble("sodiumMg").requireFiniteNonNegative("meal sodium"),
                 potassiumMg = m.getDouble("potassiumMg").requireFiniteNonNegative("meal potassium"),
                 sortOrder = m.optInt("sortOrder", i),
+                dayNumber = m.optInt("dayNumber", 1).coerceIn(1, 7),
             )
         }
 
@@ -466,6 +490,8 @@ object EncryptedBackupManager {
         val sObj = obj.optJSONObject("settings")
         val rawTheme = sObj?.optString("themeMode") ?: ThemeMode.LIGHT.name
         val theme = ThemeMode.entries.firstOrNull { it.name == rawTheme } ?: ThemeMode.LIGHT
+        val rawUnit = sObj?.optString("measurementSystem") ?: MeasurementSystem.METRIC.name
+        val measurement = MeasurementSystem.entries.firstOrNull { it.name == rawUnit } ?: MeasurementSystem.METRIC
 
         return BackupSnapshot(
             exportedAt = obj.optString("exportedAt", "Unknown"),
@@ -481,6 +507,8 @@ object EncryptedBackupManager {
             autoSyncOnWifi = sObj?.optBoolean("autoSyncOnWifi", true) ?: true,
             themeMode = theme,
             useDynamicColor = sObj?.optBoolean("useDynamicColor", false) ?: false,
+            measurementSystem = measurement,
+            biometricLockEnabled = sObj?.optBoolean("biometricLockEnabled", false) ?: false,
         )
     }
 

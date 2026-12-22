@@ -331,4 +331,81 @@ object ClinicalEngine {
         val raw = opdId.trim().ifBlank { patientName.trim() }.ifBlank { "plan_$planId" }
         return raw.replace(Regex("[^A-Za-z0-9_-]"), "_").trim('_').ifBlank { "plan_$planId" }
     }
+
+    // --- Unit conversions (canonical storage stays Metric cm/kg) ---
+    const val CM_PER_INCH = 2.54
+    const val KG_PER_LB = 0.45359237
+
+    fun cmToFtIn(cm: Double): Pair<Int, Double> {
+        if (cm <= 0.0 || !cm.isFinite()) return 0 to 0.0
+        val totalInches = cm / CM_PER_INCH
+        val feet = (totalInches / 12.0).toInt()
+        val inches = ((totalInches - feet * 12.0) * 10.0).roundToInt() / 10.0
+        return if (inches >= 12.0) (feet + 1) to 0.0 else feet to inches
+    }
+
+    fun ftInToCm(feet: Int, inches: Double): Double {
+        val safeFeet = feet.coerceAtLeast(0)
+        val safeInches = inches.coerceAtLeast(0.0)
+        val totalInches = safeFeet * 12.0 + safeInches
+        return if (totalInches <= 0.0) 0.0 else ((totalInches * CM_PER_INCH) * 10.0).roundToInt() / 10.0
+    }
+
+    fun kgToLb(kg: Double): Double {
+        if (kg <= 0.0 || !kg.isFinite()) return 0.0
+        return ((kg / KG_PER_LB) * 10.0).roundToInt() / 10.0
+    }
+
+    fun lbToKg(lb: Double): Double {
+        if (lb <= 0.0 || !lb.isFinite()) return 0.0
+        return ((lb * KG_PER_LB) * 100.0).roundToInt() / 100.0
+    }
+
+    fun formatHeight(heightCm: Double, system: MeasurementSystem): String {
+        if (heightCm <= 0.0) return "—"
+        return when (system) {
+            MeasurementSystem.METRIC -> "${heightCm.roundToInt()} cm"
+            MeasurementSystem.IMPERIAL -> {
+                val (ft, inch) = cmToFtIn(heightCm)
+                val inchStr = if (inch % 1.0 == 0.0) inch.toInt().toString() else "%.1f".format(inch)
+                "$ft' $inchStr\""
+            }
+        }
+    }
+
+    fun formatWeight(weightKg: Double, system: MeasurementSystem): String {
+        if (weightKg <= 0.0) return "—"
+        return when (system) {
+            MeasurementSystem.METRIC -> {
+                val rounded = (weightKg * 10.0).roundToInt() / 10.0
+                if (rounded % 1.0 == 0.0) "${rounded.toInt()} kg" else "%.1f kg".format(rounded)
+            }
+            MeasurementSystem.IMPERIAL -> {
+                val lb = kgToLb(weightKg)
+                if (lb % 1.0 == 0.0) "${lb.toInt()} lb" else "%.1f lb".format(lb)
+            }
+        }
+    }
+
+    fun mealsForDay(meals: List<MealItemEntity>, dayNumber: Int): List<MealItemEntity> =
+        meals.filter { it.dayNumber.coerceAtLeast(1) == dayNumber }
+
+    fun sumMealsForDay(meals: List<MealItemEntity>, dayNumber: Int): NutrientTotals =
+        sumMeals(mealsForDay(meals, dayNumber))
+
+    fun averageDailyTotals(meals: List<MealItemEntity>, totalDays: Int): NutrientTotals {
+        val safeDays = totalDays.coerceIn(1, 7)
+        val total = sumMeals(meals)
+        return NutrientTotals(
+            kcal = total.kcal / safeDays,
+            carbsG = total.carbsG / safeDays,
+            proteinG = total.proteinG / safeDays,
+            fatG = total.fatG / safeDays,
+            fibreG = total.fibreG / safeDays,
+            sodiumMg = total.sodiumMg / safeDays,
+            potassiumMg = total.potassiumMg / safeDays,
+        )
+    }
+
+    fun formatSlotLabel(slot: String): String = slot.ifBlank { "Early" }
 }

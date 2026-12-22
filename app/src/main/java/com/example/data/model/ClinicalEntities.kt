@@ -95,6 +95,14 @@ data class DietPlanEntity(
     val timestampLabel: String,
     val createdAtMillis: Long = System.currentTimeMillis(),
     val versionTag: String = "v1.0",
+    val totalDays: Int = 1,
+    val activeDay: Int = 1,
+    val activeSlot: String = "Early",
+    val activeTab: String = "DETAILS",
+    val activePatientStep: Int = 1,
+    val recommendedOil: String = "",
+    val recommendedWater: String = "",
+    val nutritionistAdvice: String = "",
 )
 
 @Entity(
@@ -126,6 +134,7 @@ data class MealItemEntity(
     val sodiumMg: Double,
     val potassiumMg: Double,
     val sortOrder: Int = 0,
+    val dayNumber: Int = 1,
 )
 
 @Entity(

@@ -8,6 +8,7 @@ import androidx.lifecycle.viewModelScope
 import com.example.data.ClinicalEngine
 import com.example.data.ClinicalSettings
 import com.example.data.ClinicalValidator
+import com.example.data.MeasurementSystem
 import com.example.data.SettingsStore
 import com.example.data.SunkitaRepository
 import com.example.data.ThemeMode
@@ -33,6 +34,8 @@ import com.example.util.UpdateCheckResult
 import com.example.util.UsdaSearchResult
 import com.example.widget.RecentPlansWidgetProvider
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -86,13 +89,18 @@ data class DraftPlanState(
     val versionTag: String = "v1.0",
     val timestampLabel: String = "",
     val slots: List<String> = listOf("Early", "Breakfast", "Lunch", "Evening", "Dinner"),
-    val activeSlot: String = "Lunch",
+    val activeSlot: String = "Early",
     val meals: List<MealItemEntity> = emptyList(),
     val labs: List<LabParameterEntity> = emptyList(),
     val labAlertDismissed: Boolean = false,
     val activeTab: BuilderTab = BuilderTab.DETAILS,
     val patientStep: Int = 1,
     val showValidationErrors: Boolean = false,
+    val totalDays: Int = 1,
+    val activeDay: Int = 1,
+    val recommendedOil: String = "",
+    val recommendedWater: String = "",
+    val nutritionistAdvice: String = "",
 ) {
     fun toEntity(statusOverride: String = status): DietPlanEntity = DietPlanEntity(
         id = id,
@@ -120,6 +128,14 @@ data class DraftPlanState(
         passwordProtectPdf = passwordProtectPdf,
         timestampLabel = timestampLabel,
         versionTag = versionTag,
+        totalDays = totalDays.coerceIn(1, 7),
+        activeDay = activeDay.coerceIn(1, totalDays.coerceIn(1, 7)),
+        activeSlot = activeSlot.ifBlank { "Early" },
+        activeTab = activeTab.name,
+        activePatientStep = patientStep.coerceIn(1, 3),
+        recommendedOil = recommendedOil.trim(),
+        recommendedWater = recommendedWater.trim(),
+        nutritionistAdvice = nutritionistAdvice.trim(),
     )
 }
 
@@ -184,6 +200,7 @@ class SunkitaViewModel(application: Application) : AndroidViewModel(application)
     private fun nextTempId(): Long = tempLocalIdCounter--
 
     private val autoSaveMutex = Mutex()
+    private var autoBackupJob: Job? = null
     @Volatile
     private var draftSessionActive = false
     @Volatile
@@ -196,6 +213,14 @@ class SunkitaViewModel(application: Application) : AndroidViewModel(application)
             SunkitaSyncWorker.schedulePeriodicWifiSync(getApplication(), prefs.autoSyncOnWifi)
             RecentPlansWidgetProvider.refreshAllWidgets(getApplication())
             _isSeeded.value = true
+        }
+    }
+
+    private fun scheduleAutoEncryptedBackup() {
+        autoBackupJob?.cancel()
+        autoBackupJob = viewModelScope.launch {
+            delay(800L)
+            repository.persistAutoEncryptedBackup(getApplication())
         }
     }
 
@@ -269,14 +294,20 @@ class SunkitaViewModel(application: Application) : AndroidViewModel(application)
                 hideLabsOnPdf = prefs.hideLabsOnPdf,
                 status = PlanStatus.DRAFT,
                 timestampLabel = currentTimestampLabel(),
+                activeSlot = "Early",
                 activeTab = initialTab,
                 patientStep = 1,
+                totalDays = 1,
+                activeDay = 1,
+                recommendedOil = "",
+                recommendedWater = "",
+                nutritionistAdvice = "",
                 showValidationErrors = false,
             )
         }
     }
 
-    fun loadExistingPlan(planId: Long, initialTab: BuilderTab = BuilderTab.PLAN) {
+    fun loadExistingPlan(planId: Long, initialTab: BuilderTab? = null) {
         draftSessionActive = true
         draftDiscarded = false
         viewModelScope.launch {
@@ -286,6 +317,19 @@ class SunkitaViewModel(application: Application) : AndroidViewModel(application)
             val slotsFromMeals = meals.map { it.slotName }.distinct()
             val defaultSlots = listOf("Early", "Breakfast", "Lunch", "Evening", "Dinner")
             val mergedSlots = (defaultSlots + slotsFromMeals).distinct()
+            val maxMealDay = meals.maxOfOrNull { it.dayNumber.coerceAtLeast(1) } ?: 1
+            val safeTotalDays = maxOf(entity.totalDays, maxMealDay).coerceIn(1, 7)
+            val restoredTab = if (initialTab != null) {
+                initialTab
+            } else {
+                BuilderTab.entries.firstOrNull { it.name == entity.activeTab } ?: BuilderTab.DETAILS
+            }
+            val restoredSlot = entity.activeSlot.takeIf { it.isNotBlank() }?.let { savedSlot ->
+                if (savedSlot in mergedSlots) savedSlot else "Early"
+            } ?: "Early"
+            val restoredDay = entity.activeDay.coerceIn(1, safeTotalDays)
+            val restoredStep = entity.activePatientStep.coerceIn(1, 3)
+
             _draft.value = DraftPlanState(
                 id = entity.id,
                 patientName = entity.patientName,
@@ -313,12 +357,76 @@ class SunkitaViewModel(application: Application) : AndroidViewModel(application)
                 versionTag = entity.versionTag,
                 timestampLabel = entity.timestampLabel,
                 slots = mergedSlots,
-                activeSlot = "Lunch",
-                meals = meals,
+                activeSlot = restoredSlot,
+                meals = meals.map { it.copy(dayNumber = it.dayNumber.coerceIn(1, 7)) },
                 labs = labs,
-                activeTab = initialTab,
-                patientStep = 1,
+                activeTab = restoredTab,
+                patientStep = restoredStep,
+                totalDays = safeTotalDays,
+                activeDay = restoredDay,
+                recommendedOil = entity.recommendedOil,
+                recommendedWater = entity.recommendedWater,
+                nutritionistAdvice = entity.nutritionistAdvice,
                 showValidationErrors = false,
+            )
+        }
+    }
+
+    fun selectDay(dayNumber: Int) {
+        _draft.update { state ->
+            state.copy(activeDay = dayNumber.coerceIn(1, state.totalDays.coerceIn(1, 7)))
+        }
+    }
+
+    fun addDay(copyPrevious: Boolean) {
+        _draft.update { state ->
+            if (state.totalDays >= 7) {
+                _statusMessage.value = "Plans support up to 7 days."
+                return@update state
+            }
+            val newDay = state.totalDays + 1
+            val copiedMeals = if (copyPrevious) {
+                state.meals
+                    .filter { it.dayNumber.coerceAtLeast(1) == state.totalDays }
+                    .mapIndexed { idx, item ->
+                        item.copy(
+                            id = nextTempId(),
+                            dayNumber = newDay,
+                            sortOrder = state.meals.size + idx,
+                        )
+                    }
+            } else {
+                emptyList()
+            }
+            _statusMessage.value = if (copyPrevious) {
+                "Added Day $newDay (copied Day ${state.totalDays})"
+            } else {
+                "Added Day $newDay"
+            }
+            state.copy(
+                totalDays = newDay,
+                activeDay = newDay,
+                meals = state.meals + copiedMeals,
+            )
+        }
+    }
+
+    fun removeDay(dayNumber: Int) {
+        _draft.update { state ->
+            if (state.totalDays <= 1 || dayNumber !in 1..state.totalDays) return@update state
+            val updatedMeals = state.meals
+                .filterNot { it.dayNumber.coerceAtLeast(1) == dayNumber }
+                .map { item ->
+                    val d = item.dayNumber.coerceAtLeast(1)
+                    if (d > dayNumber) item.copy(dayNumber = d - 1) else item
+                }
+            val newTotal = (state.totalDays - 1).coerceAtLeast(1)
+            val newActive = state.activeDay.coerceAtMost(newTotal)
+            _statusMessage.value = "Removed Day $dayNumber"
+            state.copy(
+                totalDays = newTotal,
+                activeDay = newActive,
+                meals = updatedMeals,
             )
         }
     }
@@ -422,6 +530,7 @@ class SunkitaViewModel(application: Application) : AndroidViewModel(application)
                 sodiumMg = scaled.sodiumMg,
                 potassiumMg = scaled.potassiumMg,
                 sortOrder = state.meals.size,
+                dayNumber = state.activeDay.coerceIn(1, state.totalDays.coerceIn(1, 7)),
             )
             state.copy(meals = state.meals + newItem)
         }
@@ -456,6 +565,7 @@ class SunkitaViewModel(application: Application) : AndroidViewModel(application)
                 sodiumMg = recipe.sodiumMgPer100g * factor,
                 potassiumMg = recipe.potassiumMgPer100g * factor,
                 sortOrder = state.meals.size,
+                dayNumber = state.activeDay.coerceIn(1, state.totalDays.coerceIn(1, 7)),
             )
             state.copy(meals = state.meals + newItem)
         }
@@ -595,6 +705,7 @@ class SunkitaViewModel(application: Application) : AndroidViewModel(application)
                     draftDiscarded = false
                 }
                 RecentPlansWidgetProvider.refreshAllWidgets(getApplication())
+                scheduleAutoEncryptedBackup()
                 if (!silent) {
                     _statusMessage.value = "Draft auto-saved"
                 }
@@ -628,6 +739,7 @@ class SunkitaViewModel(application: Application) : AndroidViewModel(application)
                     draftDiscarded = false
                 }
                 RecentPlansWidgetProvider.refreshAllWidgets(getApplication())
+                scheduleAutoEncryptedBackup()
                 _statusMessage.value = when {
                     status == PlanStatus.DRAFT && isIncomplete -> "Incomplete draft saved"
                     status == PlanStatus.DRAFT -> "Draft saved"
@@ -650,12 +762,15 @@ class SunkitaViewModel(application: Application) : AndroidViewModel(application)
             val savedId = repository.saveFullPlan(current.toEntity(PlanStatus.SHARED), current.meals, current.labs)
             _draft.update { it.copy(id = savedId, status = PlanStatus.SHARED, timestampLabel = current.timestampLabel) }
             RecentPlansWidgetProvider.refreshAllWidgets(getApplication())
+            scheduleAutoEncryptedBackup()
+            val measurementSystem = repository.settings.first().measurementSystem
             val result = withContext(Dispatchers.IO) {
                 ClinicalPdfExporter.exportAndSharePlan(
                     context = context,
                     plan = current.toEntity(PlanStatus.SHARED).copy(id = savedId),
                     meals = current.meals,
                     labs = current.labs,
+                    measurementSystem = measurementSystem,
                 )
             }
             if (result.isSuccess) {
@@ -664,6 +779,32 @@ class SunkitaViewModel(application: Application) : AndroidViewModel(application)
             } else {
                 _statusMessage.value = "Unable to share PDF"
                 onComplete(false)
+            }
+        }
+    }
+
+    fun shareSavedPlanPdf(context: Context, planId: Long) {
+        viewModelScope.launch {
+            val entity = repository.getPlanById(planId) ?: run {
+                _statusMessage.value = "Diet plan not found"
+                return@launch
+            }
+            val meals = repository.getMealsForPlan(planId)
+            val labs = repository.getLabsForPlan(planId)
+            val measurementSystem = repository.settings.first().measurementSystem
+            val result = withContext(Dispatchers.IO) {
+                ClinicalPdfExporter.exportAndSharePlan(
+                    context = context,
+                    plan = entity,
+                    meals = meals,
+                    labs = labs,
+                    measurementSystem = measurementSystem,
+                )
+            }
+            if (result.isSuccess) {
+                _statusMessage.value = "Sharing diet plan PDF"
+            } else {
+                _statusMessage.value = "Unable to share PDF"
             }
         }
     }
@@ -679,9 +820,11 @@ class SunkitaViewModel(application: Application) : AndroidViewModel(application)
             val savedId = repository.saveFullPlan(current.toEntity(current.status), current.meals, current.labs)
             _draft.update { it.copy(id = savedId, timestampLabel = current.timestampLabel) }
             RecentPlansWidgetProvider.refreshAllWidgets(getApplication())
+            scheduleAutoEncryptedBackup()
             val entity = current.toEntity(current.status).copy(id = savedId)
+            val measurementSystem = repository.settings.first().measurementSystem
             val result = withContext(Dispatchers.IO) {
-                ClinicalPdfExporter.generatePlanPdf(context, entity, current.meals, current.labs)
+                ClinicalPdfExporter.generatePlanPdf(context, entity, current.meals, current.labs, measurementSystem)
             }
             result.onSuccess { file ->
                 _pdfPreview.value = PdfPreviewPayload(file, entity.patientName, entity.opdId)
@@ -700,8 +843,9 @@ class SunkitaViewModel(application: Application) : AndroidViewModel(application)
             }
             val meals = repository.getMealsForPlan(planId)
             val labs = repository.getLabsForPlan(planId)
+            val measurementSystem = repository.settings.first().measurementSystem
             val result = withContext(Dispatchers.IO) {
-                ClinicalPdfExporter.generatePlanPdf(context, entity, meals, labs)
+                ClinicalPdfExporter.generatePlanPdf(context, entity, meals, labs, measurementSystem)
             }
             result.onSuccess { file ->
                 _pdfPreview.value = PdfPreviewPayload(file, entity.patientName.ifBlank { "Untitled Draft" }, entity.opdId)
@@ -743,6 +887,7 @@ class SunkitaViewModel(application: Application) : AndroidViewModel(application)
         viewModelScope.launch {
             repository.deletePlan(planId)
             RecentPlansWidgetProvider.refreshAllWidgets(getApplication())
+            scheduleAutoEncryptedBackup()
             _statusMessage.value = "Diet plan deleted"
         }
     }
@@ -750,6 +895,7 @@ class SunkitaViewModel(application: Application) : AndroidViewModel(application)
     fun duplicateTemplate(template: DietTemplateEntity) {
         viewModelScope.launch {
             repository.duplicateTemplate(template)
+            scheduleAutoEncryptedBackup()
             _statusMessage.value = "Template copied"
         }
     }
@@ -757,13 +903,17 @@ class SunkitaViewModel(application: Application) : AndroidViewModel(application)
     fun saveTemplate(template: DietTemplateEntity, onDone: () -> Unit) {
         viewModelScope.launch {
             repository.saveTemplate(template)
+            scheduleAutoEncryptedBackup()
             _statusMessage.value = "Template saved"
             onDone()
         }
     }
 
     fun deleteTemplate(id: Long) {
-        viewModelScope.launch { repository.deleteTemplate(id) }
+        viewModelScope.launch {
+            repository.deleteTemplate(id)
+            scheduleAutoEncryptedBackup()
+        }
     }
 
     suspend fun getTemplateById(id: Long): DietTemplateEntity? = repository.getTemplateById(id)
@@ -775,6 +925,7 @@ class SunkitaViewModel(application: Application) : AndroidViewModel(application)
     ) {
         viewModelScope.launch {
             repository.saveRecipeWithIngredients(recipe, ingredients)
+            scheduleAutoEncryptedBackup()
             _statusMessage.value = "Recipe saved"
             onDone()
         }
@@ -842,6 +993,7 @@ class SunkitaViewModel(application: Application) : AndroidViewModel(application)
         viewModelScope.launch {
             repository.setAutoSync(enabled)
             SunkitaSyncWorker.schedulePeriodicWifiSync(getApplication(), enabled)
+            scheduleAutoEncryptedBackup()
             _statusMessage.value = if (enabled) {
                 "Background Wi-Fi sync scheduled"
             } else {
@@ -851,28 +1003,52 @@ class SunkitaViewModel(application: Application) : AndroidViewModel(application)
     }
 
     fun setHideLabs(enabled: Boolean) {
-        viewModelScope.launch { repository.setHideLabs(enabled) }
+        viewModelScope.launch {
+            repository.setHideLabs(enabled)
+            scheduleAutoEncryptedBackup()
+        }
     }
 
     fun setDefaultEquation(equation: String) {
-        viewModelScope.launch { repository.setDefaultEquation(equation) }
+        viewModelScope.launch {
+            repository.setDefaultEquation(equation)
+            scheduleAutoEncryptedBackup()
+        }
     }
 
     fun setThemeMode(mode: ThemeMode) {
-        viewModelScope.launch { repository.setThemeMode(mode) }
+        viewModelScope.launch {
+            repository.setThemeMode(mode)
+            scheduleAutoEncryptedBackup()
+        }
     }
 
     fun setUseDynamicColor(enabled: Boolean) {
-        viewModelScope.launch { repository.setUseDynamicColor(enabled) }
+        viewModelScope.launch {
+            repository.setUseDynamicColor(enabled)
+            scheduleAutoEncryptedBackup()
+        }
     }
 
     fun setBiometricLockEnabled(enabled: Boolean) {
-        viewModelScope.launch { repository.setBiometricLockEnabled(enabled) }
+        viewModelScope.launch {
+            repository.setBiometricLockEnabled(enabled)
+            scheduleAutoEncryptedBackup()
+        }
+    }
+
+    fun setMeasurementSystem(system: MeasurementSystem) {
+        viewModelScope.launch {
+            repository.setMeasurementSystem(system)
+            scheduleAutoEncryptedBackup()
+            _statusMessage.value = "Units set to ${system.label}"
+        }
     }
 
     fun setUsdaApiKey(apiKey: String) {
         viewModelScope.launch {
             repository.setUsdaApiKey(apiKey)
+            scheduleAutoEncryptedBackup()
             _statusMessage.value = if (apiKey.isBlank()) {
                 "USDA key cleared (using DEMO_KEY)"
             } else {
@@ -889,6 +1065,7 @@ class SunkitaViewModel(application: Application) : AndroidViewModel(application)
         }
         viewModelScope.launch {
             repository.setCustomDatasetsUrl(trimmed)
+            scheduleAutoEncryptedBackup()
             _statusMessage.value = if (trimmed.isEmpty()) {
                 "Dataset host reset to default"
             } else {

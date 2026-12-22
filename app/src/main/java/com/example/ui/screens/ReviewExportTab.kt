@@ -18,6 +18,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Print
+import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.HorizontalDivider
@@ -50,8 +51,12 @@ fun ReviewExportTab(
     onSavePlan: () -> Unit,
     onSaveAsTemplate: () -> Unit,
     onPreviewPdf: () -> Unit = {},
+    onSharePdf: () -> Unit = {},
 ) {
-    val totals = remember(draft.meals) { ClinicalEngine.sumMeals(draft.meals) }
+    val totalDays = draft.totalDays.coerceIn(1, 7)
+    val totals = remember(draft.meals, totalDays) {
+        ClinicalEngine.averageDailyTotals(draft.meals, totalDays)
+    }
     val activeAlerts = remember(draft.labs, draft.conditions, draft.sodiumLimitMg, draft.potassiumLimitMg, totals) {
         com.example.data.ClinicalValidator.computeLabAlerts(
             labs = draft.labs,
@@ -61,7 +66,9 @@ fun ReviewExportTab(
             plannedTotals = totals,
         )
     }
-    val grouped = remember(draft.meals) { draft.meals.groupBy { it.slotName } }
+    val grouped = remember(draft.meals, draft.activeDay) {
+        ClinicalEngine.mealsForDay(draft.meals, draft.activeDay).groupBy { it.slotName }
+    }
 
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         // Macro Summary Card with Donut Ring Chart
@@ -72,7 +79,11 @@ fun ReviewExportTab(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text("Macro Summary", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface)
+                    Text(
+                        text = if (totalDays > 1) "Daily Avg ($totalDays-Day)" else "Macro Summary",
+                        style = MaterialTheme.typography.titleLarge,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
                     Text(
                         text = if (draft.targetKcal > 0) {
                             "%,d / %,d kcal".format(totals.kcal.roundToInt(), draft.targetKcal)
@@ -151,13 +162,39 @@ fun ReviewExportTab(
             }
         }
 
+        // Recommended Oil, Water & Advice Preview
+        if (draft.recommendedOil.isNotBlank() || draft.recommendedWater.isNotBlank() || draft.nutritionistAdvice.isNotBlank()) {
+            SunkitaCard {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(
+                        text = "Clinical Guidance",
+                        style = MaterialTheme.typography.titleLarge,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                    if (draft.recommendedOil.isNotBlank()) {
+                        Text("Recommended Oil: ${draft.recommendedOil}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurface)
+                    }
+                    if (draft.recommendedWater.isNotBlank()) {
+                        Text("Water Intake: ${draft.recommendedWater}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurface)
+                    }
+                    if (draft.nutritionistAdvice.isNotBlank()) {
+                        Text(draft.nutritionistAdvice, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+            }
+        }
+
         // Full-Day Schedule Section Header
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text("Schedule", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface)
+            Text(
+                text = if (totalDays > 1) "Day ${draft.activeDay} Schedule ($totalDays Days Total)" else "Schedule",
+                style = MaterialTheme.typography.titleLarge,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
             Text(
                 text = "Edit",
                 style = MaterialTheme.typography.labelLarge,
@@ -289,32 +326,62 @@ fun ReviewExportTab(
                     }
                 }
 
-                Surface(
-                    onClick = onPreviewPdf,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(48.dp)
-                        .testTag("review_preview_print_button"),
-                    shape = RoundedCornerShape(12.dp),
-                    color = MaterialTheme.colorScheme.primaryContainer,
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)),
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.Center,
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Surface(
+                        onClick = onPreviewPdf,
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(48.dp)
+                            .testTag("review_preview_print_button"),
+                        shape = RoundedCornerShape(12.dp),
+                        color = MaterialTheme.colorScheme.primaryContainer,
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)),
                     ) {
-                        Icon(
-                            imageVector = Icons.Outlined.Print,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                            modifier = Modifier.size(18.dp),
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(
-                            text = "Preview & Print PDF",
-                            style = MaterialTheme.typography.labelLarge,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer,
-                        )
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.Center,
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.Print,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                modifier = Modifier.size(18.dp),
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                text = "Preview / Print",
+                                style = MaterialTheme.typography.labelLarge,
+                                color = MaterialTheme.colorScheme.onPrimaryContainer,
+                            )
+                        }
+                    }
+
+                    Surface(
+                        onClick = onSharePdf,
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(48.dp)
+                            .testTag("review_share_pdf_button"),
+                        shape = RoundedCornerShape(12.dp),
+                        color = MaterialTheme.colorScheme.primary,
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.Center,
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.Share,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onPrimary,
+                                modifier = Modifier.size(18.dp),
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                text = "Share PDF",
+                                style = MaterialTheme.typography.labelLarge,
+                                color = MaterialTheme.colorScheme.onPrimary,
+                            )
+                        }
                     }
                 }
             }

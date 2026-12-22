@@ -26,10 +26,14 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.outlined.CloudDownload
 import androidx.compose.material.icons.outlined.Description
+import androidx.compose.material.icons.outlined.MenuBook
+import androidx.compose.material.icons.outlined.OpenInNew
+import androidx.compose.material.icons.outlined.PictureAsPdf
 import androidx.compose.material.icons.outlined.Storage
 import androidx.compose.material.icons.outlined.VerifiedUser
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -43,6 +47,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -51,6 +56,7 @@ import com.example.data.ClinicalEngine
 import com.example.data.model.DietPlanEntity
 import com.example.ui.components.SunkitaTopHeader
 import com.example.ui.theme.SunkitaColors
+import com.example.util.AppUpdateChecker
 
 private data class PillarItem(
     val icon: ImageVector,
@@ -67,12 +73,14 @@ fun LandingScreen(
     onOpenLibrary: () -> Unit,
     onResumePlan: (Long) -> Unit,
     onOpenSyncSettings: () -> Unit,
+    onShowMessage: (String) -> Unit = {},
 ) {
+    val context = LocalContext.current
     val dbDescription = remember(totalFoodCount) {
         if (totalFoodCount > 0) {
-            "%,d synced foods on device with strict RAW vs COOKED separation.".format(totalFoodCount)
+            "%,d offline foods ready with strict RAW vs COOKED separation.".format(totalFoodCount)
         } else {
-            "Connect IFCT 2017, Anuvaad INDB, USDA & CoFID in Settings to populate foods."
+            "Loading bundled IFCT 2017, Anuvaad INDB, USDA & CoFID food tables…"
         }
     }
 
@@ -264,6 +272,120 @@ fun LandingScreen(
                                 .clip(RoundedCornerShape(999.dp))
                                 .background(dotColor),
                         )
+                    }
+                }
+            }
+
+            // References Section directly above New Diet Plan CTA
+            Surface(
+                shape = RoundedCornerShape(16.dp),
+                color = MaterialTheme.colorScheme.surface,
+                border = BorderStroke(1.dp, SunkitaColors.semantic.border),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("home_references_card"),
+            ) {
+                Column(modifier = Modifier.padding(vertical = 10.dp)) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 14.dp, vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.MenuBook,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(18.dp),
+                        )
+                        Text(
+                            text = stringResource(R.string.references_section_title),
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.onSurface,
+                        )
+                    }
+                    Surface(
+                        onClick = {
+                            if (!AppUpdateChecker.openHttpsUrl(context, "https://www.nin.res.in/#")) {
+                                onShowMessage("Unable to open ICMR-NIN website.")
+                            }
+                        },
+                        color = MaterialTheme.colorScheme.surface,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("home_ref_nin_website"),
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = stringResource(R.string.reference_nin_title),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.primary,
+                                )
+                                Text(
+                                    text = stringResource(R.string.reference_nin_subtitle),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                            Icon(
+                                imageVector = Icons.Outlined.OpenInNew,
+                                contentDescription = stringResource(R.string.reference_nin_title),
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(18.dp),
+                            )
+                        }
+                    }
+                    HorizontalDivider(
+                        color = SunkitaColors.semantic.borderSubtle,
+                        modifier = Modifier.padding(horizontal = 14.dp),
+                    )
+                    Surface(
+                        onClick = {
+                            if (!AppUpdateChecker.openHttpsUrl(context, "https://www.nin.res.in/downloads/DietaryGuidelinesforNINwebsite.pdf")) {
+                                onShowMessage("Unable to open Dietary Guidelines PDF.")
+                            }
+                        },
+                        color = MaterialTheme.colorScheme.surface,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("home_ref_nin_guidelines_pdf"),
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.PictureAsPdf,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(18.dp),
+                            )
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = stringResource(R.string.reference_guidelines_title),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.primary,
+                                )
+                                Text(
+                                    text = stringResource(R.string.reference_guidelines_subtitle),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                            Icon(
+                                imageVector = Icons.Outlined.OpenInNew,
+                                contentDescription = stringResource(R.string.reference_guidelines_title),
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(18.dp),
+                            )
+                        }
                     }
                 }
             }

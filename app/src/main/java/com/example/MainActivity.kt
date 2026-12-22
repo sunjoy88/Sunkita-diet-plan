@@ -264,7 +264,7 @@ private fun SunkitaApp(
     // Route deep-link taps from the home screen widget directly into the patient plan
     LaunchedEffect(deepLinkPlanId, isSeeded) {
         if (deepLinkPlanId != null && isSeeded) {
-            viewModel.loadExistingPlan(deepLinkPlanId, BuilderTab.PLAN)
+            viewModel.loadExistingPlan(deepLinkPlanId, null)
             navController.navigate(AppRoutes.NEW_DIET_PLAN) {
                 launchSingleTop = true
             }
@@ -356,10 +356,11 @@ private fun SunkitaApp(
                                 },
                                 onOpenLibrary = { navigateTopLevel(AppRoutes.LIBRARY) },
                                 onResumePlan = { planId ->
-                                    viewModel.loadExistingPlan(planId, BuilderTab.PLAN)
+                                    viewModel.loadExistingPlan(planId, null)
                                     navController.navigate(AppRoutes.NEW_DIET_PLAN)
                                 },
                                 onOpenSyncSettings = { navigateTopLevel(AppRoutes.SETTINGS) },
+                                onShowMessage = { viewModel.showMessage(it) },
                             )
                         }
 
@@ -367,6 +368,7 @@ private fun SunkitaApp(
                             DietPlansScreen(
                                 plans = plans,
                                 isSyncing = isSyncing,
+                                measurementSystem = settings.measurementSystem,
                                 loadPlanDetails = { planId ->
                                     viewModel.getMealsForPlan(planId) to viewModel.getLabsForPlan(planId)
                                 },
@@ -377,13 +379,16 @@ private fun SunkitaApp(
                                     navController.navigate(AppRoutes.NEW_DIET_PLAN)
                                 },
                                 onOpenPlan = { planId ->
-                                    viewModel.loadExistingPlan(planId, BuilderTab.PLAN)
+                                    viewModel.loadExistingPlan(planId, null)
                                     navController.navigate(AppRoutes.NEW_DIET_PLAN)
                                 },
                                 onPreviewPlanPdf = { planId ->
                                     viewModel.prepareSavedPlanPdfPreview(context, planId) {
                                         navController.navigate(AppRoutes.PDF_PREVIEW)
                                     }
+                                },
+                                onSharePlanPdf = { planId ->
+                                    viewModel.shareSavedPlanPdf(context, planId)
                                 },
                                 onDeletePlan = { viewModel.deletePlan(it) },
                             )
@@ -443,6 +448,7 @@ private fun SunkitaApp(
                                 onToggleAutoSync = { viewModel.setAutoSync(it) },
                                 onToggleHideLabs = { viewModel.setHideLabs(it) },
                                 onEquationSelected = { viewModel.setDefaultEquation(it) },
+                                onMeasurementSystemSelected = { viewModel.setMeasurementSystem(it) },
                                 onThemeModeSelected = { viewModel.setThemeMode(it) },
                                 onToggleDynamicColor = { viewModel.setUseDynamicColor(it) },
                                 onToggleBiometricLock = { viewModel.setBiometricLockEnabled(it) },
@@ -471,6 +477,7 @@ private fun SunkitaApp(
                                 recipes = recipes,
                                 isSyncing = isSyncing,
                                 viewModel = viewModel,
+                                measurementSystem = settings.measurementSystem,
                                 onLogoClick = { navigateTopLevel(AppRoutes.HOME) },
                                 onSyncClick = { navigateTopLevel(AppRoutes.SETTINGS) },
                                 onBackToPlans = { navController.popBackStack() },

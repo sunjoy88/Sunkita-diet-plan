@@ -211,4 +211,29 @@ object AppUpdateChecker {
             context.startActivity(intent)
         }.isSuccess
     }
+
+    fun shareApp(context: Context): Boolean {
+        val pagesUrl = BuildConfig.PAGES_BASE_URL.trim().trimEnd('/')
+        val shareText = buildString {
+            appendLine("Sunkita — Offline-First Clinical Nutrition Planner for Android")
+            appendLine()
+            append("Build multi-day therapeutic diet plans offline with full IFCT 2017, Anuvaad INDB, UK CoFID, and USDA food data, Asian Indian BMI cutoffs, electrolyte guardrails, visual macro PDFs, and encrypted on-device backups.")
+            if (pagesUrl.startsWith("https://")) {
+                appendLine()
+                appendLine()
+                append("Learn more & download: $pagesUrl")
+            }
+        }
+        return runCatching {
+            val sendIntent = Intent(Intent.ACTION_SEND).apply {
+                type = "text/plain"
+                putExtra(Intent.EXTRA_SUBJECT, "Sunkita — Clinical Nutrition App")
+                putExtra(Intent.EXTRA_TEXT, shareText)
+            }
+            val chooser = Intent.createChooser(sendIntent, "Share Sunkita").apply {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            context.startActivity(chooser)
+        }.isSuccess
+    }
 }

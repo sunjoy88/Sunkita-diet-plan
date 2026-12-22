@@ -77,6 +77,13 @@
     <string name="action_about_developer">About Developer</string>
     <string name="action_download_update">Download Update</string>
     <string name="action_open_github_profile">Open GitHub Profile</string>
-    <string name="action_view_repository">View Repository</string>
+    <string name="action_share_app">Share Sunkita</string>
     <string name="action_close">Close</string>
+    <string name="references_section_title">Clinical References</string>
+    <string name="reference_nin_title">National Institute of Nutrition (ICMR-NIN)</string>
+    <string name="reference_nin_subtitle">nin.res.in</string>
+    <string name="reference_guidelines_title">Dietary Guidelines for Indians (PDF)</string>
+    <string name="reference_guidelines_subtitle">Official ICMR-NIN recommendations</string>
+    <string name="measurement_units_label">Height &amp; Weight Units</string>
+    <string name="action_share_pdf">Share PDF</string>
 </resources>

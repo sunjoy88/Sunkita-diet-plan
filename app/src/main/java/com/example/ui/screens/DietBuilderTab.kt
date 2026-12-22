@@ -100,15 +100,20 @@ fun DietBuilderTab(
 ) {
     var showAddFoodSheet by remember { mutableStateOf(false) }
     var showAddSlotDialog by remember { mutableStateOf(false) }
+    var showAddDayDialog by remember { mutableStateOf(false) }
+    var showRemoveDayConfirm by remember { mutableStateOf(false) }
     var editingItem by remember { mutableStateOf<MealItemEntity?>(null) }
 
     val usdaResults by viewModel.usdaResults.collectAsStateWithLifecycle()
     val isSearchingUsda by viewModel.isSearchingUsda.collectAsStateWithLifecycle()
     val usdaError by viewModel.usdaError.collectAsStateWithLifecycle()
 
-    val totals = remember(draft.meals) { ClinicalEngine.sumMeals(draft.meals) }
-    val activeSlotMeals = remember(draft.meals, draft.activeSlot) {
-        draft.meals.filter { it.slotName == draft.activeSlot }
+    val dayMeals = remember(draft.meals, draft.activeDay) {
+        ClinicalEngine.mealsForDay(draft.meals, draft.activeDay)
+    }
+    val totals = remember(dayMeals) { ClinicalEngine.sumMeals(dayMeals) }
+    val activeSlotMeals = remember(dayMeals, draft.activeSlot) {
+        dayMeals.filter { it.slotName == draft.activeSlot }
     }
     val slotTotals = remember(activeSlotMeals) { ClinicalEngine.sumMeals(activeSlotMeals) }
 
@@ -121,6 +126,96 @@ fun DietBuilderTab(
     val potassiumHigh = draft.potassiumLimitMg > 0 && totals.potassiumMg > draft.potassiumLimitMg
 
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        // Multi-Day Selector Bar (up to 7 days)
+        LazyRow(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            items(draft.totalDays.coerceIn(1, 7)) { idx ->
+                val dayNum = idx + 1
+                val isSelected = dayNum == draft.activeDay
+                val dayKcal = remember(draft.meals, dayNum) {
+                    ClinicalEngine.sumMealsForDay(draft.meals, dayNum).kcal.roundToInt()
+                }
+                Surface(
+                    onClick = { viewModel.selectDay(dayNum) },
+                    shape = RoundedCornerShape(12.dp),
+                    color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface,
+                    border = BorderStroke(
+                        1.dp,
+                        if (isSelected) MaterialTheme.colorScheme.primary else SunkitaColors.semantic.border,
+                    ),
+                    modifier = Modifier
+                        .minimumInteractiveComponentSize()
+                        .testTag("day_chip_$dayNum"),
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        Text(
+                            text = "Day $dayNum",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = if (isSelected) Color.White else MaterialTheme.colorScheme.onSurface,
+                        )
+                        Text(
+                            text = if (dayKcal > 0) "$dayKcal" else "—",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = if (isSelected) Color.White.copy(alpha = 0.85f) else MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+            }
+            if (draft.totalDays < 7) {
+                item(key = "add_day_btn") {
+                    Surface(
+                        onClick = { showAddDayDialog = true },
+                        shape = RoundedCornerShape(12.dp),
+                        color = MaterialTheme.colorScheme.primaryContainer,
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)),
+                        modifier = Modifier
+                            .minimumInteractiveComponentSize()
+                            .testTag("btn_add_day"),
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.Add,
+                                contentDescription = "Add day",
+                                tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                modifier = Modifier.size(16.dp),
+                            )
+                            Text(
+                                text = "Add Day",
+                                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                                color = MaterialTheme.colorScheme.onPrimaryContainer,
+                            )
+                        }
+                    }
+                }
+            }
+            if (draft.totalDays > 1) {
+                item(key = "remove_day_btn") {
+                    IconButton(
+                        onClick = { showRemoveDayConfirm = true },
+                        modifier = Modifier.testTag("btn_remove_day"),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.Delete,
+                            contentDescription = "Remove Day ${draft.activeDay}",
+                            tint = SunkitaColors.semantic.error,
+                            modifier = Modifier.size(18.dp),
+                        )
+                    }
+                }
+            }
+        }
+
         // Space-optimized 24h Nutrient Progress Card with reusable MacroDonutRingChart
         SunkitaCard {
             Row(
@@ -161,7 +256,7 @@ fun DietBuilderTab(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text(
-                            text = "24h Macros",
+                            text = if (draft.totalDays > 1) "Day ${draft.activeDay} Macros" else "24h Macros",
                             style = MaterialTheme.typography.labelLarge,
                             color = MaterialTheme.colorScheme.onSurface,
                         )
@@ -226,7 +321,7 @@ fun DietBuilderTab(
         ) {
             itemsIndexed(draft.slots) { idx, slot ->
                 val isSelected = slot == draft.activeSlot
-                val slotKcal = draft.meals.filter { it.slotName == slot }.sumOf { it.kcal }.roundToInt()
+                val slotKcal = dayMeals.filter { it.slotName == slot }.sumOf { it.kcal }.roundToInt()
                 val shortLabel = when (slot) {
                     "Breakfast" -> "Break"
                     "Evening" -> "Snack"
@@ -406,6 +501,134 @@ fun DietBuilderTab(
                 }
             }
         }
+
+        // Clinical Guidance Card (Recommended Oil, Water & Nutritionist Comments)
+        SunkitaCard {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(
+                    text = "Clinical Guidance & Intake",
+                    style = MaterialTheme.typography.titleLarge,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    ClinicalTextField(
+                        label = "Recommended Oil",
+                        value = draft.recommendedOil,
+                        placeholder = "e.g., 3 tsp (15 ml)/day",
+                        onValueChange = { v -> viewModel.updateDraft { it.copy(recommendedOil = v) } },
+                        modifier = Modifier
+                            .weight(1f)
+                            .testTag("input_recommended_oil"),
+                    )
+                    ClinicalTextField(
+                        label = "Water Intake",
+                        value = draft.recommendedWater,
+                        placeholder = "e.g., 2.5–3 L/day",
+                        onValueChange = { v -> viewModel.updateDraft { it.copy(recommendedWater = v) } },
+                        modifier = Modifier
+                            .weight(1f)
+                            .testTag("input_recommended_water"),
+                    )
+                }
+                OutlinedTextField(
+                    value = draft.nutritionistAdvice,
+                    onValueChange = { v -> viewModel.updateDraft { it.copy(nutritionistAdvice = v) } },
+                    label = { Text("Comments / General Advice", style = MaterialTheme.typography.bodySmall) },
+                    placeholder = {
+                        Text(
+                            text = "Meal timing, salt limits, cooking method, physical activity, or follow-up instructions",
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                    },
+                    minLines = 2,
+                    maxLines = 5,
+                    shape = RoundedCornerShape(10.dp),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedContainerColor = SunkitaColors.semantic.surfaceDim,
+                        unfocusedContainerColor = SunkitaColors.semantic.surfaceDim,
+                        focusedBorderColor = MaterialTheme.colorScheme.primary,
+                        unfocusedBorderColor = SunkitaColors.semantic.border,
+                    ),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("input_nutritionist_advice"),
+                )
+            }
+        }
+    }
+
+    // Add Day Choice Dialog (Copy Previous Day or Start Empty)
+    if (showAddDayDialog) {
+        val nextDay = draft.totalDays + 1
+        AlertDialog(
+            onDismissRequest = { showAddDayDialog = false },
+            containerColor = MaterialTheme.colorScheme.surface,
+            title = { Text("Add Day $nextDay", style = MaterialTheme.typography.titleLarge) },
+            text = {
+                Text(
+                    text = "Start Day $nextDay by copying all meals from Day ${draft.totalDays}, or start with an empty schedule.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            },
+            dismissButton = {
+                OutlinedButton(
+                    onClick = {
+                        showAddDayDialog = false
+                        viewModel.addDay(copyPrevious = false)
+                    },
+                    shape = RoundedCornerShape(10.dp),
+                    modifier = Modifier.testTag("btn_add_day_empty"),
+                ) {
+                    Text("Start Empty")
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        showAddDayDialog = false
+                        viewModel.addDay(copyPrevious = true)
+                    },
+                    shape = RoundedCornerShape(10.dp),
+                    modifier = Modifier.testTag("btn_add_day_copy"),
+                ) {
+                    Text("Copy Day ${draft.totalDays}")
+                }
+            },
+        )
+    }
+
+    // Remove Active Day Confirmation Dialog
+    if (showRemoveDayConfirm) {
+        AlertDialog(
+            onDismissRequest = { showRemoveDayConfirm = false },
+            containerColor = MaterialTheme.colorScheme.surface,
+            title = { Text("Remove Day ${draft.activeDay}?", style = MaterialTheme.typography.titleLarge) },
+            text = {
+                Text(
+                    text = "All meals logged on Day ${draft.activeDay} will be removed and remaining days will renumber cleanly.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            },
+            dismissButton = {
+                OutlinedButton(onClick = { showRemoveDayConfirm = false }) { Text("Cancel") }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        showRemoveDayConfirm = false
+                        viewModel.removeDay(draft.activeDay)
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = SunkitaColors.semantic.error),
+                ) {
+                    Text("Remove", color = Color.White)
+                }
+            },
+        )
     }
 
     // Add Food Modal Bottom Sheet

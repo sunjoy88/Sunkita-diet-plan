@@ -14,6 +14,7 @@ import com.example.data.model.LabParameterEntity
 import com.example.data.model.MealItemEntity
 import com.example.data.model.RecipeEntity
 import com.example.data.model.RecipeIngredientEntity
+import com.example.util.AutoEncryptedPersistenceManager
 import com.example.util.BackupSnapshot
 import com.example.util.EncryptedBackupManager
 import com.example.util.FoodDataSyncManager
@@ -40,52 +41,123 @@ class SunkitaRepository(
     val allRecipes: Flow<List<RecipeEntity>> = dao.observeAllRecipes()
     val settings: Flow<ClinicalSettings> = settingsStore.settings
 
+    private data class BundledDatasetSpec(
+        val sourceId: String,
+        val assetPath: String,
+        val displayName: String,
+        val defaultVersion: String,
+        val attributionUrl: String,
+    )
+
+    private val bundledDatasets = listOf(
+        BundledDatasetSpec(
+            sourceId = FoodSourceIds.IFCT,
+            assetPath = "datasets/ifct2017.json",
+            displayName = "ICMR-NIN IFCT 2017",
+            defaultVersion = "2017.1",
+            attributionUrl = "https://github.com/nodef/ifct2017",
+        ),
+        BundledDatasetSpec(
+            sourceId = FoodSourceIds.INDB,
+            assetPath = "datasets/indb2024.json",
+            displayName = "Anuvaad INDB",
+            defaultVersion = "2024.1",
+            attributionUrl = "https://www.anuvaad.org.in/",
+        ),
+        BundledDatasetSpec(
+            sourceId = FoodSourceIds.COFID,
+            assetPath = "datasets/cofid2021.json",
+            displayName = "UK CoFID 2021",
+            defaultVersion = "2021.1",
+            attributionUrl = "https://www.gov.uk/government/publications/composition-of-foods-integrated-dataset-cofid",
+        ),
+        BundledDatasetSpec(
+            sourceId = FoodSourceIds.USDA,
+            assetPath = "usda_baseline.json",
+            displayName = "USDA FoodData Central",
+            defaultVersion = "FDC Baseline 2026",
+            attributionUrl = "https://fdc.nal.usda.gov/",
+        ),
+    )
+
     suspend fun ensureInitialized(context: Context? = null) {
         SunkitaDatabase.ensureInitialized(db)
         if (context != null) {
-            ensureUsdaBaselineLoaded(context)
+            maybeRestoreFromAutoEncryptedBackup(context)
+            ensureAllBundledDatasetsLoaded(context)
         }
     }
 
-    private suspend fun ensureUsdaBaselineLoaded(context: Context) = withContext(Dispatchers.IO) {
-        val usdaMeta = dao.getFoodSource(FoodSourceIds.USDA)
-        val existingCount = dao.getFoodCountBySource(FoodSourceIds.USDA)
-        // Only auto-load once when USDA has not yet been seeded or synced.
-        if (existingCount > 0 || (usdaMeta != null && usdaMeta.sha256.isNotEmpty())) {
+    private suspend fun maybeRestoreFromAutoEncryptedBackup(context: Context) = withContext(Dispatchers.IO) {
+        val hasAnyUserData = dao.getPlanCount() > 0 ||
+            dao.getAllTemplatesList().isNotEmpty() ||
+            dao.getAllRecipesList().isNotEmpty()
+        if (hasAnyUserData || !AutoEncryptedPersistenceManager.hasSnapshot(context)) {
             return@withContext
         }
-        runCatching {
-            val rawBytes = context.assets.open("usda_baseline.json").use { it.readBytes() }
-            val sha = FoodDataSyncManager.sha256Hex(rawBytes)
-            val text = String(rawBytes, StandardCharsets.UTF_8)
-            val version = JSONObject(text).optString("version", "FDC Baseline 2026")
-            val parsed = FoodDataSyncManager.parseJsonDataset(text, FoodSourceIds.USDA)
-            if (parsed.items.isNotEmpty()) {
-                val now = System.currentTimeMillis()
-                db.withTransaction {
-                    for (item in parsed.items) {
-                        val existing = dao.getFoodBySourceAndExternalId(FoodSourceIds.USDA, item.externalId)
-                        if (existing == null) {
-                            dao.insertFood(item.copy(id = 0, source = FoodSourceIds.USDA))
-                        }
+        val restored = AutoEncryptedPersistenceManager.loadEncryptedSnapshot(context).getOrNull() ?: return@withContext
+        restoreFromBackup(restored.snapshot)
+        settingsStore.setLastSyncLabel(restored.lastSyncLabel)
+        settingsStore.setLastBackupLabel(restored.lastBackupLabel)
+        settingsStore.setUsdaApiKey(restored.usdaApiKey)
+        settingsStore.setCustomDatasetsUrl(restored.customDatasetsUrl)
+    }
+
+    private suspend fun ensureAllBundledDatasetsLoaded(context: Context) = withContext(Dispatchers.IO) {
+        for (spec in bundledDatasets) {
+            val meta = dao.getFoodSource(spec.sourceId)
+            val existingCount = dao.getFoodCountBySource(spec.sourceId)
+            if (existingCount > 0 || (meta != null && meta.sha256.isNotEmpty())) {
+                continue
+            }
+            runCatching {
+                val rawBytes = context.assets.open(spec.assetPath).use { it.readBytes() }
+                val sha = FoodDataSyncManager.sha256Hex(rawBytes)
+                val text = String(rawBytes, StandardCharsets.UTF_8)
+                val version = JSONObject(text).optString("version", spec.defaultVersion).ifBlank { spec.defaultVersion }
+                val parsed = FoodDataSyncManager.parseJsonDataset(text, spec.sourceId)
+                if (parsed.items.isNotEmpty()) {
+                    val now = System.currentTimeMillis()
+                    db.withTransaction {
+                        val batch = parsed.items
+                            .distinctBy { it.externalId }
+                            .map { it.copy(id = 0, source = spec.sourceId) }
+                        dao.insertFoods(batch)
+                        val count = dao.getFoodCountBySource(spec.sourceId)
+                        dao.upsertFoodSource(
+                            FoodSourceEntity(
+                                sourceId = spec.sourceId,
+                                displayName = spec.displayName,
+                                version = version,
+                                itemCount = count,
+                                lastSyncedAtMillis = now,
+                                lastSyncedLabel = "Bundled baseline",
+                                sha256 = sha,
+                                status = FoodSourceStatus.SYNCED,
+                                errorMessage = "",
+                                attributionUrl = spec.attributionUrl,
+                            ),
+                        )
                     }
-                    val count = dao.getFoodCountBySource(FoodSourceIds.USDA)
-                    dao.upsertFoodSource(
-                        FoodSourceEntity(
-                            sourceId = FoodSourceIds.USDA,
-                            displayName = "USDA FoodData Central",
-                            version = version,
-                            itemCount = count,
-                            lastSyncedAtMillis = now,
-                            lastSyncedLabel = "Bundled baseline",
-                            sha256 = sha,
-                            status = FoodSourceStatus.SYNCED,
-                            errorMessage = "",
-                            attributionUrl = "https://fdc.nal.usda.gov/",
-                        ),
-                    )
                 }
             }
+        }
+    }
+
+    suspend fun persistAutoEncryptedBackup(context: Context): Result<Unit> = withContext(Dispatchers.IO) {
+        runCatching {
+            val currentSettings = settingsStore.settings.first()
+            val snapshot = EncryptedBackupManager.buildSnapshot(
+                foods = dao.getAllFoodsList(),
+                plans = dao.getAllPlansList(),
+                meals = dao.getAllMealsList(),
+                labs = dao.getAllLabsList(),
+                templates = dao.getAllTemplatesList(),
+                recipes = dao.getAllRecipesList(),
+                recipeIngredients = dao.getAllRecipeIngredientsList(),
+                settings = currentSettings,
+            )
+            AutoEncryptedPersistenceManager.saveEncryptedSnapshot(context, snapshot, currentSettings).getOrThrow()
         }
     }
 
@@ -312,6 +384,8 @@ class SunkitaRepository(
         settingsStore.setAutoSync(snapshot.autoSyncOnWifi)
         settingsStore.setThemeMode(snapshot.themeMode)
         settingsStore.setUseDynamicColor(snapshot.useDynamicColor)
+        settingsStore.setMeasurementSystem(snapshot.measurementSystem)
+        settingsStore.setBiometricLockEnabled(snapshot.biometricLockEnabled)
     }
 
     suspend fun setAutoSync(enabled: Boolean) = settingsStore.setAutoSync(enabled)
@@ -324,6 +398,7 @@ class SunkitaRepository(
     suspend fun setLastBackupLabel(label: String) = settingsStore.setLastBackupLabel(label)
     suspend fun setUsdaApiKey(apiKey: String) = settingsStore.setUsdaApiKey(apiKey)
     suspend fun setCustomDatasetsUrl(url: String) = settingsStore.setCustomDatasetsUrl(url)
+    suspend fun setMeasurementSystem(system: MeasurementSystem) = settingsStore.setMeasurementSystem(system)
 
     private fun defaultDisplayName(sourceId: String): String = when (sourceId) {
         FoodSourceIds.IFCT -> "ICMR-NIN IFCT 2017"

@@ -18,6 +18,11 @@ enum class ThemeMode(val label: String) {
     DARK("Dark"),
 }
 
+enum class MeasurementSystem(val label: String, val shortLabel: String) {
+    METRIC("Metric (cm / kg)", "cm / kg"),
+    IMPERIAL("Imperial (ft-in / lb)", "ft-in / lb"),
+}
+
 data class ClinicalSettings(
     val autoSyncOnWifi: Boolean = true,
     val hideLabsOnPdf: Boolean = true,
@@ -29,6 +34,7 @@ data class ClinicalSettings(
     val lastBackupLabel: String = "Never",
     val usdaApiKey: String = "",
     val customDatasetsUrl: String = "",
+    val measurementSystem: MeasurementSystem = MeasurementSystem.METRIC,
 )
 
 class SettingsStore(private val context: Context) {
@@ -43,11 +49,14 @@ class SettingsStore(private val context: Context) {
         val LAST_BACKUP = stringPreferencesKey("last_backup_label")
         val USDA_API_KEY = stringPreferencesKey("usda_api_key")
         val CUSTOM_DATASETS_URL = stringPreferencesKey("custom_datasets_url")
+        val MEASUREMENT_SYSTEM = stringPreferencesKey("measurement_system")
     }
 
     val settings: Flow<ClinicalSettings> = context.settingsDataStore.data.map { prefs ->
         val rawTheme = prefs[Keys.THEME_MODE] ?: ThemeMode.LIGHT.name
         val theme = ThemeMode.entries.firstOrNull { it.name == rawTheme } ?: ThemeMode.LIGHT
+        val rawUnit = prefs[Keys.MEASUREMENT_SYSTEM] ?: MeasurementSystem.METRIC.name
+        val measurement = MeasurementSystem.entries.firstOrNull { it.name == rawUnit } ?: MeasurementSystem.METRIC
         ClinicalSettings(
             autoSyncOnWifi = prefs[Keys.AUTO_SYNC] ?: true,
             hideLabsOnPdf = prefs[Keys.HIDE_LABS] ?: true,
@@ -59,6 +68,7 @@ class SettingsStore(private val context: Context) {
             lastBackupLabel = prefs[Keys.LAST_BACKUP] ?: "Never",
             usdaApiKey = prefs[Keys.USDA_API_KEY] ?: "",
             customDatasetsUrl = prefs[Keys.CUSTOM_DATASETS_URL] ?: "",
+            measurementSystem = measurement,
         )
     }
 
@@ -100,5 +110,9 @@ class SettingsStore(private val context: Context) {
 
     suspend fun setCustomDatasetsUrl(url: String) {
         context.settingsDataStore.edit { it[Keys.CUSTOM_DATASETS_URL] = url.trim().trimEnd('/') }
+    }
+
+    suspend fun setMeasurementSystem(system: MeasurementSystem) {
+        context.settingsDataStore.edit { it[Keys.MEASUREMENT_SYSTEM] = system.name }
     }
 }

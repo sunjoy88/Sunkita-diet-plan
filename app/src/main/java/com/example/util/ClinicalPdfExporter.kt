@@ -1,11 +1,11 @@
 package com.example.util
 
-import android.app.Activity
 import android.content.Context
 import android.content.Intent
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.DashPathEffect
 import android.graphics.Paint
 import android.graphics.RectF
 import android.graphics.pdf.PdfDocument
@@ -20,169 +20,622 @@ import android.print.PrintManager
 import androidx.core.content.FileProvider
 import com.example.R
 import com.example.data.ClinicalEngine
+import com.example.data.MeasurementSystem
+import com.example.data.NutrientTotals
 import com.example.data.model.DietPlanEntity
 import com.example.data.model.LabParameterEntity
 import com.example.data.model.MealItemEntity
 import java.io.File
 import java.io.FileInputStream
 import java.io.FileOutputStream
+import kotlin.math.max
 import kotlin.math.roundToInt
 
 object ClinicalPdfExporter {
+
+    private const val PAGE_W = 595
+    private const val PAGE_H = 842
+    private const val MARGIN_L = 36f
+    private const val MARGIN_R = 559f
+    private const val CONTENT_W = MARGIN_R - MARGIN_L
+
+    // Sunkita olive-sage clinical PDF palette
+    private val COL_INK = Color.parseColor("#181C14")
+    private val COL_MUTED = Color.parseColor("#4E5647")
+    private val COL_BORDER = Color.parseColor("#DCE2D2")
+    private val COL_SURFACE = Color.parseColor("#F4F7EE")
+    private val COL_CARBS = Color.parseColor("#546E2A")      // Olive sage primary
+    private val COL_PROTEIN = Color.parseColor("#2B7A78")    // Deep teal accent
+    private val COL_FAT = Color.parseColor("#C77B2E")        // Warm amber
+    private val COL_FIBRE = Color.parseColor("#7D8A70")      // Muted sage
+    private val COL_SAFE = Color.parseColor("#2E7D32")
+    private val COL_ALERT = Color.parseColor("#B3261E")
+    private val COL_TRACK = Color.parseColor("#E6EBE0")
+
+    private val DEFAULT_SLOT_ORDER = listOf("Early", "Breakfast", "Lunch", "Evening", "Dinner")
 
     fun generatePlanPdf(
         context: Context,
         plan: DietPlanEntity,
         meals: List<MealItemEntity>,
         labs: List<LabParameterEntity>,
+        measurementSystem: MeasurementSystem = MeasurementSystem.METRIC,
     ): Result<File> = runCatching {
         val dir = File(context.cacheDir, "exports").apply { mkdirs() }
         val safeId = ClinicalEngine.safePdfFileSlug(plan.patientName, plan.opdId, plan.id)
         val safeVer = plan.versionTag.replace(Regex("[^A-Za-z0-9_.-]"), "_")
         val file = File(dir, "Sunkita_${safeId}_${safeVer}.pdf")
 
-        val pdf = PdfDocument()
-        val pageInfo = PdfDocument.PageInfo.Builder(595, 842, 1).create()
-        val page = pdf.startPage(pageInfo)
-        val canvas: Canvas = page.canvas
+        val maxMealDay = meals.maxOfOrNull { it.dayNumber.coerceAtLeast(1) } ?: 1
+        val totalDays = maxOf(plan.totalDays, maxMealDay).coerceIn(1, 7)
 
+        val pdf = PdfDocument()
         val inkPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.parseColor("#181C14")
-            textSize = 18f
+            color = COL_INK
+            textSize = 17f
             isFakeBoldText = true
         }
         val titlePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.parseColor("#181C14")
-            textSize = 13f
+            color = COL_INK
+            textSize = 12.5f
             isFakeBoldText = true
         }
         val bodyPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.parseColor("#4E5647")
-            textSize = 11f
+            color = COL_MUTED
+            textSize = 10f
+        }
+        val smallPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = COL_MUTED
+            textSize = 8.8f
+        }
+        val boldSmallPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = COL_INK
+            textSize = 9.5f
+            isFakeBoldText = true
         }
         val dividerPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.parseColor("#E0E4D8")
+            color = COL_BORDER
             strokeWidth = 1f
         }
 
-        // Header Bar with official Sunkita logo
-        val headerBgPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.parseColor("#EEF3E2") }
-        canvas.drawRoundRect(RectF(36f, 28f, 559f, 82f), 10f, 10f, headerBgPaint)
-        val borderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.parseColor("#E0E4D8")
+        // === PAGE 1: EXECUTIVE SUMMARY PAGE ===
+        var pageNum = 1
+        var page = pdf.startPage(PdfDocument.PageInfo.Builder(PAGE_W, PAGE_H, pageNum).create())
+        var canvas = page.canvas
+
+        var y = drawHeader(
+            context = context,
+            canvas = canvas,
+            rightTop = "Clinical Diet Plan · ${plan.versionTag}" + if (totalDays > 1) " · $totalDays Days" else "",
+            rightBottom = "Offline-First · ${plan.equation}",
+            inkPaint = inkPaint,
+            bodyPaint = bodyPaint,
+        )
+
+        // Patient Summary Block
+        canvas.drawText(ClinicalEngine.formatPatientTitle(plan.patientName, plan.opdId), MARGIN_L + 4f, y, inkPaint)
+        y += 16f
+        val bmi = ClinicalEngine.computeAsianIndianBmi(plan.heightCm, plan.weightKg)
+        val heightLabel = ClinicalEngine.formatHeight(plan.heightCm, measurementSystem)
+        val weightLabel = ClinicalEngine.formatWeight(plan.weightKg, measurementSystem)
+        val demoLine = buildList {
+            if (plan.age > 0) add("Age: ${plan.age} yr")
+            add(plan.sex)
+            add(plan.activityLevel)
+            add("Ht: $heightLabel")
+            add("Wt: $weightLabel")
+            if (bmi.value > 0.0) add("BMI: ${bmi.value} (${bmi.category})")
+        }.joinToString(" · ")
+        canvas.drawText(demoLine, MARGIN_L + 4f, y, bodyPaint)
+        y += 14f
+        val condLine = plan.conditionsCsv.split(",").map { it.trim() }.filter { it.isNotEmpty() }.joinToString(", ").ifBlank { "General Wellness" }
+        canvas.drawText("Conditions: $condLine", MARGIN_L + 4f, y, bodyPaint)
+        y += 14f
+        canvas.drawLine(MARGIN_L, y, MARGIN_R, y, dividerPaint)
+        y += 16f
+
+        // Macro Donut + Energy Split Card (Average Daily when multi-day)
+        val summaryTotals = ClinicalEngine.averageDailyTotals(meals, totalDays)
+        val summaryTitle = if (totalDays > 1) "Daily Average Macro Breakdown ($totalDays-Day Plan)" else "Daily Macro Breakdown"
+        canvas.drawText(summaryTitle, MARGIN_L + 4f, y, titlePaint)
+        y += 10f
+
+        val cardTop = y
+        val cardBottom = y + 132f
+        val cardBg = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = COL_SURFACE }
+        val cardStroke = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = COL_BORDER
             style = Paint.Style.STROKE
             strokeWidth = 1f
         }
-        canvas.drawRoundRect(RectF(36f, 28f, 559f, 82f), 10f, 10f, borderPaint)
-        val logoBitmap = BitmapFactory.decodeResource(context.resources, R.drawable.sunkita_logo)
-        if (logoBitmap != null) {
-            val targetH = 32f
-            val targetW = targetH * (logoBitmap.width.toFloat() / logoBitmap.height.toFloat())
-            val logoRect = RectF(52f, 39f, 52f + targetW, 39f + targetH)
-            canvas.drawBitmap(logoBitmap, null, logoRect, null)
-            logoBitmap.recycle()
+        canvas.drawRoundRect(RectF(MARGIN_L, cardTop, MARGIN_R, cardBottom), 10f, 10f, cardBg)
+        canvas.drawRoundRect(RectF(MARGIN_L, cardTop, MARGIN_R, cardBottom), 10f, 10f, cardStroke)
+
+        drawMacroDonut(
+            canvas = canvas,
+            cx = MARGIN_L + 68f,
+            cy = cardTop + 66f,
+            radius = 44f,
+            strokeW = 13f,
+            totals = summaryTotals,
+        )
+
+        val legendX = MARGIN_L + 138f
+        val legendRight = MARGIN_R - 16f
+        val energyHeadline = if (plan.targetKcal > 0) {
+            "Energy: ${summaryTotals.kcal.roundToInt()} / ${plan.targetKcal} kcal/day"
         } else {
-            canvas.drawText("Sunkita", 52f, 60f, inkPaint)
+            "Energy: ${summaryTotals.kcal.roundToInt()} kcal/day"
         }
-        val rightMetaPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.parseColor("#4E5647")
-            textSize = 10f
-            textAlign = Paint.Align.RIGHT
+        canvas.drawText(energyHeadline, legendX, cardTop + 26f, boldSmallPaint)
+
+        // Horizontal Energy Split Bar
+        drawEnergySplitBar(canvas, legendX, cardTop + 36f, legendRight - legendX, 12f, summaryTotals)
+
+        // Legend Rows
+        val rowY0 = cardTop + 66f
+        drawLegendItem(canvas, legendX, rowY0, COL_CARBS, "Carbohydrates", "${summaryTotals.carbsG.roundToInt()} / ${plan.targetCarbsG} g", "${summaryTotals.carbsPct}%")
+        drawLegendItem(canvas, legendX + 185f, rowY0, COL_PROTEIN, "Protein", "${summaryTotals.proteinG.roundToInt()} / ${plan.targetProteinG} g", "${summaryTotals.proteinPct}%")
+        drawLegendItem(canvas, legendX, rowY0 + 22f, COL_FAT, "Fat", "${summaryTotals.fatG.roundToInt()} / ${plan.targetFatG} g", "${summaryTotals.fatPct}%")
+        drawLegendItem(canvas, legendX + 185f, rowY0 + 22f, COL_FIBRE, "Dietary Fibre", "${summaryTotals.fibreG.roundToInt()} / ${plan.targetFibreG} g", "")
+
+        // Electrolyte Mini Meters inside summary card
+        drawMeterBar(
+            canvas = canvas,
+            x = legendX,
+            y = rowY0 + 42f,
+            w = 172f,
+            label = "Na+ ${summaryTotals.sodiumMg.roundToInt()}/${plan.sodiumLimitMg} mg",
+            fraction = if (plan.sodiumLimitMg > 0) (summaryTotals.sodiumMg / plan.sodiumLimitMg).toFloat() else 0f,
+        )
+        drawMeterBar(
+            canvas = canvas,
+            x = legendX + 185f,
+            y = rowY0 + 42f,
+            w = 172f,
+            label = "K+ ${summaryTotals.potassiumMg.roundToInt()}/${plan.potassiumLimitMg} mg",
+            fraction = if (plan.potassiumLimitMg > 0) (summaryTotals.potassiumMg / plan.potassiumLimitMg).toFloat() else 0f,
+        )
+
+        y = cardBottom + 18f
+
+        // Multi-day Energy Comparison Bar Chart (when totalDays > 1)
+        if (totalDays > 1) {
+            canvas.drawText("Day-by-Day Energy Comparison (kcal)", MARGIN_L + 4f, y, titlePaint)
+            y += 10f
+            val chartTop = y
+            val chartBottom = y + 108f
+            canvas.drawRoundRect(RectF(MARGIN_L, chartTop, MARGIN_R, chartBottom), 10f, 10f, cardBg)
+            canvas.drawRoundRect(RectF(MARGIN_L, chartTop, MARGIN_R, chartBottom), 10f, 10f, cardStroke)
+            drawMultiDayBarChart(
+                canvas = canvas,
+                left = MARGIN_L + 18f,
+                top = chartTop + 16f,
+                right = MARGIN_R - 18f,
+                bottom = chartBottom - 22f,
+                totalDays = totalDays,
+                meals = meals,
+                targetKcal = plan.targetKcal,
+                smallPaint = smallPaint,
+            )
+            y = chartBottom + 18f
         }
-        canvas.drawText("Clinical Diet Plan · ${plan.versionTag}", 543f, 52f, rightMetaPaint)
-        canvas.drawText("Offline-First · ${plan.equation}", 543f, 67f, rightMetaPaint)
-        var y = 112f
 
-        // Patient Summary
-        canvas.drawText(ClinicalEngine.formatPatientTitle(plan.patientName, plan.opdId), 40f, y, inkPaint)
-        y += 18f
-        val bmi = ClinicalEngine.computeAsianIndianBmi(plan.heightCm, plan.weightKg)
-        canvas.drawText(
-            "Age: ${plan.age} yr · ${plan.sex} · ${plan.activityLevel} · Height: ${plan.heightCm.roundToInt()} cm · Weight: ${plan.weightKg.roundToInt()} kg · BMI: ${bmi.value} (${bmi.category})",
-            40f, y, bodyPaint,
-        )
-        y += 16f
-        canvas.drawText("Conditions: ${plan.conditionsCsv.replace(",", ", ")}", 40f, y, bodyPaint)
-        y += 16f
-        canvas.drawLine(40f, y, 555f, y, dividerPaint)
-        y += 22f
-
-        // Macro Totals
-        val totals = ClinicalEngine.sumMeals(meals)
-        canvas.drawText("Daily Nutrient Summary", 40f, y, titlePaint)
-        y += 18f
-        canvas.drawText(
-            "Energy: ${totals.kcal.roundToInt()} / ${plan.targetKcal} kcal   |   Carbs: ${totals.carbsG.roundToInt()}/${plan.targetCarbsG} g   |   Protein: ${totals.proteinG.roundToInt()}/${plan.targetProteinG} g   |   Fat: ${totals.fatG.roundToInt()}/${plan.targetFatG} g   |   Fibre: ${totals.fibreG.roundToInt()}/${plan.targetFibreG} g",
-            40f, y, bodyPaint,
-        )
-        y += 16f
-        canvas.drawText(
-            "Sodium: ${totals.sodiumMg.roundToInt()} / ${plan.sodiumLimitMg} mg   |   Potassium: ${totals.potassiumMg.roundToInt()} / ${plan.potassiumLimitMg} mg",
-            40f, y, bodyPaint,
-        )
-        y += 20f
-        canvas.drawLine(40f, y, 555f, y, dividerPaint)
-        y += 22f
-
-        // Optional Lab Values (Respects privacy toggle!)
-        if (!plan.hideLabsOnPdf && labs.isNotEmpty()) {
-            canvas.drawText("Lab Parameters (Clinician Copy)", 40f, y, titlePaint)
-            y += 16f
-            labs.forEach { lab ->
-                canvas.drawText("• ${lab.name}: ${lab.value} ${lab.unit} (${lab.flag} · Ref ${lab.refRange})", 48f, y, bodyPaint)
-                y += 15f
+        // Oil, Water & Nutritionist Advice Card
+        val hasGuidance = plan.recommendedOil.isNotBlank() ||
+            plan.recommendedWater.isNotBlank() ||
+            plan.nutritionistAdvice.isNotBlank()
+        if (hasGuidance) {
+            canvas.drawText("Clinical Guidance & Lifestyle Notes", MARGIN_L + 4f, y, titlePaint)
+            y += 10f
+            val wrappedAdvice = if (plan.nutritionistAdvice.isNotBlank()) {
+                wrapText(plan.nutritionistAdvice, bodyPaint, CONTENT_W - 28f)
+            } else emptyList()
+            val intakeLines = if (plan.recommendedOil.isNotBlank() || plan.recommendedWater.isNotBlank()) 1 else 0
+            val boxH = 24f + intakeLines * 18f + wrappedAdvice.size * 13f + if (wrappedAdvice.isNotEmpty()) 12f else 0f
+            canvas.drawRoundRect(RectF(MARGIN_L, y, MARGIN_R, y + boxH), 10f, 10f, cardBg)
+            canvas.drawRoundRect(RectF(MARGIN_L, y, MARGIN_R, y + boxH), 10f, 10f, cardStroke)
+            var gy = y + 18f
+            if (plan.recommendedOil.isNotBlank() || plan.recommendedWater.isNotBlank()) {
+                val intakeLine = buildList {
+                    if (plan.recommendedOil.isNotBlank()) add("Cooking Oil: ${plan.recommendedOil.trim()}")
+                    if (plan.recommendedWater.isNotBlank()) add("Water Intake: ${plan.recommendedWater.trim()}")
+                }.joinToString("    |    ")
+                canvas.drawText(intakeLine, MARGIN_L + 14f, gy, boldSmallPaint)
+                gy += 18f
             }
-            y += 8f
-            canvas.drawLine(40f, y, 555f, y, dividerPaint)
-            y += 22f
-        } else {
-            canvas.drawText("Privacy Note: Lab values hidden from patient-facing PDF.", 40f, y, bodyPaint)
-            y += 22f
+            if (wrappedAdvice.isNotEmpty()) {
+                canvas.drawText("Nutritionist Comments:", MARGIN_L + 14f, gy, smallPaint)
+                gy += 13f
+                wrappedAdvice.forEach { line ->
+                    canvas.drawText(line, MARGIN_L + 14f, gy, bodyPaint)
+                    gy += 13f
+                }
+            }
+            y += boxH + 18f
         }
 
-        // Meal Schedule with pagination support
-        canvas.drawText("Daily Meal Schedule", 40f, y, titlePaint)
-        y += 18f
-        var activePage = page
-        var activeCanvas = canvas
-        var pageNum = 1
-
-        val grouped = meals.groupBy { it.slotName }
-        for ((slot, slotItems) in grouped) {
-            if (y > 750f) {
-                drawFooter(activeCanvas, dividerPaint, bodyPaint, plan.passwordProtectPdf, pageNum)
-                pdf.finishPage(activePage)
+        // Optional Labs Block
+        if (!plan.hideLabsOnPdf && labs.isNotEmpty()) {
+            if (y > 680f) {
+                drawFooter(canvas, dividerPaint, smallPaint, plan.passwordProtectPdf, pageNum)
+                pdf.finishPage(page)
                 pageNum += 1
-                activePage = pdf.startPage(PdfDocument.PageInfo.Builder(595, 842, pageNum).create())
-                activeCanvas = activePage.canvas
+                page = pdf.startPage(PdfDocument.PageInfo.Builder(PAGE_W, PAGE_H, pageNum).create())
+                canvas = page.canvas
                 y = 48f
             }
-            val slotKcal = slotItems.sumOf { it.kcal }.roundToInt()
-            activeCanvas.drawText("$slot · $slotKcal kcal", 40f, y, titlePaint)
+            canvas.drawText("Lab Parameters (Clinician Copy)", MARGIN_L + 4f, y, titlePaint)
             y += 15f
-            for (item in slotItems) {
-                if (y > 768f) {
-                    drawFooter(activeCanvas, dividerPaint, bodyPaint, plan.passwordProtectPdf, pageNum)
-                    pdf.finishPage(activePage)
+            labs.forEach { lab ->
+                if (y > 765f) {
+                    drawFooter(canvas, dividerPaint, smallPaint, plan.passwordProtectPdf, pageNum)
+                    pdf.finishPage(page)
                     pageNum += 1
-                    activePage = pdf.startPage(PdfDocument.PageInfo.Builder(595, 842, pageNum).create())
-                    activeCanvas = activePage.canvas
+                    page = pdf.startPage(PdfDocument.PageInfo.Builder(PAGE_W, PAGE_H, pageNum).create())
+                    canvas = page.canvas
                     y = 48f
                 }
-                activeCanvas.drawText(
-                    "• ${item.foodName} [${item.state}] — ${item.grams.roundToInt()} g (${item.measureLabel}) · ${item.kcal.roundToInt()} kcal",
-                    50f, y, bodyPaint,
-                )
+                val labColor = when (lab.flag) {
+                    "High" -> COL_ALERT
+                    "Low" -> COL_FAT
+                    else -> COL_SAFE
+                }
+                val flagPaint = Paint(bodyPaint).apply { color = labColor; isFakeBoldText = true }
+                canvas.drawText("• ${lab.name}: ${lab.value} ${lab.unit} (Ref ${lab.refRange})", MARGIN_L + 8f, y, bodyPaint)
+                canvas.drawText(lab.flag, MARGIN_R - 46f, y, flagPaint)
                 y += 14f
             }
-            y += 10f
+        } else {
+            canvas.drawText("Privacy Note: Lab values hidden from patient-facing PDF.", MARGIN_L + 4f, y, smallPaint)
         }
 
-        drawFooter(activeCanvas, dividerPaint, bodyPaint, plan.passwordProtectPdf, pageNum)
-        pdf.finishPage(activePage)
+        drawFooter(canvas, dividerPaint, smallPaint, plan.passwordProtectPdf, pageNum)
+        pdf.finishPage(page)
+
+        // === DEDICATED PAGE PER DAY (Day 1 ... Day N) ===
+        for (day in 1..totalDays) {
+            pageNum += 1
+            page = pdf.startPage(PdfDocument.PageInfo.Builder(PAGE_W, PAGE_H, pageNum).create())
+            canvas = page.canvas
+
+            val dayMeals = ClinicalEngine.mealsForDay(meals, day)
+            val dayTotals = ClinicalEngine.sumMeals(dayMeals)
+
+            y = drawHeader(
+                context = context,
+                canvas = canvas,
+                rightTop = "Day $day of $totalDays",
+                rightBottom = ClinicalEngine.formatPatientTitle(plan.patientName, plan.opdId),
+                inkPaint = inkPaint,
+                bodyPaint = bodyPaint,
+            )
+
+            // Mini Macro Donut + Day Totals Card
+            val dCardTop = y - 6f
+            val dCardBottom = dCardTop + 92f
+            canvas.drawRoundRect(RectF(MARGIN_L, dCardTop, MARGIN_R, dCardBottom), 10f, 10f, cardBg)
+            canvas.drawRoundRect(RectF(MARGIN_L, dCardTop, MARGIN_R, dCardBottom), 10f, 10f, cardStroke)
+
+            drawMacroDonut(
+                canvas = canvas,
+                cx = MARGIN_L + 50f,
+                cy = dCardTop + 46f,
+                radius = 30f,
+                strokeW = 9.5f,
+                totals = dayTotals,
+            )
+
+            val dx = MARGIN_L + 100f
+            canvas.drawText("Day $day Nutrient Summary · ${dayTotals.kcal.roundToInt()} kcal", dx, dCardTop + 22f, titlePaint)
+            drawEnergySplitBar(canvas, dx, dCardTop + 31f, (MARGIN_R - 16f) - dx, 9f, dayTotals)
+            canvas.drawText(
+                "C: ${dayTotals.carbsG.roundToInt()} g (${dayTotals.carbsPct}%)   ·   P: ${dayTotals.proteinG.roundToInt()} g (${dayTotals.proteinPct}%)   ·   F: ${dayTotals.fatG.roundToInt()} g (${dayTotals.fatPct}%)   ·   Fibre: ${dayTotals.fibreG.roundToInt()} g",
+                dx, dCardTop + 57f, bodyPaint,
+            )
+            canvas.drawText(
+                "Sodium: ${dayTotals.sodiumMg.roundToInt()} / ${plan.sodiumLimitMg} mg   ·   Potassium: ${dayTotals.potassiumMg.roundToInt()} / ${plan.potassiumLimitMg} mg",
+                dx, dCardTop + 74f, smallPaint,
+            )
+
+            y = dCardBottom + 20f
+
+            // Meal Schedule ordered starting with Early
+            val orderedSlots = (DEFAULT_SLOT_ORDER + dayMeals.map { it.slotName }).distinct()
+            val grouped = dayMeals.groupBy { it.slotName }
+            val nonEmptySlots = orderedSlots.filter { !grouped[it].isNullOrEmpty() }
+
+            if (nonEmptySlots.isEmpty()) {
+                canvas.drawText("No meal items recorded for Day $day.", MARGIN_L + 6f, y, bodyPaint)
+            } else {
+                for (slot in nonEmptySlots) {
+                    val slotItems = grouped[slot].orEmpty()
+                    if (y > 730f) {
+                        drawFooter(canvas, dividerPaint, smallPaint, plan.passwordProtectPdf, pageNum)
+                        pdf.finishPage(page)
+                        pageNum += 1
+                        page = pdf.startPage(PdfDocument.PageInfo.Builder(PAGE_W, PAGE_H, pageNum).create())
+                        canvas = page.canvas
+                        y = 48f
+                    }
+                    val slotKcal = slotItems.sumOf { it.kcal }.roundToInt()
+                    val slotPillBg = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = COL_SURFACE }
+                    canvas.drawRoundRect(RectF(MARGIN_L, y - 12f, MARGIN_R, y + 8f), 6f, 6f, slotPillBg)
+                    canvas.drawText(slot, MARGIN_L + 8f, y + 1f, titlePaint)
+                    val rightPaint = Paint(boldSmallPaint).apply { textAlign = Paint.Align.RIGHT }
+                    canvas.drawText("$slotKcal kcal", MARGIN_R - 8f, y + 1f, rightPaint)
+                    y += 22f
+
+                    for (item in slotItems) {
+                        if (y > 765f) {
+                            drawFooter(canvas, dividerPaint, smallPaint, plan.passwordProtectPdf, pageNum)
+                            pdf.finishPage(page)
+                            pageNum += 1
+                            page = pdf.startPage(PdfDocument.PageInfo.Builder(PAGE_W, PAGE_H, pageNum).create())
+                            canvas = page.canvas
+                            y = 48f
+                        }
+                        canvas.drawText(
+                            "• ${item.foodName} [${item.state}] — ${item.grams.roundToInt()} g (${item.measureLabel})",
+                            MARGIN_L + 12f, y, bodyPaint,
+                        )
+                        val macroText = "${item.kcal.roundToInt()} kcal · C ${"%.0f".format(item.carbsG)} P ${"%.0f".format(item.proteinG)} F ${"%.0f".format(item.fatG)}"
+                        val mr = Paint(smallPaint).apply { textAlign = Paint.Align.RIGHT }
+                        canvas.drawText(macroText, MARGIN_R - 6f, y, mr)
+                        y += 15f
+                    }
+                    y += 8f
+                }
+            }
+
+            drawFooter(canvas, dividerPaint, smallPaint, plan.passwordProtectPdf, pageNum)
+            pdf.finishPage(page)
+        }
+
         FileOutputStream(file).use { out -> pdf.writeTo(out) }
         pdf.close()
         file
+    }
+
+    private fun drawHeader(
+        context: Context,
+        canvas: Canvas,
+        rightTop: String,
+        rightBottom: String,
+        inkPaint: Paint,
+        bodyPaint: Paint,
+    ): Float {
+        val headerBg = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = COL_SURFACE }
+        val border = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = COL_BORDER
+            style = Paint.Style.STROKE
+            strokeWidth = 1f
+        }
+        canvas.drawRoundRect(RectF(MARGIN_L, 26f, MARGIN_R, 76f), 10f, 10f, headerBg)
+        canvas.drawRoundRect(RectF(MARGIN_L, 26f, MARGIN_R, 76f), 10f, 10f, border)
+        val logoBitmap = BitmapFactory.decodeResource(context.resources, R.drawable.sunkita_logo)
+        if (logoBitmap != null) {
+            val targetH = 28f
+            val targetW = targetH * (logoBitmap.width.toFloat() / logoBitmap.height.toFloat())
+            val logoRect = RectF(50f, 37f, 50f + targetW, 37f + targetH)
+            canvas.drawBitmap(logoBitmap, null, logoRect, null)
+            logoBitmap.recycle()
+        } else {
+            canvas.drawText("Sunkita", 50f, 57f, inkPaint)
+        }
+        val rightMeta = Paint(bodyPaint).apply {
+            textSize = 9.5f
+            textAlign = Paint.Align.RIGHT
+        }
+        canvas.drawText(rightTop, MARGIN_R - 14f, 47f, rightMeta)
+        canvas.drawText(rightBottom, MARGIN_R - 14f, 62f, rightMeta)
+        return 102f
+    }
+
+    private fun drawMacroDonut(
+        canvas: Canvas,
+        cx: Float,
+        cy: Float,
+        radius: Float,
+        strokeW: Float,
+        totals: NutrientTotals,
+    ) {
+        val rect = RectF(cx - radius, cy - radius, cx + radius, cy + radius)
+        val trackPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = COL_TRACK
+            style = Paint.Style.STROKE
+            strokeWidth = strokeW
+        }
+        canvas.drawOval(rect, trackPaint)
+
+        val cK = (totals.carbsG * 4.0).toFloat()
+        val pK = (totals.proteinG * 4.0).toFloat()
+        val fK = (totals.fatG * 9.0).toFloat()
+        val fibK = (totals.fibreG * 2.0).toFloat()
+        val sum = cK + pK + fK + fibK
+        if (sum > 0f) {
+            val slices = listOf(
+                cK / sum to COL_CARBS,
+                pK / sum to COL_PROTEIN,
+                fK / sum to COL_FAT,
+                fibK / sum to COL_FIBRE,
+            )
+            var startAngle = -90f
+            val arcPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                style = Paint.Style.STROKE
+                strokeWidth = strokeW
+                strokeCap = Paint.Cap.BUTT
+            }
+            for ((frac, color) in slices) {
+                if (frac <= 0.005f) continue
+                arcPaint.color = color
+                canvas.drawArc(rect, startAngle, frac * 360f, false, arcPaint)
+                startAngle += frac * 360f
+            }
+        }
+        val kcalPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = COL_INK
+            textSize = if (radius > 36f) 14f else 11f
+            isFakeBoldText = true
+            textAlign = Paint.Align.CENTER
+        }
+        val unitPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = COL_MUTED
+            textSize = if (radius > 36f) 8.5f else 7.2f
+            textAlign = Paint.Align.CENTER
+        }
+        canvas.drawText(totals.kcal.roundToInt().toString(), cx, cy + 2f, kcalPaint)
+        canvas.drawText("kcal", cx, cy + (if (radius > 36f) 13f else 10f), unitPaint)
+    }
+
+    private fun drawEnergySplitBar(
+        canvas: Canvas,
+        x: Float,
+        y: Float,
+        width: Float,
+        height: Float,
+        totals: NutrientTotals,
+    ) {
+        val bg = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = COL_TRACK }
+        val r = height / 2f
+        canvas.drawRoundRect(RectF(x, y, x + width, y + height), r, r, bg)
+        val cK = (totals.carbsG * 4.0).toFloat()
+        val pK = (totals.proteinG * 4.0).toFloat()
+        val fK = (totals.fatG * 9.0).toFloat()
+        val sum = cK + pK + fK
+        if (sum <= 0f) return
+        val segments = listOf(cK / sum to COL_CARBS, pK / sum to COL_PROTEIN, fK / sum to COL_FAT)
+        var cx = x
+        val segPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+        for ((frac, col) in segments) {
+            val w = (width * frac).coerceAtLeast(0f)
+            if (w <= 0.5f) continue
+            segPaint.color = col
+            canvas.drawRect(cx, y, cx + w, y + height, segPaint)
+            cx += w
+        }
+    }
+
+    private fun drawLegendItem(
+        canvas: Canvas,
+        x: Float,
+        y: Float,
+        dotColor: Int,
+        label: String,
+        gramsLabel: String,
+        pctLabel: String,
+    ) {
+        val dotPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = dotColor }
+        canvas.drawCircle(x + 4f, y - 3f, 4f, dotPaint)
+        val lblPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = COL_MUTED; textSize = 9f }
+        val valPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = COL_INK; textSize = 9.2f; isFakeBoldText = true }
+        canvas.drawText(label, x + 12f, y, lblPaint)
+        val suffix = if (pctLabel.isNotEmpty()) "$gramsLabel ($pctLabel)" else gramsLabel
+        canvas.drawText(suffix, x + 82f, y, valPaint)
+    }
+
+    private fun drawMeterBar(
+        canvas: Canvas,
+        x: Float,
+        y: Float,
+        w: Float,
+        label: String,
+        fraction: Float,
+    ) {
+        val lblPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = if (fraction > 1f) COL_ALERT else COL_MUTED
+            textSize = 8.4f
+        }
+        canvas.drawText(label, x, y, lblPaint)
+        val barTop = y + 4f
+        val barH = 5f
+        val bg = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = COL_TRACK }
+        val fg = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = if (fraction > 1f) COL_ALERT else COL_SAFE }
+        canvas.drawRoundRect(RectF(x, barTop, x + w, barTop + barH), 2.5f, 2.5f, bg)
+        val fillW = (w * fraction.coerceIn(0f, 1f))
+        if (fillW > 0.5f) {
+            canvas.drawRoundRect(RectF(x, barTop, x + fillW, barTop + barH), 2.5f, 2.5f, fg)
+        }
+    }
+
+    private fun drawMultiDayBarChart(
+        canvas: Canvas,
+        left: Float,
+        top: Float,
+        right: Float,
+        bottom: Float,
+        totalDays: Int,
+        meals: List<MealItemEntity>,
+        targetKcal: Int,
+        smallPaint: Paint,
+    ) {
+        val dayKcals = (1..totalDays).map { d -> ClinicalEngine.sumMealsForDay(meals, d).kcal }
+        val maxVal = max(
+            max(dayKcals.maxOrNull() ?: 0.0, targetKcal.toDouble()),
+            100.0,
+        ) * 1.15
+        val chartH = bottom - top
+        val chartW = right - left
+
+        // Target dashed line
+        if (targetKcal > 0) {
+            val targetY = bottom - ((targetKcal / maxVal) * chartH).toFloat()
+            val dashPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = COL_CARBS
+                strokeWidth = 1f
+                pathEffect = DashPathEffect(floatArrayOf(4f, 3f), 0f)
+            }
+            canvas.drawLine(left, targetY, right, targetY, dashPaint)
+            val tPaint = Paint(smallPaint).apply {
+                color = COL_CARBS
+                textSize = 7.5f
+                textAlign = Paint.Align.RIGHT
+            }
+            canvas.drawText("Target $targetKcal", right, targetY - 2f, tPaint)
+        }
+
+        val slotW = chartW / totalDays
+        val barW = (slotW * 0.52f).coerceAtMost(48f)
+        val centerPaint = Paint(smallPaint).apply { textAlign = Paint.Align.CENTER; textSize = 8.2f }
+        val valPaint = Paint(smallPaint).apply {
+            color = COL_INK
+            textAlign = Paint.Align.CENTER
+            textSize = 7.8f
+            isFakeBoldText = true
+        }
+        val barPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+
+        dayKcals.forEachIndexed { idx, kcal ->
+            val cx = left + slotW * idx + slotW / 2f
+            val h = ((kcal / maxVal) * chartH).toFloat().coerceAtLeast(if (kcal > 0) 3f else 0f)
+            val barTop = bottom - h
+            barPaint.color = if (targetKcal > 0 && kcal > targetKcal * 1.1) COL_ALERT else COL_CARBS
+            if (h > 0f) {
+                canvas.drawRoundRect(RectF(cx - barW / 2f, barTop, cx + barW / 2f, bottom), 4f, 4f, barPaint)
+                canvas.drawText(kcal.roundToInt().toString(), cx, barTop - 3f, valPaint)
+            }
+            canvas.drawText("Day ${idx + 1}", cx, bottom + 13f, centerPaint)
+        }
+    }
+
+    private fun wrapText(text: String, paint: Paint, maxWidth: Float): List<String> {
+        val result = mutableListOf<String>()
+        for (paragraph in text.split("\n")) {
+            val words = paragraph.trim().split(Regex("\\s+")).filter { it.isNotEmpty() }
+            if (words.isEmpty()) continue
+            var line = StringBuilder()
+            for (word in words) {
+                val candidate = if (line.isEmpty()) word else "$line $word"
+                if (paint.measureText(candidate) <= maxWidth) {
+                    line = StringBuilder(candidate)
+                } else {
+                    if (line.isNotEmpty()) result.add(line.toString())
+                    line = StringBuilder(word)
+                }
+            }
+            if (line.isNotEmpty()) result.add(line.toString())
+        }
+        return result.take(8)
     }
 
     private fun drawFooter(
@@ -192,10 +645,10 @@ object ClinicalPdfExporter {
         passwordProtectPdf: Boolean,
         pageNumber: Int,
     ) {
-        canvas.drawLine(40f, 795f, 555f, 795f, dividerPaint)
+        canvas.drawLine(MARGIN_L, 795f, MARGIN_R, 795f, dividerPaint)
         canvas.drawText(
-            "Generated offline by Sunkita v2.4 · IFCT 2017 & Anuvaad INDB · ${if (passwordProtectPdf) "PIN Protection Requested" else "Patient-Ready Copy"} · Page $pageNumber",
-            40f, 814f, bodyPaint,
+            "Generated offline by Sunkita · IFCT 2017, Anuvaad INDB, CoFID & USDA · ${if (passwordProtectPdf) "Lock Requested" else "Patient-Ready Copy"} · Page $pageNumber",
+            MARGIN_L + 4f, 813f, bodyPaint,
         )
     }
 
@@ -219,7 +672,8 @@ object ClinicalPdfExporter {
         plan: DietPlanEntity,
         meals: List<MealItemEntity>,
         labs: List<LabParameterEntity>,
-    ): Result<File> = generatePlanPdf(context, plan, meals, labs).onSuccess { file ->
+        measurementSystem: MeasurementSystem = MeasurementSystem.METRIC,
+    ): Result<File> = generatePlanPdf(context, plan, meals, labs, measurementSystem).onSuccess { file ->
         sharePdfFile(context, file, plan.patientName, plan.opdId)
     }
 

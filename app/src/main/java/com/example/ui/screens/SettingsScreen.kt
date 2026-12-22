@@ -60,6 +60,7 @@ import androidx.compose.ui.unit.dp
 import android.net.Uri
 import com.example.R
 import com.example.data.ClinicalSettings
+import com.example.data.MeasurementSystem
 import com.example.data.ThemeMode
 import com.example.data.model.FoodSourceEntity
 import com.example.ui.components.FilterChipPill
@@ -91,6 +92,7 @@ fun SettingsScreen(
     onToggleAutoSync: (Boolean) -> Unit,
     onToggleHideLabs: (Boolean) -> Unit,
     onEquationSelected: (String) -> Unit,
+    onMeasurementSystemSelected: (MeasurementSystem) -> Unit = {},
     onThemeModeSelected: (ThemeMode) -> Unit,
     onToggleDynamicColor: (Boolean) -> Unit,
     onToggleBiometricLock: (Boolean) -> Unit,
@@ -278,7 +280,13 @@ fun SettingsScreen(
                         )
 
                         Text(
-                            text = "AES-256-GCM encrypted local backup · Last backup: ${settings.lastBackupLabel}",
+                            text = "Automatic encrypted on-device persistence is always on (Android Keystore AES-256-GCM). All plans, labs, templates, recipes, and settings carry forward privately across app upgrades.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+
+                        Text(
+                            text = "Manual backup · Last export: ${settings.lastBackupLabel}",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -377,6 +385,27 @@ fun SettingsScreen(
                             options = listOf("ICMR-NIN 2020", "Mifflin-St Jeor", "Adjusted BW"),
                             onSelected = onEquationSelected,
                         )
+
+                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Text(
+                                text = stringResource(R.string.measurement_units_label),
+                                style = MaterialTheme.typography.labelLarge,
+                                color = MaterialTheme.colorScheme.onSurface,
+                            )
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                MeasurementSystem.entries.forEach { sys ->
+                                    FilterChipPill(
+                                        label = sys.label,
+                                        selected = settings.measurementSystem == sys,
+                                        onClick = { onMeasurementSystemSelected(sys) },
+                                        modifier = Modifier.testTag("unit_system_${sys.name.lowercase()}"),
+                                    )
+                                }
+                            }
+                        }
                     }
                 }
 

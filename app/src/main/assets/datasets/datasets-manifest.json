@@ -1,0 +1,29 @@
+{
+  "generatedAtUtc": "2026-12-21 18:34 UTC",
+  "sources": [
+    {
+      "sourceId": "IFCT 2017",
+      "version": "2017.1",
+      "file": "ifct2017.json",
+      "itemCount": 542,
+      "sha256": "d5694e977aa8b35769f9522c2b449f4d0c2adb9c3009e6ee0e33f2b4c64ba5e4",
+      "attributionUrl": "https://www.nin.res.in/ebooks/IFCT2017.pdf"
+    },
+    {
+      "sourceId": "INDB",
+      "version": "2024.1",
+      "file": "indb2024.json",
+      "itemCount": 2109,
+      "sha256": "4082e886c985963bb324175bcbf3bf19d8c7fdbf3911fc178d2b6cbb5f9c7d67",
+      "attributionUrl": "https://www.anuvaad.org.in/indian-nutrient-databank/"
+    },
+    {
+      "sourceId": "CoFID",
+      "version": "2021.1",
+      "file": "cofid2021.json",
+      "itemCount": 2886,
+      "sha256": "22e446b617ab1e5577bfc18d8b5a8a06a69adccc979cd419223c90fc2200cf12",
+      "attributionUrl": "https://www.gov.uk/government/publications/composition-of-foods-integrated-dataset-cofid"
+    }
+  ]
+}

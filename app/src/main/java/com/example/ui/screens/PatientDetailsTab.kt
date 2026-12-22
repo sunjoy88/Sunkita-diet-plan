@@ -58,6 +58,7 @@ import com.example.data.ClinicalEngine
 import com.example.data.ClinicalValidator
 import com.example.data.LabTestCatalog
 import com.example.data.LabTestSpec
+import com.example.data.MeasurementSystem
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material3.IconButton
 import com.example.ui.BuilderTab
@@ -75,6 +76,7 @@ fun PatientDetailsTab(
     draft: DraftPlanState,
     viewModel: SunkitaViewModel,
     onOpenTemplates: () -> Unit,
+    measurementSystem: MeasurementSystem = MeasurementSystem.METRIC,
 ) {
     val stepTitles = listOf("Patient", "Conditions", "Targets", "Labs")
 
@@ -145,7 +147,7 @@ fun PatientDetailsTab(
         }
 
         when (draft.patientStep) {
-            1 -> PatientAnthropometricsCard(draft, viewModel)
+            1 -> PatientAnthropometricsCard(draft, viewModel, measurementSystem)
             2 -> ConditionsGuardrailsCard(draft, viewModel, onOpenTemplates)
             3 -> TargetsEquationCard(draft, viewModel)
             else -> LabParametersCard(draft, viewModel)
@@ -154,7 +156,11 @@ fun PatientDetailsTab(
 }
 
 @Composable
-private fun PatientAnthropometricsCard(draft: DraftPlanState, viewModel: SunkitaViewModel) {
+private fun PatientAnthropometricsCard(
+    draft: DraftPlanState,
+    viewModel: SunkitaViewModel,
+    measurementSystem: MeasurementSystem,
+) {
     val bmi = ClinicalEngine.computeAsianIndianBmi(draft.heightCm, draft.weightKg)
     val (bmiBg, bmiFg) = when {
         bmi.isAlert -> SunkitaColors.semantic.errorContainer to SunkitaColors.semantic.error
@@ -233,27 +239,84 @@ private fun PatientAnthropometricsCard(draft: DraftPlanState, viewModel: Sunkita
                 )
             }
 
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                ClinicalNumberField(
-                    label = "Height (cm) *",
-                    value = ClinicalValidator.formatClinicalNumber(draft.heightCm),
-                    onValueChange = { s ->
-                        viewModel.updateDraft { it.copy(heightCm = s.toDoubleOrNull() ?: 0.0) }
-                        viewModel.recalculateTargetsFromAnthropometrics()
-                    },
-                    errorText = stepErrors["heightCm"],
-                    modifier = Modifier.weight(1f),
-                )
-                ClinicalNumberField(
-                    label = "Weight (kg) *",
-                    value = ClinicalValidator.formatClinicalNumber(draft.weightKg),
-                    onValueChange = { s ->
-                        viewModel.updateDraft { it.copy(weightKg = s.toDoubleOrNull() ?: 0.0) }
-                        viewModel.recalculateTargetsFromAnthropometrics()
-                    },
-                    errorText = stepErrors["weightKg"],
-                    modifier = Modifier.weight(1f),
-                )
+            if (measurementSystem == MeasurementSystem.IMPERIAL) {
+                val initialFtIn = remember(draft.id, measurementSystem) { ClinicalEngine.cmToFtIn(draft.heightCm) }
+                var ftText by remember(draft.id, measurementSystem) {
+                    mutableStateOf(if (draft.heightCm > 0.0) initialFtIn.first.toString() else "")
+                }
+                var inText by remember(draft.id, measurementSystem) {
+                    mutableStateOf(
+                        if (draft.heightCm > 0.0) ClinicalValidator.formatClinicalNumber(initialFtIn.second) else ""
+                    )
+                }
+                var lbText by remember(draft.id, measurementSystem) {
+                    mutableStateOf(
+                        if (draft.weightKg > 0.0) {
+                            ClinicalValidator.formatClinicalNumber(ClinicalEngine.kgToLb(draft.weightKg))
+                        } else ""
+                    )
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    ClinicalNumberField(
+                        label = "Height (ft) *",
+                        value = ftText,
+                        onValueChange = { s ->
+                            ftText = s
+                            val cm = ClinicalEngine.ftInToCm(s.toIntOrNull() ?: 0, inText.toDoubleOrNull() ?: 0.0)
+                            viewModel.updateDraft { it.copy(heightCm = cm) }
+                            viewModel.recalculateTargetsFromAnthropometrics()
+                        },
+                        allowDecimal = false,
+                        errorText = stepErrors["heightCm"],
+                        modifier = Modifier.weight(0.9f),
+                    )
+                    ClinicalNumberField(
+                        label = "Height (in)",
+                        value = inText,
+                        onValueChange = { s ->
+                            inText = s
+                            val cm = ClinicalEngine.ftInToCm(ftText.toIntOrNull() ?: 0, s.toDoubleOrNull() ?: 0.0)
+                            viewModel.updateDraft { it.copy(heightCm = cm) }
+                            viewModel.recalculateTargetsFromAnthropometrics()
+                        },
+                        modifier = Modifier.weight(0.9f),
+                    )
+                    ClinicalNumberField(
+                        label = "Weight (lb) *",
+                        value = lbText,
+                        onValueChange = { s ->
+                            lbText = s
+                            val kg = ClinicalEngine.lbToKg(s.toDoubleOrNull() ?: 0.0)
+                            viewModel.updateDraft { it.copy(weightKg = kg) }
+                            viewModel.recalculateTargetsFromAnthropometrics()
+                        },
+                        errorText = stepErrors["weightKg"],
+                        modifier = Modifier.weight(1.2f),
+                    )
+                }
+            } else {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    ClinicalNumberField(
+                        label = "Height (cm) *",
+                        value = ClinicalValidator.formatClinicalNumber(draft.heightCm),
+                        onValueChange = { s ->
+                            viewModel.updateDraft { it.copy(heightCm = s.toDoubleOrNull() ?: 0.0) }
+                            viewModel.recalculateTargetsFromAnthropometrics()
+                        },
+                        errorText = stepErrors["heightCm"],
+                        modifier = Modifier.weight(1f),
+                    )
+                    ClinicalNumberField(
+                        label = "Weight (kg) *",
+                        value = ClinicalValidator.formatClinicalNumber(draft.weightKg),
+                        onValueChange = { s ->
+                            viewModel.updateDraft { it.copy(weightKg = s.toDoubleOrNull() ?: 0.0) }
+                            viewModel.recalculateTargetsFromAnthropometrics()
+                        },
+                        errorText = stepErrors["weightKg"],
+                        modifier = Modifier.weight(1f),
+                    )
+                }
             }
 
             // Asian Indian BMI Card

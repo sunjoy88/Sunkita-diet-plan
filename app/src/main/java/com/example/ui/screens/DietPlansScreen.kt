@@ -31,6 +31,7 @@ import androidx.compose.material.icons.outlined.PersonOutline
 import androidx.compose.material.icons.outlined.Print
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.SearchOff
+import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
@@ -60,6 +61,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.data.ClinicalEngine
+import com.example.data.MeasurementSystem
 import com.example.data.model.DietPlanEntity
 import com.example.data.model.LabParameterEntity
 import com.example.data.model.MealItemEntity
@@ -82,7 +84,9 @@ fun DietPlansScreen(
     onNewPlan: () -> Unit,
     onOpenPlan: (Long) -> Unit,
     onPreviewPlanPdf: (Long) -> Unit,
+    onSharePlanPdf: (Long) -> Unit = {},
     onDeletePlan: (Long) -> Unit,
+    measurementSystem: MeasurementSystem = MeasurementSystem.METRIC,
 ) {
     var searchQuery by remember { mutableStateOf("") }
     var activeStatus by remember { mutableStateOf("All") }
@@ -139,6 +143,7 @@ fun DietPlansScreen(
                             onStatusChange = { activeStatus = it },
                             onNewPlan = onNewPlan,
                             onCardClick = { selectedPlanId = it },
+                            onSharePlanPdf = onSharePlanPdf,
                             onDeletePlan = { id ->
                                 if (selectedPlanId == id) selectedPlanId = null
                                 onDeletePlan(id)
@@ -161,9 +166,11 @@ fun DietPlansScreen(
                         } else {
                             DietPlanDetailPane(
                                 plan = selectedPlan,
+                                measurementSystem = measurementSystem,
                                 loadPlanDetails = loadPlanDetails,
                                 onEditPlan = { onOpenPlan(selectedPlan.id) },
                                 onPreviewPdf = { onPreviewPlanPdf(selectedPlan.id) },
+                                onSharePdf = { onSharePlanPdf(selectedPlan.id) },
                                 onDeletePlan = {
                                     selectedPlanId = null
                                     onDeletePlan(selectedPlan.id)
@@ -185,6 +192,7 @@ fun DietPlansScreen(
                     onStatusChange = { activeStatus = it },
                     onNewPlan = onNewPlan,
                     onCardClick = onOpenPlan,
+                    onSharePlanPdf = onSharePlanPdf,
                     onDeletePlan = onDeletePlan,
                 )
             }
@@ -204,6 +212,7 @@ private fun DietPlanListColumn(
     onStatusChange: (String) -> Unit,
     onNewPlan: () -> Unit,
     onCardClick: (Long) -> Unit,
+    onSharePlanPdf: (Long) -> Unit,
     onDeletePlan: (Long) -> Unit,
 ) {
     LazyColumn(
@@ -328,6 +337,7 @@ private fun DietPlanListColumn(
                     plan = plan,
                     selected = plan.id == selectedPlanId,
                     onOpen = { onCardClick(plan.id) },
+                    onSharePdf = { onSharePlanPdf(plan.id) },
                     onDelete = { onDeletePlan(plan.id) },
                 )
             }
@@ -366,9 +376,11 @@ private fun EmptyPlanDetailPane() {
 @Composable
 private fun DietPlanDetailPane(
     plan: DietPlanEntity,
+    measurementSystem: MeasurementSystem,
     loadPlanDetails: suspend (Long) -> Pair<List<MealItemEntity>, List<LabParameterEntity>>,
     onEditPlan: () -> Unit,
     onPreviewPdf: () -> Unit,
+    onSharePdf: () -> Unit,
     onDeletePlan: () -> Unit,
 ) {
     var meals by remember(plan.id) { mutableStateOf<List<MealItemEntity>>(emptyList()) }
@@ -380,7 +392,8 @@ private fun DietPlanDetailPane(
         labs = loadedLabs
     }
 
-    val totals = remember(meals) { ClinicalEngine.sumMeals(meals) }
+    val totalDays = plan.totalDays.coerceIn(1, 7)
+    val totals = remember(meals, totalDays) { ClinicalEngine.averageDailyTotals(meals, totalDays) }
     val bmi = remember(plan.heightCm, plan.weightKg) {
         ClinicalEngine.computeAsianIndianBmi(plan.heightCm, plan.weightKg)
     }
@@ -404,14 +417,25 @@ private fun DietPlanDetailPane(
                     color = MaterialTheme.colorScheme.onSurface,
                 )
                 val ageText = if (plan.age > 0) "${plan.age} yr" else "Age pending"
+                val hwText = buildList {
+                    if (plan.heightCm > 0.0) add(ClinicalEngine.formatHeight(plan.heightCm, measurementSystem))
+                    if (plan.weightKg > 0.0) add(ClinicalEngine.formatWeight(plan.weightKg, measurementSystem))
+                }.joinToString(" · ")
                 val bmiText = if (bmi.value > 0.0) "BMI ${bmi.value} (${bmi.category})" else "BMI pending"
                 Text(
-                    text = "$ageText · ${plan.sex} · ${plan.activityLevel} · $bmiText",
+                    text = listOfNotNull(
+                        "$ageText · ${plan.sex} · ${plan.activityLevel}",
+                        hwText.ifBlank { null },
+                        bmiText,
+                    ).joinToString(" · "),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Text(
-                    text = "Conditions: ${plan.conditionsCsv.ifBlank { "General" }.replace(",", ", ")}",
+                    text = buildString {
+                        append("Conditions: ${plan.conditionsCsv.ifBlank { "General" }.replace(",", ", ")}")
+                        if (totalDays > 1) append(" · $totalDays-day plan")
+                    },
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.primary,
                 )
@@ -458,6 +482,17 @@ private fun DietPlanDetailPane(
                 )
                 Spacer(modifier = Modifier.width(6.dp))
                 Text("Preview / Print", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurface)
+            }
+
+            IconButton(
+                onClick = onSharePdf,
+                modifier = Modifier.testTag("detail_share_pdf_button"),
+            ) {
+                Icon(
+                    Icons.Outlined.Share,
+                    contentDescription = stringResource(R.string.action_share_pdf),
+                    tint = MaterialTheme.colorScheme.primary,
+                )
             }
 
             IconButton(
@@ -539,31 +574,51 @@ private fun DietPlanDetailPane(
         }
 
         // Schedule Preview
-        val grouped = remember(meals) { meals.groupBy { it.slotName } }
+        val slotOrder = listOf("Early", "Breakfast", "Mid-morning", "Lunch", "Evening", "Dinner", "Bedtime")
+        val groupedByDay = remember(meals) {
+            meals.groupBy { it.dayNumber.coerceIn(1, 7) }.toSortedMap()
+        }
         SunkitaCard {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Meal Schedule (${meals.size} items)", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface)
-                if (grouped.isEmpty()) {
+                Text(
+                    text = if (totalDays > 1) "Meal Schedule ($totalDays days · ${meals.size} items)" else "Meal Schedule (${meals.size} items)",
+                    style = MaterialTheme.typography.titleLarge,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+                if (groupedByDay.isEmpty()) {
                     Text(
                         text = "No meals recorded yet. Tap Edit Plan to build the daily menu.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 } else {
-                    grouped.forEach { (slot, slotMeals) ->
-                        val slotKcal = slotMeals.sumOf { it.kcal }.roundToInt()
-                        Text(
-                            text = "$slot · $slotKcal kcal",
-                            style = MaterialTheme.typography.labelLarge,
-                            color = MaterialTheme.colorScheme.primary,
-                        )
-                        slotMeals.forEach { item ->
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                            ) {
-                                Text(item.foodName, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurface)
-                                Text(item.measureLabel, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    groupedByDay.forEach { (dayNum, dayMeals) ->
+                        if (totalDays > 1) {
+                            val dayKcal = dayMeals.sumOf { it.kcal }.roundToInt()
+                            Text(
+                                text = "Day $dayNum · %,d kcal".format(dayKcal),
+                                style = MaterialTheme.typography.titleMedium,
+                                color = MaterialTheme.colorScheme.onSurface,
+                            )
+                        }
+                        val slotMap = dayMeals.groupBy { it.slotName }
+                        val orderedSlots = slotOrder.filter { it in slotMap } + slotMap.keys.filter { it !in slotOrder }
+                        orderedSlots.forEach { slot ->
+                            val slotMeals = slotMap[slot].orEmpty()
+                            val slotKcal = slotMeals.sumOf { it.kcal }.roundToInt()
+                            Text(
+                                text = "$slot · $slotKcal kcal",
+                                style = MaterialTheme.typography.labelLarge,
+                                color = MaterialTheme.colorScheme.primary,
+                            )
+                            slotMeals.forEach { item ->
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                ) {
+                                    Text(item.foodName, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurface)
+                                    Text(item.measureLabel, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
                             }
                         }
                     }
@@ -578,6 +633,7 @@ private fun DietPlanRowCard(
     plan: DietPlanEntity,
     selected: Boolean,
     onOpen: () -> Unit,
+    onSharePdf: () -> Unit,
     onDelete: () -> Unit,
 ) {
     var menuExpanded by remember { mutableStateOf(false) }
@@ -644,6 +700,26 @@ private fun DietPlanRowCard(
                             DropdownMenuItem(
                                 text = {
                                     Text(
+                                        text = stringResource(R.string.action_share_pdf),
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                        style = MaterialTheme.typography.labelLarge,
+                                    )
+                                },
+                                leadingIcon = {
+                                    Icon(
+                                        imageVector = Icons.Outlined.Share,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.primary,
+                                    )
+                                },
+                                onClick = {
+                                    menuExpanded = false
+                                    onSharePdf()
+                                },
+                            )
+                            DropdownMenuItem(
+                                text = {
+                                    Text(
                                         text = "Delete",
                                         color = SunkitaColors.semantic.error,
                                         style = MaterialTheme.typography.labelLarge,
@@ -672,8 +748,9 @@ private fun DietPlanRowCard(
                     color = MaterialTheme.colorScheme.onSurface,
                 )
                 val kcalLabel = if (plan.targetKcal > 0) "%,d kcal".format(plan.targetKcal) else "Target pending"
+                val dayTag = if (plan.totalDays > 1) " · ${plan.totalDays} days" else ""
                 Text(
-                    text = "$kcalLabel · ${condLabel.ifBlank { "General" }}",
+                    text = "$kcalLabel · ${condLabel.ifBlank { "General" }}$dayTag",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

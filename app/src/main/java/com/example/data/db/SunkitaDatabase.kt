@@ -30,7 +30,7 @@ import kotlinx.coroutines.sync.withLock
         RecipeEntity::class,
         RecipeIngredientEntity::class,
     ],
-    version = 2,
+    version = 3,
     exportSchema = false,
 )
 abstract class SunkitaDatabase : RoomDatabase() {
@@ -94,6 +94,20 @@ abstract class SunkitaDatabase : RoomDatabase() {
             }
         }
 
+        val MIGRATION_2_3: Migration = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE diet_plans ADD COLUMN totalDays INTEGER NOT NULL DEFAULT 1")
+                db.execSQL("ALTER TABLE diet_plans ADD COLUMN activeDay INTEGER NOT NULL DEFAULT 1")
+                db.execSQL("ALTER TABLE diet_plans ADD COLUMN activeSlot TEXT NOT NULL DEFAULT 'Early'")
+                db.execSQL("ALTER TABLE diet_plans ADD COLUMN activeTab TEXT NOT NULL DEFAULT 'DETAILS'")
+                db.execSQL("ALTER TABLE diet_plans ADD COLUMN activePatientStep INTEGER NOT NULL DEFAULT 1")
+                db.execSQL("ALTER TABLE diet_plans ADD COLUMN recommendedOil TEXT NOT NULL DEFAULT ''")
+                db.execSQL("ALTER TABLE diet_plans ADD COLUMN recommendedWater TEXT NOT NULL DEFAULT ''")
+                db.execSQL("ALTER TABLE diet_plans ADD COLUMN nutritionistAdvice TEXT NOT NULL DEFAULT ''")
+                db.execSQL("ALTER TABLE meal_items ADD COLUMN dayNumber INTEGER NOT NULL DEFAULT 1")
+            }
+        }
+
         fun getInstance(context: Context): SunkitaDatabase {
             return INSTANCE ?: synchronized(this) {
                 INSTANCE ?: Room.databaseBuilder(
@@ -101,7 +115,7 @@ abstract class SunkitaDatabase : RoomDatabase() {
                     SunkitaDatabase::class.java,
                     "sunkita_clinical.db",
                 )
-                    .addMigrations(MIGRATION_1_2)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
                     .build()
                     .also { INSTANCE = it }
             }

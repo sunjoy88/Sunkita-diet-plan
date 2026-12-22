@@ -61,6 +61,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.data.ClinicalValidator
+import com.example.data.MeasurementSystem
 import com.example.data.model.FoodItemEntity
 import com.example.data.model.PlanStatus
 import com.example.data.model.RecipeEntity
@@ -84,6 +85,7 @@ fun NewDietPlanScreen(
     onSaveAsTemplate: () -> Unit,
     onPreviewPdf: () -> Unit = {},
     onOpenSyncSettings: () -> Unit = {},
+    measurementSystem: MeasurementSystem = MeasurementSystem.METRIC,
 ) {
     val context = LocalContext.current
     var showDiscardDialog by remember { mutableStateOf(false) }
@@ -125,7 +127,10 @@ fun NewDietPlanScreen(
             if (isDualPane) {
                 Row(modifier = Modifier.fillMaxSize()) {
                     // Left supporting pane: Patient summary + live nutrition snapshot
-                    val totals = remember(draft.meals) { ClinicalEngine.sumMeals(draft.meals) }
+                    val totalDays = draft.totalDays.coerceIn(1, 7)
+                    val totals = remember(draft.meals, totalDays) {
+                        ClinicalEngine.averageDailyTotals(draft.meals, totalDays)
+                    }
                     val bmi = remember(draft.heightCm, draft.weightKg) {
                         ClinicalEngine.computeAsianIndianBmi(draft.heightCm, draft.weightKg)
                     }
@@ -180,7 +185,7 @@ fun NewDietPlanScreen(
                                 modifier = Modifier.fillMaxWidth(),
                             ) {
                                 Text(
-                                    text = "Live Nutrition Totals",
+                                    text = if (totalDays > 1) "Daily Avg ($totalDays Days)" else "Live Nutrition Totals",
                                     style = MaterialTheme.typography.titleLarge,
                                     color = MaterialTheme.colorScheme.onSurface,
                                 )
@@ -238,6 +243,7 @@ fun NewDietPlanScreen(
                                 draft = draft,
                                 viewModel = viewModel,
                                 onOpenTemplates = onOpenTemplates,
+                                measurementSystem = measurementSystem,
                             )
                             BuilderTab.PLAN -> DietBuilderTab(
                                 draft = draft,
@@ -254,6 +260,7 @@ fun NewDietPlanScreen(
                                 },
                                 onSaveAsTemplate = onSaveAsTemplate,
                                 onPreviewPdf = onPreviewPdf,
+                                onSharePdf = { viewModel.exportCurrentPlanPdf(context) },
                             )
                         }
                         Spacer(modifier = Modifier.height(12.dp))
@@ -281,6 +288,7 @@ fun NewDietPlanScreen(
                             draft = draft,
                             viewModel = viewModel,
                             onOpenTemplates = onOpenTemplates,
+                            measurementSystem = measurementSystem,
                         )
                         BuilderTab.PLAN -> DietBuilderTab(
                             draft = draft,
@@ -297,6 +305,7 @@ fun NewDietPlanScreen(
                             },
                             onSaveAsTemplate = onSaveAsTemplate,
                             onPreviewPdf = onPreviewPdf,
+                            onSharePdf = { viewModel.exportCurrentPlanPdf(context) },
                         )
                     }
                     Spacer(modifier = Modifier.height(12.dp))

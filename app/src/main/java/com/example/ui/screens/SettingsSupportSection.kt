@@ -20,6 +20,7 @@ import androidx.compose.material.icons.outlined.BugReport
 import androidx.compose.material.icons.outlined.Code
 import androidx.compose.material.icons.outlined.Feedback
 import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.outlined.SystemUpdate
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -67,7 +68,6 @@ fun SettingsSupportSection(
 
     val versionLabel = "v${BuildConfig.VERSION_NAME} (build ${BuildConfig.VERSION_CODE})"
     val devUrl = BuildConfig.DEVELOPER_GITHUB_URL
-    val repoUrl = BuildConfig.REPO_URL
 
     SunkitaCard {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -197,6 +197,18 @@ fun SettingsSupportSection(
             )
 
             SupportActionRow(
+                icon = Icons.Outlined.Share,
+                label = stringResource(R.string.action_share_app),
+                testTag = "settings_share_app",
+                onClick = {
+                    val ok = AppUpdateChecker.shareApp(context)
+                    if (!ok) {
+                        onShowMessage("Unable to open share menu on this device.")
+                    }
+                },
+            )
+
+            SupportActionRow(
                 icon = Icons.Outlined.Code,
                 label = stringResource(R.string.action_about_developer),
                 testTag = "settings_about_developer",
@@ -294,28 +306,17 @@ fun SettingsSupportSection(
                 }
             },
             confirmButton = {
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Button(
-                        onClick = {
-                            if (!AppUpdateChecker.openHttpsUrl(context, devUrl)) {
-                                onShowMessage("GitHub profile link available in GitHub Actions builds.")
-                            }
-                        },
-                        enabled = devUrl.startsWith("https://"),
-                        shape = RoundedCornerShape(10.dp),
-                        modifier = Modifier.testTag("developer_open_github_button"),
-                    ) {
-                        Text(stringResource(R.string.action_open_github_profile))
-                    }
-                    if (repoUrl.startsWith("https://")) {
-                        OutlinedButton(
-                            onClick = { AppUpdateChecker.openHttpsUrl(context, repoUrl) },
-                            shape = RoundedCornerShape(10.dp),
-                            modifier = Modifier.testTag("developer_open_repo_button"),
-                        ) {
-                            Text(stringResource(R.string.action_view_repository))
+                Button(
+                    onClick = {
+                        if (!AppUpdateChecker.openHttpsUrl(context, devUrl)) {
+                            onShowMessage("GitHub profile link available in GitHub Actions builds.")
                         }
-                    }
+                    },
+                    enabled = devUrl.startsWith("https://"),
+                    shape = RoundedCornerShape(10.dp),
+                    modifier = Modifier.testTag("developer_open_github_button"),
+                ) {
+                    Text(stringResource(R.string.action_open_github_profile))
                 }
             },
         )
