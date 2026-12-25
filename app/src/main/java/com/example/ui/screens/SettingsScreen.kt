@@ -91,6 +91,8 @@ fun SettingsScreen(
     onSaveCustomDatasetsUrl: (String) -> Unit,
     onToggleAutoSync: (Boolean) -> Unit,
     onToggleHideLabs: (Boolean) -> Unit,
+    onToggleShowMacrosOnPdfDefault: (Boolean) -> Unit = {},
+    onSaveDietitianProfile: (name: String, designation: String, phone: String, email: String) -> Unit = { _, _, _, _ -> },
     onEquationSelected: (String) -> Unit,
     onMeasurementSystemSelected: (MeasurementSystem) -> Unit = {},
     onThemeModeSelected: (ThemeMode) -> Unit,
@@ -359,6 +361,77 @@ fun SettingsScreen(
                     onSaveUsdaApiKey = onSaveUsdaApiKey,
                     onSaveCustomDatasetsUrl = onSaveCustomDatasetsUrl,
                 )
+
+                // PDF & Dietitian Profile Card
+                var dtName by remember(settings.dietitianName) { mutableStateOf(settings.dietitianName) }
+                var dtDesignation by remember(settings.dietitianDesignation) { mutableStateOf(settings.dietitianDesignation) }
+                var dtPhone by remember(settings.dietitianPhone) { mutableStateOf(settings.dietitianPhone) }
+                var dtEmail by remember(settings.dietitianEmail) { mutableStateOf(settings.dietitianEmail) }
+
+                SunkitaCard {
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text(
+                            text = "PDF & Dietitian Profile",
+                            style = MaterialTheme.typography.titleLarge,
+                            color = MaterialTheme.colorScheme.onSurface,
+                        )
+                        Text(
+                            text = "Printed in the footer of exported patient diet plans, recipes, and templates.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+
+                        TogglePreferenceRow(
+                            label = "Show Macros on Patient PDFs (default off)",
+                            checked = settings.showMacrosOnPdfDefault,
+                            enabled = true,
+                            onCheckedChange = onToggleShowMacrosOnPdfDefault,
+                        )
+
+                        OutlinedTextField(
+                            value = dtName,
+                            onValueChange = { dtName = it },
+                            label = { Text("Dietitian Name") },
+                            placeholder = { Text("e.g., Dr. Ananya Rao") },
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth().testTag("settings_dietitian_name"),
+                        )
+                        OutlinedTextField(
+                            value = dtDesignation,
+                            onValueChange = { dtDesignation = it },
+                            label = { Text("Designation") },
+                            placeholder = { Text("e.g., Clinical Dietitian, M.Sc. RD") },
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth().testTag("settings_dietitian_designation"),
+                        )
+                        OutlinedTextField(
+                            value = dtPhone,
+                            onValueChange = { dtPhone = it },
+                            label = { Text("Contact Number") },
+                            placeholder = { Text("+91 ...") },
+                            singleLine = true,
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
+                            modifier = Modifier.fillMaxWidth().testTag("settings_dietitian_phone"),
+                        )
+                        OutlinedTextField(
+                            value = dtEmail,
+                            onValueChange = { dtEmail = it },
+                            label = { Text("Email") },
+                            placeholder = { Text("dietitian@clinic.org") },
+                            singleLine = true,
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
+                            modifier = Modifier.fillMaxWidth().testTag("settings_dietitian_email"),
+                        )
+                        Button(
+                            onClick = { onSaveDietitianProfile(dtName, dtDesignation, dtPhone, dtEmail) },
+                            shape = RoundedCornerShape(12.dp),
+                            colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
+                            modifier = Modifier.fillMaxWidth().height(48.dp).testTag("settings_save_dietitian_profile"),
+                        ) {
+                            Text("Save Dietitian Profile", style = MaterialTheme.typography.labelLarge)
+                        }
+                    }
+                }
 
                 // Clinical Defaults Card
                 SunkitaCard {

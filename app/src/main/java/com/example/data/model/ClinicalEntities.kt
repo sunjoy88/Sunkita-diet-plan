@@ -103,6 +103,7 @@ data class DietPlanEntity(
     val recommendedOil: String = "",
     val recommendedWater: String = "",
     val nutritionistAdvice: String = "",
+    val showMacrosOnPdf: Boolean = false,
 )
 
 @Entity(
@@ -174,7 +175,17 @@ data class DietTemplateEntity(
     val sodiumMaxMg: Int,
     val potassiumMaxMg: Int,
     val slotsJson: String, // Simple "Breakfast:350|Lunch:550|Evening:200|Dinner:500"
+    val isDraft: Boolean = false,
+    val notes: String = "",
+    val source: String = "CUSTOM", // CUSTOM, IMPORTED
+    val updatedAtMillis: Long = System.currentTimeMillis(),
 )
+
+object RecipeSources {
+    const val CUSTOM = "CUSTOM"
+    const val PROTEIN_ATLAS = "PROTEIN_ATLAS"
+    const val IMPORTED = "IMPORTED"
+}
 
 @Entity(tableName = "recipes")
 data class RecipeEntity(
@@ -191,6 +202,15 @@ data class RecipeEntity(
     val fibrePer100g: Double,
     val sodiumMgPer100g: Double,
     val potassiumMgPer100g: Double,
+    val isDraft: Boolean = false,
+    val preparationNotes: String = "",
+    val methodSteps: String = "",
+    val imagePath: String = "",
+    val tagsCsv: String = "",
+    val source: String = RecipeSources.CUSTOM,
+    val sourceUrl: String = "",
+    val servings: Int = 1,
+    val updatedAtMillis: Long = System.currentTimeMillis(),
 )
 
 @Entity(
@@ -219,4 +239,5 @@ data class RecipeIngredientEntity(
     val fibrePer100g: Double,
     val sodiumMgPer100g: Double,
     val potassiumMgPer100g: Double,
+    val measureLabel: String = "",
 )

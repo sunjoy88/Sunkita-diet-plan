@@ -74,6 +74,11 @@ object AutoEncryptedPersistenceManager {
                 put("defaultEquation", settings.defaultEquation)
                 put("hideLabsOnPdf", settings.hideLabsOnPdf)
                 put("autoSyncOnWifi", settings.autoSyncOnWifi)
+                put("showMacrosOnPdfDefault", settings.showMacrosOnPdfDefault)
+                put("dietitianName", settings.dietitianName)
+                put("dietitianDesignation", settings.dietitianDesignation)
+                put("dietitianPhone", settings.dietitianPhone)
+                put("dietitianEmail", settings.dietitianEmail)
             })
         }
         val plaintext = envelope.toString().toByteArray(StandardCharsets.UTF_8)
@@ -145,6 +150,13 @@ object AutoEncryptedPersistenceManager {
                 measurementSystem = unit,
                 biometricLockEnabled = extra?.optBoolean("biometricLockEnabled", decoded.biometricLockEnabled)
                     ?: decoded.biometricLockEnabled,
+                showMacrosOnPdfDefault = extra?.optBoolean("showMacrosOnPdfDefault", decoded.showMacrosOnPdfDefault)
+                    ?: decoded.showMacrosOnPdfDefault,
+                dietitianName = extra?.optString("dietitianName", decoded.dietitianName) ?: decoded.dietitianName,
+                dietitianDesignation = extra?.optString("dietitianDesignation", decoded.dietitianDesignation)
+                    ?: decoded.dietitianDesignation,
+                dietitianPhone = extra?.optString("dietitianPhone", decoded.dietitianPhone) ?: decoded.dietitianPhone,
+                dietitianEmail = extra?.optString("dietitianEmail", decoded.dietitianEmail) ?: decoded.dietitianEmail,
             )
 
             SealedPayload(

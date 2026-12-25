@@ -14,6 +14,7 @@ import com.example.data.model.LabParameterEntity
 import com.example.data.model.MealItemEntity
 import com.example.data.model.RecipeEntity
 import com.example.data.model.RecipeIngredientEntity
+import com.example.data.model.RecipeSources
 import com.example.util.AutoEncryptedPersistenceManager
 import com.example.util.BackupSnapshot
 import com.example.util.EncryptedBackupManager
@@ -22,6 +23,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
+import org.json.JSONArray
 import org.json.JSONObject
 import java.nio.charset.StandardCharsets
 import java.text.SimpleDateFormat
@@ -85,6 +87,81 @@ class SunkitaRepository(
         if (context != null) {
             maybeRestoreFromAutoEncryptedBackup(context)
             ensureAllBundledDatasetsLoaded(context)
+            ensureBundledProteinAtlasRecipesLoaded(context)
+        }
+    }
+
+    private suspend fun ensureBundledProteinAtlasRecipesLoaded(context: Context) = withContext(Dispatchers.IO) {
+        if (dao.getRecipeCountBySource(RecipeSources.PROTEIN_ATLAS) > 0) {
+            return@withContext
+        }
+        runCatching {
+            val text = context.assets.open("datasets/protein_atlas_recipes.json").use {
+                it.readBytes().toString(StandardCharsets.UTF_8)
+            }
+            val arr = JSONObject(text).optJSONArray("recipes") ?: JSONArray()
+            if (arr.length() == 0) return@withContext
+            val now = System.currentTimeMillis()
+            db.withTransaction {
+                for (i in 0 until arr.length()) {
+                    val o = arr.optJSONObject(i) ?: continue
+                    val name = o.optString("name").trim()
+                    if (name.isEmpty()) continue
+                    val tagsArr = o.optJSONArray("tags") ?: JSONArray()
+                    val tagsCsv = (0 until tagsArr.length())
+                        .mapNotNull { tagsArr.optString(it).trim().ifEmpty { null } }
+                        .joinToString(",")
+                    val recipeId = dao.insertRecipe(
+                        RecipeEntity(
+                            name = name,
+                            category = o.optString("category", "Non-Veg").ifBlank { "Non-Veg" },
+                            portionGrams = o.optInt("portionGrams", 200).coerceAtLeast(1),
+                            rawIngredientsSummary = o.optString("rawIngredientsSummary"),
+                            cookedYieldGrams = o.optDouble("cookedYieldGrams", 200.0).coerceAtLeast(1.0),
+                            kcalPer100g = o.optDouble("kcalPer100g", 0.0).coerceAtLeast(0.0),
+                            carbsPer100g = o.optDouble("carbsPer100g", 0.0).coerceAtLeast(0.0),
+                            proteinPer100g = o.optDouble("proteinPer100g", 0.0).coerceAtLeast(0.0),
+                            fatPer100g = o.optDouble("fatPer100g", 0.0).coerceAtLeast(0.0),
+                            fibrePer100g = o.optDouble("fibrePer100g", 0.0).coerceAtLeast(0.0),
+                            sodiumMgPer100g = o.optDouble("sodiumMgPer100g", 0.0).coerceAtLeast(0.0),
+                            potassiumMgPer100g = o.optDouble("potassiumMgPer100g", 0.0).coerceAtLeast(0.0),
+                            isDraft = false,
+                            preparationNotes = o.optString("preparationNotes"),
+                            methodSteps = o.optString("methodSteps"),
+                            imagePath = "",
+                            tagsCsv = tagsCsv,
+                            source = RecipeSources.PROTEIN_ATLAS,
+                            sourceUrl = o.optString("sourceUrl"),
+                            servings = o.optInt("servings", 1).coerceIn(1, 24),
+                            updatedAtMillis = now - i,
+                        ),
+                    )
+                    val ingArr = o.optJSONArray("ingredients") ?: JSONArray()
+                    val ingEntities = (0 until ingArr.length()).mapNotNull { j ->
+                        val ing = ingArr.optJSONObject(j) ?: return@mapNotNull null
+                        val foodName = ing.optString("foodName").trim()
+                        if (foodName.isEmpty()) return@mapNotNull null
+                        RecipeIngredientEntity(
+                            recipeId = recipeId,
+                            foodName = foodName,
+                            source = ing.optString("source", "ProteinAtlas").ifBlank { "ProteinAtlas" },
+                            externalId = ing.optString("externalId"),
+                            grams = ing.optDouble("grams", 0.0).coerceAtLeast(0.0),
+                            kcalPer100g = ing.optDouble("kcalPer100g", 0.0).coerceAtLeast(0.0),
+                            carbsPer100g = ing.optDouble("carbsPer100g", 0.0).coerceAtLeast(0.0),
+                            proteinPer100g = ing.optDouble("proteinPer100g", 0.0).coerceAtLeast(0.0),
+                            fatPer100g = ing.optDouble("fatPer100g", 0.0).coerceAtLeast(0.0),
+                            fibrePer100g = ing.optDouble("fibrePer100g", 0.0).coerceAtLeast(0.0),
+                            sodiumMgPer100g = ing.optDouble("sodiumMgPer100g", 0.0).coerceAtLeast(0.0),
+                            potassiumMgPer100g = ing.optDouble("potassiumMgPer100g", 0.0).coerceAtLeast(0.0),
+                            measureLabel = ing.optString("measureLabel"),
+                        )
+                    }
+                    if (ingEntities.isNotEmpty()) {
+                        dao.insertRecipeIngredients(ingEntities)
+                    }
+                }
+            }
         }
     }
 
@@ -386,6 +463,13 @@ class SunkitaRepository(
         settingsStore.setUseDynamicColor(snapshot.useDynamicColor)
         settingsStore.setMeasurementSystem(snapshot.measurementSystem)
         settingsStore.setBiometricLockEnabled(snapshot.biometricLockEnabled)
+        settingsStore.setShowMacrosOnPdfDefault(snapshot.showMacrosOnPdfDefault)
+        settingsStore.setDietitianProfile(
+            name = snapshot.dietitianName,
+            designation = snapshot.dietitianDesignation,
+            phone = snapshot.dietitianPhone,
+            email = snapshot.dietitianEmail,
+        )
     }
 
     suspend fun setAutoSync(enabled: Boolean) = settingsStore.setAutoSync(enabled)
@@ -399,6 +483,9 @@ class SunkitaRepository(
     suspend fun setUsdaApiKey(apiKey: String) = settingsStore.setUsdaApiKey(apiKey)
     suspend fun setCustomDatasetsUrl(url: String) = settingsStore.setCustomDatasetsUrl(url)
     suspend fun setMeasurementSystem(system: MeasurementSystem) = settingsStore.setMeasurementSystem(system)
+    suspend fun setShowMacrosOnPdfDefault(enabled: Boolean) = settingsStore.setShowMacrosOnPdfDefault(enabled)
+    suspend fun setDietitianProfile(name: String, designation: String, phone: String, email: String) =
+        settingsStore.setDietitianProfile(name, designation, phone, email)
 
     private fun defaultDisplayName(sourceId: String): String = when (sourceId) {
         FoodSourceIds.IFCT -> "ICMR-NIN IFCT 2017"

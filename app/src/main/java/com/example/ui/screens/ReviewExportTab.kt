@@ -258,6 +258,34 @@ fun ReviewExportTab(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .clickable { viewModel.updateDraft { it.copy(showMacrosOnPdf = !it.showMacrosOnPdf) } }
+                        .padding(vertical = 4.dp)
+                        .testTag("toggle_show_macros_pdf"),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
+                        Text(
+                            text = "Show Macros on Patient PDF",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurface,
+                        )
+                        Text(
+                            text = "Off by default for cleaner patient handouts",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    Checkbox(
+                        checked = draft.showMacrosOnPdf,
+                        onCheckedChange = { checked -> viewModel.updateDraft { it.copy(showMacrosOnPdf = checked) } },
+                        colors = CheckboxDefaults.colors(checkedColor = MaterialTheme.colorScheme.primary),
+                    )
+                }
+
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
                         .clickable { viewModel.updateDraft { it.copy(hideLabsOnPdf = !it.hideLabsOnPdf) } }
                         .padding(vertical = 4.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,

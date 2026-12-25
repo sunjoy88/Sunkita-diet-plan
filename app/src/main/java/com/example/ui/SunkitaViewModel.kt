@@ -23,12 +23,16 @@ import com.example.data.model.MealItemEntity
 import com.example.data.model.PlanStatus
 import com.example.data.model.RecipeEntity
 import com.example.data.model.RecipeIngredientEntity
+import com.example.data.model.RecipeSources
 import com.example.util.AppUpdateChecker
 import com.example.util.BackupSnapshot
 import com.example.util.ClinicalPdfExporter
 import com.example.util.EncryptedBackupManager
 import com.example.util.FoodDataSyncManager
+import com.example.util.ImportedLibraryPayload
+import com.example.util.RecipeImageStore
 import com.example.util.ReleaseUpdateInfo
+import com.example.util.ShareableLibraryPdfCodec
 import com.example.util.SunkitaSyncWorker
 import com.example.util.UpdateCheckResult
 import com.example.util.UsdaSearchResult
@@ -84,6 +88,7 @@ data class DraftPlanState(
     val sodiumLimitMg: Int = 2300,
     val potassiumLimitMg: Int = 3500,
     val hideLabsOnPdf: Boolean = true,
+    val showMacrosOnPdf: Boolean = false,
     val passwordProtectPdf: Boolean = false,
     val status: String = PlanStatus.DRAFT,
     val versionTag: String = "v1.0",
@@ -125,6 +130,7 @@ data class DraftPlanState(
         sodiumLimitMg = sodiumLimitMg,
         potassiumLimitMg = potassiumLimitMg,
         hideLabsOnPdf = hideLabsOnPdf,
+        showMacrosOnPdf = showMacrosOnPdf,
         passwordProtectPdf = passwordProtectPdf,
         timestampLabel = timestampLabel,
         versionTag = versionTag,
@@ -292,6 +298,7 @@ class SunkitaViewModel(application: Application) : AndroidViewModel(application)
                 sodiumLimitMg = 2300,
                 potassiumLimitMg = 3500,
                 hideLabsOnPdf = prefs.hideLabsOnPdf,
+                showMacrosOnPdf = prefs.showMacrosOnPdfDefault,
                 status = PlanStatus.DRAFT,
                 timestampLabel = currentTimestampLabel(),
                 activeSlot = "Early",
@@ -352,6 +359,7 @@ class SunkitaViewModel(application: Application) : AndroidViewModel(application)
                 sodiumLimitMg = entity.sodiumLimitMg,
                 potassiumLimitMg = entity.potassiumLimitMg,
                 hideLabsOnPdf = entity.hideLabsOnPdf,
+                showMacrosOnPdf = entity.showMacrosOnPdf,
                 passwordProtectPdf = entity.passwordProtectPdf,
                 status = entity.status,
                 versionTag = entity.versionTag,
@@ -763,14 +771,15 @@ class SunkitaViewModel(application: Application) : AndroidViewModel(application)
             _draft.update { it.copy(id = savedId, status = PlanStatus.SHARED, timestampLabel = current.timestampLabel) }
             RecentPlansWidgetProvider.refreshAllWidgets(getApplication())
             scheduleAutoEncryptedBackup()
-            val measurementSystem = repository.settings.first().measurementSystem
+            val currentSettings = repository.settings.first()
             val result = withContext(Dispatchers.IO) {
                 ClinicalPdfExporter.exportAndSharePlan(
                     context = context,
                     plan = current.toEntity(PlanStatus.SHARED).copy(id = savedId),
                     meals = current.meals,
                     labs = current.labs,
-                    measurementSystem = measurementSystem,
+                    measurementSystem = currentSettings.measurementSystem,
+                    settings = currentSettings,
                 )
             }
             if (result.isSuccess) {
@@ -791,14 +800,15 @@ class SunkitaViewModel(application: Application) : AndroidViewModel(application)
             }
             val meals = repository.getMealsForPlan(planId)
             val labs = repository.getLabsForPlan(planId)
-            val measurementSystem = repository.settings.first().measurementSystem
+            val currentSettings = repository.settings.first()
             val result = withContext(Dispatchers.IO) {
                 ClinicalPdfExporter.exportAndSharePlan(
                     context = context,
                     plan = entity,
                     meals = meals,
                     labs = labs,
-                    measurementSystem = measurementSystem,
+                    measurementSystem = currentSettings.measurementSystem,
+                    settings = currentSettings,
                 )
             }
             if (result.isSuccess) {
@@ -822,9 +832,16 @@ class SunkitaViewModel(application: Application) : AndroidViewModel(application)
             RecentPlansWidgetProvider.refreshAllWidgets(getApplication())
             scheduleAutoEncryptedBackup()
             val entity = current.toEntity(current.status).copy(id = savedId)
-            val measurementSystem = repository.settings.first().measurementSystem
+            val currentSettings = repository.settings.first()
             val result = withContext(Dispatchers.IO) {
-                ClinicalPdfExporter.generatePlanPdf(context, entity, current.meals, current.labs, measurementSystem)
+                ClinicalPdfExporter.generatePlanPdf(
+                    context = context,
+                    plan = entity,
+                    meals = current.meals,
+                    labs = current.labs,
+                    measurementSystem = currentSettings.measurementSystem,
+                    settings = currentSettings,
+                )
             }
             result.onSuccess { file ->
                 _pdfPreview.value = PdfPreviewPayload(file, entity.patientName, entity.opdId)
@@ -843,9 +860,16 @@ class SunkitaViewModel(application: Application) : AndroidViewModel(application)
             }
             val meals = repository.getMealsForPlan(planId)
             val labs = repository.getLabsForPlan(planId)
-            val measurementSystem = repository.settings.first().measurementSystem
+            val currentSettings = repository.settings.first()
             val result = withContext(Dispatchers.IO) {
-                ClinicalPdfExporter.generatePlanPdf(context, entity, meals, labs, measurementSystem)
+                ClinicalPdfExporter.generatePlanPdf(
+                    context = context,
+                    plan = entity,
+                    meals = meals,
+                    labs = labs,
+                    measurementSystem = currentSettings.measurementSystem,
+                    settings = currentSettings,
+                )
             }
             result.onSuccess { file ->
                 _pdfPreview.value = PdfPreviewPayload(file, entity.patientName.ifBlank { "Untitled Draft" }, entity.opdId)
@@ -902,10 +926,37 @@ class SunkitaViewModel(application: Application) : AndroidViewModel(application)
 
     fun saveTemplate(template: DietTemplateEntity, onDone: () -> Unit) {
         viewModelScope.launch {
-            repository.saveTemplate(template)
-            scheduleAutoEncryptedBackup()
-            _statusMessage.value = "Template saved"
-            onDone()
+            autoSaveMutex.withLock {
+                repository.saveTemplate(
+                    template.copy(
+                        isDraft = false,
+                        updatedAtMillis = System.currentTimeMillis(),
+                    ),
+                )
+                scheduleAutoEncryptedBackup()
+                _statusMessage.value = "Template saved"
+                onDone()
+            }
+        }
+    }
+
+    fun saveTemplateDraft(
+        template: DietTemplateEntity,
+        silent: Boolean = true,
+        onSaved: (Long) -> Unit = {},
+    ) {
+        viewModelScope.launch {
+            autoSaveMutex.withLock {
+                val savedId = repository.saveTemplate(
+                    template.copy(
+                        isDraft = true,
+                        updatedAtMillis = System.currentTimeMillis(),
+                    ),
+                )
+                scheduleAutoEncryptedBackup()
+                onSaved(savedId)
+                if (!silent) _statusMessage.value = "Template draft saved"
+            }
         }
     }
 
@@ -913,6 +964,7 @@ class SunkitaViewModel(application: Application) : AndroidViewModel(application)
         viewModelScope.launch {
             repository.deleteTemplate(id)
             scheduleAutoEncryptedBackup()
+            _statusMessage.value = "Template deleted"
         }
     }
 
@@ -924,10 +976,231 @@ class SunkitaViewModel(application: Application) : AndroidViewModel(application)
         onDone: () -> Unit,
     ) {
         viewModelScope.launch {
-            repository.saveRecipeWithIngredients(recipe, ingredients)
+            autoSaveMutex.withLock {
+                repository.saveRecipeWithIngredients(
+                    recipe.copy(
+                        isDraft = false,
+                        updatedAtMillis = System.currentTimeMillis(),
+                    ),
+                    ingredients,
+                )
+                scheduleAutoEncryptedBackup()
+                _statusMessage.value = "Recipe saved"
+                onDone()
+            }
+        }
+    }
+
+    fun saveRecipeDraft(
+        recipe: RecipeEntity,
+        ingredients: List<RecipeIngredientEntity>,
+        silent: Boolean = true,
+        onSaved: (Long) -> Unit = {},
+    ) {
+        viewModelScope.launch {
+            autoSaveMutex.withLock {
+                val savedId = repository.saveRecipeWithIngredients(
+                    recipe.copy(
+                        isDraft = true,
+                        updatedAtMillis = System.currentTimeMillis(),
+                    ),
+                    ingredients,
+                )
+                scheduleAutoEncryptedBackup()
+                onSaved(savedId)
+                if (!silent) _statusMessage.value = "Recipe draft saved"
+            }
+        }
+    }
+
+    fun deleteRecipe(context: Context, id: Long) {
+        viewModelScope.launch {
+            val existing = repository.getRecipeById(id)
+            if (existing != null && existing.imagePath.isNotBlank()) {
+                RecipeImageStore.deleteImage(context, existing.imagePath)
+            }
+            repository.deleteRecipe(id)
             scheduleAutoEncryptedBackup()
-            _statusMessage.value = "Recipe saved"
-            onDone()
+            _statusMessage.value = "Recipe deleted"
+        }
+    }
+
+    fun shareRecipePdf(context: Context, recipeId: Long) {
+        viewModelScope.launch {
+            val recipe = repository.getRecipeById(recipeId) ?: run {
+                _statusMessage.value = "Recipe not found"
+                return@launch
+            }
+            val ingredients = repository.getIngredientsForRecipe(recipeId)
+            shareRecipeEntityPdf(context, recipe, ingredients)
+        }
+    }
+
+    fun shareRecipeEntityPdf(
+        context: Context,
+        recipe: RecipeEntity,
+        ingredients: List<RecipeIngredientEntity>,
+    ) {
+        viewModelScope.launch {
+            val currentSettings = repository.settings.first()
+            val result = withContext(Dispatchers.IO) {
+                ShareableLibraryPdfCodec.exportRecipePdf(context, recipe, ingredients, currentSettings)
+                    .onSuccess { file ->
+                        ShareableLibraryPdfCodec.sharePdfFile(context, file, recipe.name.ifBlank { "Recipe" })
+                    }
+            }
+            if (result.isSuccess) {
+                _statusMessage.value = "Sharing recipe PDF"
+            } else {
+                _statusMessage.value = "Unable to export recipe PDF"
+            }
+        }
+    }
+
+    fun shareTemplatePdf(context: Context, template: DietTemplateEntity) {
+        viewModelScope.launch {
+            val currentSettings = repository.settings.first()
+            val result = withContext(Dispatchers.IO) {
+                ShareableLibraryPdfCodec.exportTemplatePdf(context, template, currentSettings)
+                    .onSuccess { file ->
+                        ShareableLibraryPdfCodec.sharePdfFile(context, file, template.name.ifBlank { "Template" })
+                    }
+            }
+            if (result.isSuccess) {
+                _statusMessage.value = "Sharing template PDF"
+            } else {
+                _statusMessage.value = "Unable to export template PDF"
+            }
+        }
+    }
+
+    fun importLibraryPdfFromUri(
+        context: Context,
+        uri: Uri,
+        onPreview: (ImportedLibraryPayload) -> Unit,
+    ) {
+        viewModelScope.launch {
+            val result = withContext(Dispatchers.IO) {
+                ShareableLibraryPdfCodec.importFromPdfUri(context, uri)
+            }
+            result.onSuccess { payload ->
+                onPreview(payload)
+            }.onFailure { err ->
+                _statusMessage.value = err.message ?: "This PDF does not contain valid Sunkita data."
+            }
+        }
+    }
+
+    fun confirmImportLibraryPayload(
+        context: Context,
+        payload: ImportedLibraryPayload,
+        onComplete: (tab: String) -> Unit = {},
+    ) {
+        viewModelScope.launch {
+            val now = System.currentTimeMillis()
+            when (payload) {
+                is ImportedLibraryPayload.RecipePayload -> {
+                    val savedImagePath = withContext(Dispatchers.IO) {
+                        if (payload.thumbnailBase64.isNotBlank()) {
+                            RecipeImageStore.saveFromBase64Thumbnail(context, payload.thumbnailBase64).orEmpty()
+                        } else {
+                            ""
+                        }
+                    }
+                    repository.saveRecipeWithIngredients(
+                        payload.recipe.copy(
+                            id = 0L,
+                            isDraft = false,
+                            source = RecipeSources.IMPORTED,
+                            imagePath = savedImagePath,
+                            updatedAtMillis = now,
+                        ),
+                        payload.ingredients.map { it.copy(id = 0L, recipeId = 0L) },
+                    )
+                    scheduleAutoEncryptedBackup()
+                    _statusMessage.value = "Imported recipe: ${payload.recipe.name}"
+                    onComplete("recipes")
+                }
+                is ImportedLibraryPayload.TemplatePayload -> {
+                    repository.saveTemplate(
+                        payload.template.copy(
+                            id = 0L,
+                            isDraft = false,
+                            source = RecipeSources.IMPORTED,
+                            updatedAtMillis = now,
+                        ),
+                    )
+                    scheduleAutoEncryptedBackup()
+                    _statusMessage.value = "Imported template: ${payload.template.name}"
+                    onComplete("templates")
+                }
+            }
+        }
+    }
+
+    fun addScaledRecipeToActiveSlot(
+        recipe: RecipeEntity,
+        scaleFactor: Double,
+        customLabel: String = "",
+    ) {
+        val safeScale = scaleFactor.coerceIn(0.2, 5.0)
+        val scaledGrams = (recipe.portionGrams * safeScale).coerceIn(1.0, 5000.0)
+        val factor = scaledGrams / 100.0
+        val label = customLabel.ifBlank {
+            "${ClinicalValidator.formatClinicalNumber(scaledGrams)} g (${"%.2f".format(safeScale)}x)"
+        }
+        _draft.update { state ->
+            val newItem = MealItemEntity(
+                id = nextTempId(),
+                planId = state.id,
+                slotName = state.activeSlot,
+                foodName = recipe.name,
+                source = if (recipe.source == RecipeSources.PROTEIN_ATLAS) "ProteinAtlas" else "Recipe",
+                state = FoodState.COOKED,
+                grams = scaledGrams,
+                measureLabel = label,
+                kcal = recipe.kcalPer100g * factor,
+                carbsG = recipe.carbsPer100g * factor,
+                proteinG = recipe.proteinPer100g * factor,
+                fatG = recipe.fatPer100g * factor,
+                fibreG = recipe.fibrePer100g * factor,
+                sodiumMg = recipe.sodiumMgPer100g * factor,
+                potassiumMg = recipe.potassiumMgPer100g * factor,
+                sortOrder = state.meals.size,
+                dayNumber = state.activeDay.coerceIn(1, state.totalDays.coerceIn(1, 7)),
+            )
+            state.copy(meals = state.meals + newItem)
+        }
+    }
+
+    fun saveScaledRecipeCopy(
+        recipe: RecipeEntity,
+        ingredients: List<RecipeIngredientEntity>,
+        targetKcal: Int,
+        onDone: (Long) -> Unit = {},
+    ) {
+        viewModelScope.launch {
+            val baseServingKcal = (recipe.kcalPer100g * recipe.portionGrams / 100.0).coerceAtLeast(1.0)
+            val scale = (targetKcal.toDouble() / baseServingKcal).coerceIn(0.2, 5.0)
+            val scaledPortion = (recipe.portionGrams * scale).roundToInt().coerceAtLeast(10)
+            val scaledYield = (recipe.cookedYieldGrams * scale).coerceAtLeast(10.0)
+            val scaledIngredients = ingredients.map { it.copy(id = 0L, recipeId = 0L, grams = it.grams * scale) }
+            val copyName = "${recipe.name} ($targetKcal kcal)"
+            val savedId = repository.saveRecipeWithIngredients(
+                recipe.copy(
+                    id = 0L,
+                    name = copyName,
+                    portionGrams = scaledPortion,
+                    cookedYieldGrams = scaledYield,
+                    isDraft = false,
+                    source = RecipeSources.CUSTOM,
+                    updatedAtMillis = System.currentTimeMillis(),
+                ),
+                scaledIngredients,
+            )
+            scheduleAutoEncryptedBackup()
+            _statusMessage.value = "Saved customized recipe ($targetKcal kcal)"
+            onDone(savedId)
         }
     }
 
@@ -1006,6 +1279,21 @@ class SunkitaViewModel(application: Application) : AndroidViewModel(application)
         viewModelScope.launch {
             repository.setHideLabs(enabled)
             scheduleAutoEncryptedBackup()
+        }
+    }
+
+    fun setShowMacrosOnPdfDefault(enabled: Boolean) {
+        viewModelScope.launch {
+            repository.setShowMacrosOnPdfDefault(enabled)
+            scheduleAutoEncryptedBackup()
+        }
+    }
+
+    fun setDietitianProfile(name: String, designation: String, phone: String, email: String) {
+        viewModelScope.launch {
+            repository.setDietitianProfile(name, designation, phone, email)
+            scheduleAutoEncryptedBackup()
+            _statusMessage.value = "Dietitian profile saved"
         }
     }
 

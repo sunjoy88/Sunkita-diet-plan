@@ -42,13 +42,18 @@ data class BackupSnapshot(
     val useDynamicColor: Boolean,
     val measurementSystem: MeasurementSystem = MeasurementSystem.METRIC,
     val biometricLockEnabled: Boolean = false,
+    val showMacrosOnPdfDefault: Boolean = false,
+    val dietitianName: String = "",
+    val dietitianDesignation: String = "",
+    val dietitianPhone: String = "",
+    val dietitianEmail: String = "",
 ) {
     val summaryLabel: String
         get() = "${plans.size} plans · ${templates.size} templates · ${recipes.size} recipes · ${foods.size} foods"
 }
 
 object EncryptedBackupManager {
-    private const val FORMAT_VERSION = 3
+    private const val FORMAT_VERSION = 4
     private const val KDF_ITERATIONS = 120_000
     private const val MIN_ITERATIONS = 50_000
     private const val MAX_ITERATIONS = 600_000
@@ -184,6 +189,11 @@ object EncryptedBackupManager {
             useDynamicColor = settings.useDynamicColor,
             measurementSystem = settings.measurementSystem,
             biometricLockEnabled = settings.biometricLockEnabled,
+            showMacrosOnPdfDefault = settings.showMacrosOnPdfDefault,
+            dietitianName = settings.dietitianName,
+            dietitianDesignation = settings.dietitianDesignation,
+            dietitianPhone = settings.dietitianPhone,
+            dietitianEmail = settings.dietitianEmail,
         )
     }
 
@@ -197,6 +207,11 @@ object EncryptedBackupManager {
             put("useDynamicColor", s.useDynamicColor)
             put("measurementSystem", s.measurementSystem.name)
             put("biometricLockEnabled", s.biometricLockEnabled)
+            put("showMacrosOnPdfDefault", s.showMacrosOnPdfDefault)
+            put("dietitianName", s.dietitianName)
+            put("dietitianDesignation", s.dietitianDesignation)
+            put("dietitianPhone", s.dietitianPhone)
+            put("dietitianEmail", s.dietitianEmail)
         })
         put("foods", JSONArray().apply {
             s.foods.forEach { f ->
@@ -237,6 +252,7 @@ object EncryptedBackupManager {
                     put("recommendedOil", p.recommendedOil)
                     put("recommendedWater", p.recommendedWater)
                     put("nutritionistAdvice", p.nutritionistAdvice)
+                    put("showMacrosOnPdf", p.showMacrosOnPdf)
                 })
             }
         })
@@ -272,6 +288,8 @@ object EncryptedBackupManager {
                     put("guardrailSummary", t.guardrailSummary)
                     put("sodiumMaxMg", t.sodiumMaxMg); put("potassiumMaxMg", t.potassiumMaxMg)
                     put("slotsJson", t.slotsJson)
+                    put("isDraft", t.isDraft); put("notes", t.notes)
+                    put("source", t.source); put("updatedAtMillis", t.updatedAtMillis)
                 })
             }
         })
@@ -287,6 +305,15 @@ object EncryptedBackupManager {
                     put("fibrePer100g", r.fibrePer100g)
                     put("sodiumMgPer100g", r.sodiumMgPer100g)
                     put("potassiumMgPer100g", r.potassiumMgPer100g)
+                    put("isDraft", r.isDraft)
+                    put("preparationNotes", r.preparationNotes)
+                    put("methodSteps", r.methodSteps)
+                    put("imagePath", r.imagePath)
+                    put("tagsCsv", r.tagsCsv)
+                    put("source", r.source)
+                    put("sourceUrl", r.sourceUrl)
+                    put("servings", r.servings)
+                    put("updatedAtMillis", r.updatedAtMillis)
                 })
             }
         })
@@ -301,6 +328,7 @@ object EncryptedBackupManager {
                     put("fibrePer100g", ri.fibrePer100g)
                     put("sodiumMgPer100g", ri.sodiumMgPer100g)
                     put("potassiumMgPer100g", ri.potassiumMgPer100g)
+                    put("measureLabel", ri.measureLabel)
                 })
             }
         })
@@ -383,6 +411,7 @@ object EncryptedBackupManager {
                 recommendedOil = p.optString("recommendedOil", ""),
                 recommendedWater = p.optString("recommendedWater", ""),
                 nutritionistAdvice = p.optString("nutritionistAdvice", ""),
+                showMacrosOnPdf = p.optBoolean("showMacrosOnPdf", false),
             )
         }
         val validPlanIds = plans.map { it.id }.toSet()
@@ -443,6 +472,10 @@ object EncryptedBackupManager {
                 sodiumMaxMg = t.optInt("sodiumMaxMg", 2000).coerceIn(0, 20000),
                 potassiumMaxMg = t.optInt("potassiumMaxMg", 3500).coerceIn(0, 20000),
                 slotsJson = t.optString("slotsJson"),
+                isDraft = t.optBoolean("isDraft", false),
+                notes = t.optString("notes", ""),
+                source = t.optString("source", "CUSTOM").ifBlank { "CUSTOM" },
+                updatedAtMillis = t.optLong("updatedAtMillis", 0L),
             )
         }
 
@@ -462,6 +495,15 @@ object EncryptedBackupManager {
                 fibrePer100g = r.optDouble("fibrePer100g", 0.0).requireFiniteNonNegative("recipe fibre"),
                 sodiumMgPer100g = r.optDouble("sodiumMgPer100g", 0.0).requireFiniteNonNegative("recipe sodium"),
                 potassiumMgPer100g = r.optDouble("potassiumMgPer100g", 0.0).requireFiniteNonNegative("recipe potassium"),
+                isDraft = r.optBoolean("isDraft", false),
+                preparationNotes = r.optString("preparationNotes", ""),
+                methodSteps = r.optString("methodSteps", ""),
+                imagePath = r.optString("imagePath", ""),
+                tagsCsv = r.optString("tagsCsv", ""),
+                source = r.optString("source", "CUSTOM").ifBlank { "CUSTOM" },
+                sourceUrl = r.optString("sourceUrl", ""),
+                servings = r.optInt("servings", 1).coerceIn(1, 24),
+                updatedAtMillis = r.optLong("updatedAtMillis", 0L),
             )
         }
         val validRecipeIds = recipes.map { it.id }.toSet()
@@ -484,6 +526,7 @@ object EncryptedBackupManager {
                 fibrePer100g = ri.getDouble("fibrePer100g").requireFiniteNonNegative("ingredient fibre"),
                 sodiumMgPer100g = ri.getDouble("sodiumMgPer100g").requireFiniteNonNegative("ingredient sodium"),
                 potassiumMgPer100g = ri.getDouble("potassiumMgPer100g").requireFiniteNonNegative("ingredient potassium"),
+                measureLabel = ri.optString("measureLabel", ""),
             )
         }
 
@@ -509,6 +552,11 @@ object EncryptedBackupManager {
             useDynamicColor = sObj?.optBoolean("useDynamicColor", false) ?: false,
             measurementSystem = measurement,
             biometricLockEnabled = sObj?.optBoolean("biometricLockEnabled", false) ?: false,
+            showMacrosOnPdfDefault = sObj?.optBoolean("showMacrosOnPdfDefault", false) ?: false,
+            dietitianName = sObj?.optString("dietitianName", "") ?: "",
+            dietitianDesignation = sObj?.optString("dietitianDesignation", "") ?: "",
+            dietitianPhone = sObj?.optString("dietitianPhone", "") ?: "",
+            dietitianEmail = sObj?.optString("dietitianEmail", "") ?: "",
         )
     }
 

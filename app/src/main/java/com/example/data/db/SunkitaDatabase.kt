@@ -30,7 +30,7 @@ import kotlinx.coroutines.sync.withLock
         RecipeEntity::class,
         RecipeIngredientEntity::class,
     ],
-    version = 3,
+    version = 4,
     exportSchema = false,
 )
 abstract class SunkitaDatabase : RoomDatabase() {
@@ -108,6 +108,26 @@ abstract class SunkitaDatabase : RoomDatabase() {
             }
         }
 
+        val MIGRATION_3_4: Migration = object : Migration(3, 4) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE diet_plans ADD COLUMN showMacrosOnPdf INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("ALTER TABLE diet_templates ADD COLUMN isDraft INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("ALTER TABLE diet_templates ADD COLUMN notes TEXT NOT NULL DEFAULT ''")
+                db.execSQL("ALTER TABLE diet_templates ADD COLUMN source TEXT NOT NULL DEFAULT 'CUSTOM'")
+                db.execSQL("ALTER TABLE diet_templates ADD COLUMN updatedAtMillis INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("ALTER TABLE recipes ADD COLUMN isDraft INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("ALTER TABLE recipes ADD COLUMN preparationNotes TEXT NOT NULL DEFAULT ''")
+                db.execSQL("ALTER TABLE recipes ADD COLUMN methodSteps TEXT NOT NULL DEFAULT ''")
+                db.execSQL("ALTER TABLE recipes ADD COLUMN imagePath TEXT NOT NULL DEFAULT ''")
+                db.execSQL("ALTER TABLE recipes ADD COLUMN tagsCsv TEXT NOT NULL DEFAULT ''")
+                db.execSQL("ALTER TABLE recipes ADD COLUMN source TEXT NOT NULL DEFAULT 'CUSTOM'")
+                db.execSQL("ALTER TABLE recipes ADD COLUMN sourceUrl TEXT NOT NULL DEFAULT ''")
+                db.execSQL("ALTER TABLE recipes ADD COLUMN servings INTEGER NOT NULL DEFAULT 1")
+                db.execSQL("ALTER TABLE recipes ADD COLUMN updatedAtMillis INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("ALTER TABLE recipe_ingredients ADD COLUMN measureLabel TEXT NOT NULL DEFAULT ''")
+            }
+        }
+
         fun getInstance(context: Context): SunkitaDatabase {
             return INSTANCE ?: synchronized(this) {
                 INSTANCE ?: Room.databaseBuilder(
@@ -115,7 +135,7 @@ abstract class SunkitaDatabase : RoomDatabase() {
                     SunkitaDatabase::class.java,
                     "sunkita_clinical.db",
                 )
-                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
                     .build()
                     .also { INSTANCE = it }
             }

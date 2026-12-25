@@ -119,7 +119,7 @@ interface SunkitaDao {
     suspend fun deleteLabsForPlan(planId: Long)
 
     // Templates
-    @Query("SELECT * FROM diet_templates ORDER BY id DESC")
+    @Query("SELECT * FROM diet_templates ORDER BY isDraft DESC, updatedAtMillis DESC, id DESC")
     fun observeAllTemplates(): Flow<List<DietTemplateEntity>>
 
     @Query("SELECT * FROM diet_templates WHERE id = :id LIMIT 1")
@@ -138,11 +138,14 @@ interface SunkitaDao {
     suspend fun deleteTemplateById(id: Long)
 
     // Recipes
-    @Query("SELECT * FROM recipes ORDER BY id DESC")
+    @Query("SELECT * FROM recipes ORDER BY isDraft DESC, CASE WHEN source = 'CUSTOM' THEN 0 WHEN source = 'IMPORTED' THEN 1 ELSE 2 END, updatedAtMillis DESC, id DESC")
     fun observeAllRecipes(): Flow<List<RecipeEntity>>
 
     @Query("SELECT * FROM recipes WHERE id = :id LIMIT 1")
     suspend fun getRecipeById(id: Long): RecipeEntity?
+
+    @Query("SELECT COUNT(*) FROM recipes WHERE source = :source")
+    suspend fun getRecipeCountBySource(source: String): Int
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertRecipe(recipe: RecipeEntity): Long

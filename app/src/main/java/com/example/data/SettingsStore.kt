@@ -35,6 +35,11 @@ data class ClinicalSettings(
     val usdaApiKey: String = "",
     val customDatasetsUrl: String = "",
     val measurementSystem: MeasurementSystem = MeasurementSystem.METRIC,
+    val showMacrosOnPdfDefault: Boolean = false,
+    val dietitianName: String = "",
+    val dietitianDesignation: String = "",
+    val dietitianPhone: String = "",
+    val dietitianEmail: String = "",
 )
 
 class SettingsStore(private val context: Context) {
@@ -50,6 +55,11 @@ class SettingsStore(private val context: Context) {
         val USDA_API_KEY = stringPreferencesKey("usda_api_key")
         val CUSTOM_DATASETS_URL = stringPreferencesKey("custom_datasets_url")
         val MEASUREMENT_SYSTEM = stringPreferencesKey("measurement_system")
+        val SHOW_MACROS_PDF = booleanPreferencesKey("show_macros_pdf_default")
+        val DIETITIAN_NAME = stringPreferencesKey("dietitian_name")
+        val DIETITIAN_DESIGNATION = stringPreferencesKey("dietitian_designation")
+        val DIETITIAN_PHONE = stringPreferencesKey("dietitian_phone")
+        val DIETITIAN_EMAIL = stringPreferencesKey("dietitian_email")
     }
 
     val settings: Flow<ClinicalSettings> = context.settingsDataStore.data.map { prefs ->
@@ -69,6 +79,11 @@ class SettingsStore(private val context: Context) {
             usdaApiKey = prefs[Keys.USDA_API_KEY] ?: "",
             customDatasetsUrl = prefs[Keys.CUSTOM_DATASETS_URL] ?: "",
             measurementSystem = measurement,
+            showMacrosOnPdfDefault = prefs[Keys.SHOW_MACROS_PDF] ?: false,
+            dietitianName = prefs[Keys.DIETITIAN_NAME] ?: "",
+            dietitianDesignation = prefs[Keys.DIETITIAN_DESIGNATION] ?: "",
+            dietitianPhone = prefs[Keys.DIETITIAN_PHONE] ?: "",
+            dietitianEmail = prefs[Keys.DIETITIAN_EMAIL] ?: "",
         )
     }
 
@@ -114,5 +129,18 @@ class SettingsStore(private val context: Context) {
 
     suspend fun setMeasurementSystem(system: MeasurementSystem) {
         context.settingsDataStore.edit { it[Keys.MEASUREMENT_SYSTEM] = system.name }
+    }
+
+    suspend fun setShowMacrosOnPdfDefault(enabled: Boolean) {
+        context.settingsDataStore.edit { it[Keys.SHOW_MACROS_PDF] = enabled }
+    }
+
+    suspend fun setDietitianProfile(name: String, designation: String, phone: String, email: String) {
+        context.settingsDataStore.edit {
+            it[Keys.DIETITIAN_NAME] = name.trim().take(100)
+            it[Keys.DIETITIAN_DESIGNATION] = designation.trim().take(120)
+            it[Keys.DIETITIAN_PHONE] = phone.trim().take(40)
+            it[Keys.DIETITIAN_EMAIL] = email.trim().take(120)
+        }
     }
 }

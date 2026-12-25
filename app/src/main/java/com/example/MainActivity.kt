@@ -404,11 +404,14 @@ private fun SunkitaApp(
                                 recipes = recipes,
                                 initialTab = tabArg,
                                 isSyncing = isSyncing,
+                                loadIngredientsForRecipe = { id -> viewModel.getIngredientsForRecipe(id) },
                                 onLogoClick = { navigateTopLevel(AppRoutes.HOME) },
                                 onSyncClick = { navigateTopLevel(AppRoutes.SETTINGS) },
                                 onNewTemplate = { navController.navigate("${AppRoutes.NEW_TEMPLATE}/0") },
                                 onEditTemplate = { id -> navController.navigate("${AppRoutes.NEW_TEMPLATE}/$id") },
                                 onCopyTemplate = { viewModel.duplicateTemplate(it) },
+                                onShareTemplatePdf = { tpl -> viewModel.shareTemplatePdf(context, tpl) },
+                                onDeleteTemplate = { id -> viewModel.deleteTemplate(id) },
                                 onApplyTemplate = { tpl ->
                                     if (draft.patientName.isBlank() && draft.meals.isEmpty()) {
                                         viewModel.startNewPlan(BuilderTab.PLAN)
@@ -418,6 +421,8 @@ private fun SunkitaApp(
                                 },
                                 onNewRecipe = { navController.navigate("${AppRoutes.NEW_RECIPE}/0") },
                                 onEditRecipe = { id -> navController.navigate("${AppRoutes.NEW_RECIPE}/$id") },
+                                onShareRecipePdf = { id -> viewModel.shareRecipePdf(context, id) },
+                                onDeleteRecipe = { id -> viewModel.deleteRecipe(context, id) },
                                 onUseRecipe = { recipe ->
                                     if (draft.meals.isEmpty()) {
                                         viewModel.startNewPlan(BuilderTab.PLAN)
@@ -425,6 +430,23 @@ private fun SunkitaApp(
                                     viewModel.addRecipeToActiveSlot(recipe, recipe.portionGrams.toDouble())
                                     viewModel.updateDraft { it.copy(activeTab = BuilderTab.PLAN) }
                                     navController.navigate(AppRoutes.NEW_DIET_PLAN)
+                                },
+                                onUseScaledRecipe = { recipe, scaleFactor, label ->
+                                    if (draft.meals.isEmpty()) {
+                                        viewModel.startNewPlan(BuilderTab.PLAN)
+                                    }
+                                    viewModel.addScaledRecipeToActiveSlot(recipe, scaleFactor, label)
+                                    viewModel.updateDraft { it.copy(activeTab = BuilderTab.PLAN) }
+                                    navController.navigate(AppRoutes.NEW_DIET_PLAN)
+                                },
+                                onSaveScaledRecipeCopy = { recipe, ings, targetKcal ->
+                                    viewModel.saveScaledRecipeCopy(recipe, ings, targetKcal)
+                                },
+                                onImportPdf = { uri, onPreview ->
+                                    viewModel.importLibraryPdfFromUri(context, uri, onPreview)
+                                },
+                                onConfirmImport = { payload, onComplete ->
+                                    viewModel.confirmImportLibraryPayload(context, payload, onComplete)
                                 },
                             )
                         }
@@ -447,6 +469,10 @@ private fun SunkitaApp(
                                 onSaveCustomDatasetsUrl = { viewModel.setCustomDatasetsUrl(it) },
                                 onToggleAutoSync = { viewModel.setAutoSync(it) },
                                 onToggleHideLabs = { viewModel.setHideLabs(it) },
+                                onToggleShowMacrosOnPdfDefault = { viewModel.setShowMacrosOnPdfDefault(it) },
+                                onSaveDietitianProfile = { name, designation, phone, email ->
+                                    viewModel.setDietitianProfile(name, designation, phone, email)
+                                },
                                 onEquationSelected = { viewModel.setDefaultEquation(it) },
                                 onMeasurementSystemSelected = { viewModel.setMeasurementSystem(it) },
                                 onThemeModeSelected = { viewModel.setThemeMode(it) },
